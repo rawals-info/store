@@ -176,11 +176,14 @@ export default function ReturnsPage() {
             <div className="flex items-center gap-2 text-slate-900">
               <Package className="w-5 h-5 text-slate-700 flex-shrink-0" />
               <h2 className="font-cormorant text-2xl sm:text-3xl font-bold">
-                7. Incorrect Address &amp; Return to Origin (RTO) Policy
+                7. Incorrect Address, COD Refusal &amp; Return to Origin (RTO) Policy
               </h2>
             </div>
             <p>
-              Customers must supply an accurate shipping address with landmarks, PIN code, and active telephone number. If a parcel is returned to origin (RTO) due to an incomplete address, phone unreachable, recipient unavailable, or refusal to accept at the doorstep, no refund or free reshipment will be issued. Because perishable sweets spoil during extended return transit, all RTO parcels are destroyed upon arrival in Agra.
+              Customers must supply an accurate shipping address with landmarks, PIN code, and active telephone number. If a parcel is returned to origin (RTO) due to an incomplete address, phone unreachable, recipient unavailable, or refusal to accept at the doorstep, no refund (including any 50% Partial COD advance or ₹99 COD fee) or free reshipment will be issued. Because perishable sweets spoil during extended return transit, all RTO parcels are destroyed upon arrival in Agra.
+            </p>
+            <p>
+              <strong>Transit Damage &amp; Freshness Protection (2% Add-On, *T&amp;C Apply):</strong> Orders with the optional 2% Transit Protection are eligible for replacement or compensation <strong>only after formal claim approval and payout settlement from the courier partner (Delhivery)</strong>, which may take 30–90 days depending on carrier investigation. Maximum claim value is capped at the net product invoice amount (excluding shipping, COD fees, and protection fee). Claims require a continuous, uncut unboxing video showing the sealed shipping label within 24 hours of delivery. Customer refusal or RTO orders are strictly excluded.
             </p>
           </section>
 

@@ -12,7 +12,9 @@ type ItemsTemplateProps = {
 }
 
 const ItemsPreviewTemplate = ({ cart }: ItemsTemplateProps) => {
-  const items = cart?.items
+  const items = cart?.items?.filter(
+    (item: any) => !["cod_fee", "transit_protection"].includes(item?.metadata?.type)
+  )
   const hasOverflow = items && items.length > 4
 
   if (items && items.length === 0) {

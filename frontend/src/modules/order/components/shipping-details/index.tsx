@@ -7,7 +7,15 @@ type ShippingDetailsProps = {
 
 const ShippingDetails = ({ order }: ShippingDetailsProps) => {
   const addr = order.shipping_address
-  const shippingMethod = (order as any).shipping_methods?.[0]?.name || "Express Air Delivery"
+  const deliveryMethod = (order as any).shipping_methods?.find(
+    (m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type)
+  )
+  const shippingMethod = deliveryMethod?.name || "Express Air Delivery"
+  const meta = (order.metadata || {}) as Record<string, any>
+  const waybill = meta.delhivery_waybill as string | undefined
+  const trackingUrl =
+    (meta.delhivery_tracking_url as string | undefined) ||
+    (waybill ? `https://www.delhivery.com/track/package/${waybill}` : undefined)
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-jakarta">
@@ -45,12 +53,24 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-amber-200/60">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-            <Truck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Shipping Speed</span>
+        <div className="pt-2 border-t border-amber-200/60 space-y-2">
+          <div>
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
+              <Truck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Shipping &amp; Live Tracking</span>
+            </div>
+            <p className="text-xs text-slate-700 font-medium mt-0.5">{shippingMethod}</p>
           </div>
-          <p className="text-xs text-slate-700 font-medium mt-0.5">{shippingMethod}</p>
+          {trackingUrl && (
+            <a
+              href={trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-jakarta text-[11px] font-bold transition-colors"
+            >
+              <span>Track Live on Delhivery {waybill ? `(${waybill})` : ""} →</span>
+            </a>
+          )}
         </div>
       </div>
     </div>

@@ -39,6 +39,10 @@ export const paymentInfoMap: Record<
     title: "Razorpay-UPI/Card",
     icon: <Image src="/payment-icons/razorpay.svg" alt="Razorpay" width={56} height={16} className="inline" />,
   },
+  "pp_taj-cod_taj-cod": {
+    title: "50% Advance / Cash on Delivery",
+    icon: <CreditCard />,
+  },
   // Add more payment providers here
 }
 

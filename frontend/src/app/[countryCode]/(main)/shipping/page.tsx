@@ -119,10 +119,10 @@ export default function ShippingPage() {
 
           <section className="space-y-3">
             <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900">
-              6. Order Tracking &amp; Customer Support
+              6. Order Tracking &amp; Logistics Partner (Delhivery)
             </h2>
             <p>
-              As soon as your package is dispatched from our Agra facility, you will receive an automated WhatsApp and email notification with your live tracking number (AWB). For express assistance, contact our helpline at <a href="https://wa.me/919259418994" className="text-petha-amber font-bold hover:underline">+91 92594 18994</a> or email <a href="mailto:support@tajpetha.in" className="text-petha-amber font-bold hover:underline">support@tajpetha.in</a>.
+              All pan-India orders are dispatched via <strong>Delhivery Express Air &amp; Surface Logistics</strong>. As soon as your package is manifested at our Agra facility, you will receive an automated email notification with your live Delhivery Waybill (AWB) tracking number. For Partial COD and Full COD orders, the balance due can be paid via cash or UPI QR to the Delhivery delivery partner at your doorstep. For express assistance, contact our helpline at <a href="https://wa.me/919259418994" className="text-petha-amber font-bold hover:underline">+91 92594 18994</a> or email <a href="mailto:support@tajpetha.in" className="text-petha-amber font-bold hover:underline">support@tajpetha.in</a>.
             </p>
           </section>
 

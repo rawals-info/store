@@ -1,7 +1,7 @@
 "use client"
 
 import { setAddressesSinglePage } from "@lib/actions/cart"
-import { setShippingMethod, initiatePaymentSession, placeOrder } from "@lib/data/cart"
+import { setShippingMethod, initiatePaymentSession, placeOrder, updateCheckoutOptions, getCheckoutSettings } from "@lib/data/cart"
 import { isStripe as isStripeFunc, paymentInfoMap, isPaypal as isPaypalFunc, isRazorpay as isRazorpayFunc } from "@lib/constants"
 import { formatIndianPrice } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -84,6 +84,22 @@ export default function UnifiedCheckoutForm({
     "pp_system_default"
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(initialProvider)
+  const [paymentSplitMode, setPaymentSplitMode] = useState<"prepaid" | "partial_50" | "full_cod">(
+    ((cart?.metadata as any)?.payment_split_mode as any) || "prepaid"
+  )
+  const [transitProtection, setTransitProtection] = useState<boolean>(
+    Boolean((cart?.metadata as any)?.transit_protection)
+  )
+  const [isUpdatingOptions, setIsUpdatingOptions] = useState(false)
+  const [checkoutSettings, setCheckoutSettings] = useState({
+    prepaid_enabled: true,
+    prepaid_discount_percent: 5,
+    partial_cod_enabled: true,
+    full_cod_enabled: true,
+    cod_fee_amount: 99,
+    transit_protection_enabled: true,
+    transit_protection_percent: 2,
+  })
   const [cardComplete, setCardComplete] = useState(false)
   const [cardBrand, setCardBrand] = useState<string | null>(null)
   const [cartUpdated, setCartUpdated] = useState(cart)
@@ -95,6 +111,56 @@ export default function UnifiedCheckoutForm({
     setCartUpdated(cart)
   }, [cart])
 
+  const syncCheckoutOptions = useCallback(
+    async (mode: "prepaid" | "partial_50" | "full_cod", protection: boolean) => {
+      if (!cart?.id) return
+      setError(null)
+      setIsUpdatingOptions(true)
+      try {
+        const res = await updateCheckoutOptions({
+          cartId: cart.id,
+          paymentMode: mode,
+          transitProtection: protection,
+        })
+        if (res?.cart) {
+          setCartUpdated(res.cart)
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("cartUpdated", { detail: { cart: res.cart } }))
+          }
+        }
+      } catch (err: any) {
+        const rawMsg = err?.message || err?.toString?.() || "Unable to apply selected payment option."
+        const friendlyMsg =
+          err?.status === 403 || rawMsg.toLowerCase().includes("forbidden")
+            ? "Full Cash on Delivery is unavailable for this phone/address. Please select 50% Advance or 100% Online Prepaid."
+            : rawMsg
+        if (mode === "full_cod") {
+          setError(friendlyMsg)
+          setPaymentSplitMode("partial_50")
+          setSelectedPaymentMethod("pp_taj-cod_taj-cod")
+        }
+        console.error("Failed to sync checkout options:", err)
+      } finally {
+        setIsUpdatingOptions(false)
+      }
+    },
+    [cart?.id]
+  )
+
+  useEffect(() => {
+    getCheckoutSettings()
+      .then((s) => {
+        if (s) setCheckoutSettings(s)
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (cart?.id && !(cart?.metadata as any)?.payment_split_mode) {
+      syncCheckoutOptions("prepaid", false)
+    }
+  }, [cart?.id, (cart?.metadata as any)?.payment_split_mode, syncCheckoutOptions])
+
   useEffect(() => {
     const handleCartUpdate = (e: CustomEvent) => {
       if (e.detail?.cart) {
@@ -105,10 +171,13 @@ export default function UnifiedCheckoutForm({
     return () => window.removeEventListener("cartUpdated" as any, handleCartUpdate)
   }, [])
 
+  const productItemsSubtotal = (cartUpdated?.items || [])
+    .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+    .reduce((sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1), 0)
   const currentItemsSubtotal = (cartUpdated?.item_subtotal ?? (cartUpdated?.subtotal ?? 0))
   const currentDiscount = cartUpdated?.discount_total || 0
   const currentNetItemsTotal = Math.max(0, currentItemsSubtotal - currentDiscount)
-  const isFreeShippingUnlocked = isThresholdMet(currentItemsSubtotal)
+  const isFreeShippingUnlocked = isThresholdMet(productItemsSubtotal || currentItemsSubtotal)
 
   // Live shipping calculation
   const handleShippingMethodChange = (methodId: string) => {
@@ -309,17 +378,52 @@ export default function UnifiedCheckoutForm({
         }).catch(() => null)
       }
 
+      // 2b. Sync 3-Tier Payment & Protection Options
+      let latestCartRes: any = null
+      try {
+        latestCartRes = await updateCheckoutOptions({
+          cartId: cartUpdated.id,
+          paymentMode: paymentSplitMode,
+          transitProtection,
+        })
+      } catch (optErr: any) {
+        const rawMsg = optErr?.message || ""
+        if (optErr?.status === 403 || rawMsg.toLowerCase().includes("forbidden")) {
+          setError("Full Cash on Delivery is unavailable for this phone/address. Switched to 50% Advance — please confirm.")
+          setPaymentSplitMode("partial_50")
+          setSelectedPaymentMethod("pp_taj-cod_taj-cod")
+          setIsSubmitting(false)
+          return
+        }
+      }
+      const activeCart = latestCartRes?.cart || cartUpdated
+
+      const targetProviderId =
+        selectedPaymentMethod === "pp_system_default"
+          ? "pp_system_default"
+          : paymentSplitMode === "prepaid"
+          ? initialProvider
+          : "pp_taj-cod_taj-cod"
+
       // 3. Initiate Payment Session
-      const sessionRes = await initiatePaymentSession(cartUpdated, {
-        provider_id: selectedPaymentMethod,
+      const sessionRes = await initiatePaymentSession(activeCart, {
+        provider_id: targetProviderId,
+        data:
+          targetProviderId === "pp_taj-cod_taj-cod"
+            ? { mode: paymentSplitMode, cart_id: activeCart.id }
+            : undefined,
       })
 
       const paymentSession =
-        sessionRes?.payment_collection?.payment_sessions?.find((s: any) => s.provider_id === selectedPaymentMethod) ||
+        sessionRes?.payment_collection?.payment_sessions?.find((s: any) => s.provider_id === targetProviderId) ||
         sessionRes?.payment_collection?.payment_sessions?.[0]
 
-      // 4. Trigger Payment Gateway
-      if (isRazorpayFunc(selectedPaymentMethod)) {
+      // 4. Trigger Payment Gateway (Full Prepaid or 50% Partial COD Advance via Razorpay)
+      const shouldOpenRazorpay =
+        selectedPaymentMethod !== "pp_system_default" &&
+        (paymentSplitMode === "prepaid" || paymentSplitMode === "partial_50")
+
+      if (shouldOpenRazorpay) {
         const orderData = (paymentSession?.data as any) || {}
         const razorpayOrderId = orderData?.razorpayOrder?.id || orderData?.id || orderData?.order_id
 
@@ -342,23 +446,32 @@ export default function UnifiedCheckoutForm({
         }
 
         const origin = typeof window !== "undefined" ? window.location.origin : ""
-        const countryCode = cartUpdated?.shipping_address?.country_code?.toLowerCase() || "in"
+        const countryCode = activeCart?.shipping_address?.country_code?.toLowerCase() || "in"
         const callbackUrl = origin
-          ? `${origin}/api/payment/razorpay-callback?cart_id=${cartUpdated.id}&country_code=${countryCode}`
+          ? `${origin}/api/payment/razorpay-callback?cart_id=${activeCart.id}&country_code=${countryCode}`
           : undefined
+
+        const rzpAmountPaise =
+          paymentSplitMode === "partial_50"
+            ? Math.round((Number(orderData?.advance_amount) || Math.floor(finalPayAmount / 2)) * 100)
+            : paymentSession?.amount || Math.round(finalPayAmount * 100)
 
         const options: RazorpayOrderOptions = {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_TEST_KEY_ID || "",
-          callback_url: callbackUrl,
-          redirect: true,
-          amount: paymentSession?.amount || Math.round((currentNetItemsTotal + (isFreeShippingUnlocked ? 0 : 89)) * 100),
+          callback_url: paymentSplitMode === "prepaid" ? callbackUrl : undefined,
+          redirect: paymentSplitMode === "prepaid",
+          amount: rzpAmountPaise,
           order_id: razorpayOrderId,
           currency: "INR",
           name: "Taj Petha Agra",
-          description: "Fresh Agra Sweets Order",
+          description:
+            paymentSplitMode === "partial_50"
+              ? "50% Advance Payment (Remaining 50% on Delivery)"
+              : "Fresh Agra Sweets Order",
           image: "https://tajpetha.in/logo.webp",
           notes: {
-            cart_id: cartUpdated.id,
+            cart_id: activeCart.id,
+            payment_mode: paymentSplitMode,
           } as any,
           modal: {
             backdropclose: true,
@@ -415,8 +528,11 @@ export default function UnifiedCheckoutForm({
   }
 
   const selectedShippingOption = shippingMethods?.find((m: any) => m.id === selectedShippingMethod) || shippingMethods?.[0]
-  const currentShippingPrice = isFreeShippingUnlocked ? 0 : Number(selectedShippingOption?.amount ?? cartUpdated?.shipping_subtotal ?? cartUpdated?.shipping_total ?? 0)
-  const finalPayAmount = currentNetItemsTotal + currentShippingPrice
+  const currentShippingPrice = isFreeShippingUnlocked ? 0 : Number(selectedShippingOption?.amount ?? 0)
+  const feeShippingAmount = (cartUpdated?.shipping_methods || [])
+    .filter((m: any) => ["cod_fee", "transit_protection"].includes(m?.data?.type))
+    .reduce((sum: number, m: any) => sum + Number(m.amount || 0), 0)
+  const finalPayAmount = currentNetItemsTotal + currentShippingPrice + feeShippingAmount
 
   return (
     <div className="w-full font-jakarta text-slate-800 space-y-6" id="checkout-form-top">
@@ -771,64 +887,198 @@ export default function UnifiedCheckoutForm({
             </div>
 
             <div className="space-y-3">
-              {/* Razorpay UPI / Online Payment Card */}
+              {/* OPTION 1: 100% Full Online Prepaid (5% Extra OFF) */}
               <div
-                onClick={() => handlePaymentMethodChange(initialProvider)}
-                className={`p-5 rounded-2xl border-2 transition-all cursor-pointer space-y-4 ${
-                  selectedPaymentMethod !== "pp_system_default"
-                    ? "border-petha-amber bg-amber-50/50 shadow-xs"
+                onClick={() => {
+                  setSelectedPaymentMethod(initialProvider)
+                  setPaymentSplitMode("prepaid")
+                  syncCheckoutOptions("prepaid", transitProtection)
+                }}
+                className={`p-5 rounded-2xl border-2 transition-all cursor-pointer space-y-3.5 ${
+                  selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "prepaid"
+                    ? "border-emerald-600 bg-emerald-50/40 shadow-xs"
                     : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3.5">
                     <div className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                      selectedPaymentMethod !== "pp_system_default"
-                        ? "border-petha-amber bg-petha-amber ring-2 ring-amber-200/60"
+                      selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "prepaid"
+                        ? "border-emerald-600 bg-emerald-600 ring-2 ring-emerald-200/60"
                         : "border-slate-300 bg-white"
                     }`}>
-                      {selectedPaymentMethod !== "pp_system_default" && (
+                      {selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "prepaid" && (
                         <div className="w-1.5 h-1.5 rounded-full bg-white" />
                       )}
                     </div>
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-jakarta font-bold text-slate-900 text-sm sm:text-base">
-                          UPI, Cards &amp; NetBanking
+                          Pay 100% Online (UPI, Cards &amp; NetBanking)
                         </span>
-                        <span className="text-[10px] font-bold text-petha-amber bg-white px-2 py-0.5 rounded-full border border-amber-200 uppercase tracking-wider shadow-2xs">
-                          Instant &amp; Recommended
+                        <span className="text-[10px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-2xs">
+                          Recommended · Extra {checkoutSettings.prepaid_discount_percent}% OFF
+                        </span>
+                        <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+                          Save ₹{Math.max(1, Math.round(productItemsSubtotal * (checkoutSettings.prepaid_discount_percent / 100)))} Extra
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 font-jakarta">
-                        Pay via Google Pay, PhonePe, Paytm, All UPI Apps, Debit/Credit Cards &amp; NetBanking.
+                        Pay via Google Pay, PhonePe, Paytm or Cards. Unlock an instant <strong>extra {checkoutSettings.prepaid_discount_percent}% Prepaid Bonus</strong> + <strong>Priority 24h Agra Air Dispatch</strong> + ₹0 COD fees.
                       </p>
                     </div>
                   </div>
                 </div>
 
                 {/* SVG Logo Row */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-200/60">
-                  <div className="h-8 px-2.5 bg-white border border-slate-200/80 rounded-xl flex items-center justify-center shadow-2xs">
-                    <Image src="/payment-icons/upi.svg" alt="UPI" width={40} height={16} className="h-4 w-auto object-contain" />
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                  <div className="h-7 px-2 bg-white border border-slate-200/80 rounded-lg flex items-center justify-center">
+                    <Image src="/payment-icons/upi.svg" alt="UPI" width={36} height={14} className="h-3.5 w-auto object-contain" />
                   </div>
-                  <div className="h-8 px-2.5 bg-white border border-slate-200/80 rounded-xl flex items-center justify-center shadow-2xs">
-                    <Image src="/Google_Pay_Logo.svg" alt="Google Pay" width={46} height={18} className="h-4.5 w-auto object-contain" />
+                  <div className="h-7 px-2 bg-white border border-slate-200/80 rounded-lg flex items-center justify-center">
+                    <Image src="/Google_Pay_Logo.svg" alt="Google Pay" width={40} height={16} className="h-4 w-auto object-contain" />
                   </div>
-                  <div className="h-8 px-2.5 bg-white border border-slate-200/80 rounded-xl flex items-center justify-center shadow-2xs">
-                    <Image src="/Paytm_Logo.svg" alt="Paytm" width={44} height={16} className="h-3.5 w-auto object-contain" />
+                  <div className="h-7 px-2 bg-white border border-slate-200/80 rounded-lg flex items-center justify-center">
+                    <Image src="/Paytm_Logo.svg" alt="Paytm" width={38} height={14} className="h-3 w-auto object-contain" />
                   </div>
-                  <div className="h-8 px-2 bg-white border border-slate-200/80 rounded-xl flex items-center justify-center shadow-2xs">
-                    <Image src="/payment-icons/visaa.svg" alt="Visa" width={32} height={14} className="h-3.5 w-auto object-contain" />
+                  <div className="h-7 px-2 bg-white border border-slate-200/80 rounded-lg flex items-center justify-center">
+                    <Image src="/payment-icons/visaa.svg" alt="Visa" width={28} height={12} className="h-3 w-auto object-contain" />
                   </div>
-                  <div className="h-8 px-2 bg-white border border-slate-200/80 rounded-xl flex items-center justify-center shadow-2xs">
-                    <Image src="/payment-icons/mastercard.svg" alt="Mastercard" width={28} height={16} className="h-4 w-auto object-contain" />
+                  <div className="h-7 px-2 bg-white border border-slate-200/80 rounded-lg flex items-center justify-center">
+                    <Image src="/payment-icons/mastercard.svg" alt="Mastercard" width={24} height={14} className="h-3.5 w-auto object-contain" />
                   </div>
-                  <div className="h-8 px-2.5 bg-white border border-slate-200/80 rounded-xl flex items-center justify-center shadow-2xs">
-                    <Image src="/payment-icons/razorpay.svg" alt="Razorpay" width={56} height={16} className="h-3.5 w-auto object-contain" />
+                  <div className="h-7 px-2 bg-white border border-slate-200/80 rounded-lg flex items-center justify-center">
+                    <Image src="/payment-icons/razorpay.svg" alt="Razorpay" width={48} height={14} className="h-3 w-auto object-contain" />
                   </div>
                 </div>
               </div>
+
+              {/* OPTION 2: 50% Advance + 50% Cash on Delivery */}
+              {checkoutSettings.partial_cod_enabled && (
+              <div
+                onClick={() => {
+                  setSelectedPaymentMethod("pp_taj-cod_taj-cod")
+                  setPaymentSplitMode("partial_50")
+                  syncCheckoutOptions("partial_50", transitProtection)
+                }}
+                className={`p-5 rounded-2xl border-2 transition-all cursor-pointer space-y-2 ${
+                  selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "partial_50"
+                    ? "border-petha-amber bg-amber-50/60 shadow-xs"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-start gap-3.5">
+                  <div className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                    selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "partial_50"
+                      ? "border-petha-amber bg-petha-amber ring-2 ring-amber-200/60"
+                      : "border-slate-300 bg-white"
+                  }`}>
+                    {selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "partial_50" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </div>
+                  <div className="space-y-1 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-jakarta font-bold text-slate-900 text-sm sm:text-base">
+                        50% Advance + 50% Cash on Delivery
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300 uppercase tracking-wider">
+                        Popular · ₹0 COD Fee
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 font-jakarta">
+                      Pay <strong>50% online now</strong> to confirm fresh handcrafted Agra dispatch, and pay the remaining <strong>50% via Cash/UPI</strong> at delivery.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              )}
+
+              {/* OPTION 3: 100% Cash on Delivery */}
+              {checkoutSettings.full_cod_enabled && (
+              <div
+                onClick={() => {
+                  setSelectedPaymentMethod("pp_taj-cod_taj-cod")
+                  setPaymentSplitMode("full_cod")
+                  syncCheckoutOptions("full_cod", transitProtection)
+                }}
+                className={`p-5 rounded-2xl border-2 transition-all cursor-pointer space-y-2 ${
+                  selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "full_cod"
+                    ? "border-slate-800 bg-slate-50 shadow-xs"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-start gap-3.5">
+                  <div className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                    selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "full_cod"
+                      ? "border-slate-800 bg-slate-800 ring-2 ring-slate-300"
+                      : "border-slate-300 bg-white"
+                  }`}>
+                    {selectedPaymentMethod !== "pp_system_default" && paymentSplitMode === "full_cod" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </div>
+                  <div className="space-y-1 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-jakarta font-bold text-slate-900 text-sm sm:text-base">
+                        100% Cash on Delivery (Full COD)
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-300 uppercase tracking-wider">
+                        +₹{checkoutSettings.cod_fee_amount} COD Fee
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 font-jakarta">
+                      Pay full order amount at your doorstep. Includes a non-refundable <strong>₹{checkoutSettings.cod_fee_amount} COD handling fee</strong>. <em>Tip: Choose 50% Advance for ₹0 fee, or Full Online to save {checkoutSettings.prepaid_discount_percent}%!</em>
+                    </p>
+                  </div>
+                </div>
+              </div>
+              )}
+
+              {/* Transit Damage & Protection Guarantee Opt-In */}
+              {checkoutSettings.transit_protection_enabled && (
+              <div
+                onClick={() => {
+                  const nextVal = !transitProtection
+                  setTransitProtection(nextVal)
+                  syncCheckoutOptions(paymentSplitMode, nextVal)
+                }}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
+                  transitProtection
+                    ? "border-emerald-500 bg-emerald-50/70"
+                    : "border-amber-200/80 bg-amber-50/30 hover:border-amber-300"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={transitProtection}
+                  onChange={() => {}}
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-jakarta font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      Add Transit Damage &amp; Protection Guarantee (+{checkoutSettings.transit_protection_percent}%)*
+                    </span>
+                    <span className="font-mono text-xs font-bold text-emerald-700">
+                      +₹{Math.max(10, Math.round(currentNetItemsTotal * (checkoutSettings.transit_protection_percent / 100)))}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 font-jakarta mt-0.5">
+                    Covers carrier-verified physical damage or transit loss, subject to courier claim approval &amp; settlement timelines.{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-amber-800 underline font-medium"
+                    >
+                      *T&amp;C apply
+                    </Link>
+                  </p>
+                </div>
+              </div>
+              )}
 
               {/* Admin Whitelisted Test Order / COD Card (Strictly visible ONLY to logged-in whitelisted admins) */}
               {isAuthorizedTester && (
@@ -877,28 +1127,41 @@ export default function UnifiedCheckoutForm({
           <div className="pt-2 space-y-3">
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isUpdatingOptions}
               className={`w-full h-14 sm:h-15 rounded-2xl text-white font-jakarta font-bold text-base sm:text-lg shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-75 ${
                 selectedPaymentMethod === "pp_system_default"
                   ? "bg-amber-600 hover:bg-amber-700 active:bg-amber-800"
+                  : paymentSplitMode === "full_cod"
+                  ? "bg-slate-900 hover:bg-slate-800"
                   : "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800"
               }`}
             >
-              {isSubmitting ? (
+              {isSubmitting || isUpdatingOptions ? (
                 <div className="flex items-center gap-2.5">
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>{selectedPaymentMethod === "pp_system_default" ? "Placing Test Order..." : `Pay ₹${formatIndianPrice(finalPayAmount)} via UPI / Cards`}</span>
+                  <span>{isUpdatingOptions ? "Updating Order Total..." : "Processing Order..."}</span>
                 </div>
               ) : selectedPaymentMethod === "pp_system_default" ? (
                 <>
                   <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-200" />
                   <span>Confirm Admin Test Order (Zero Payment) →</span>
                 </>
+              ) : paymentSplitMode === "partial_50" ? (
+                <>
+                  <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>
+                    Pay ₹{formatIndianPrice(Number((cartUpdated?.metadata as any)?.advance_paid ?? Math.floor(finalPayAmount / 2)))} Now (₹{formatIndianPrice(Number((cartUpdated?.metadata as any)?.cod_balance_due ?? Math.ceil(finalPayAmount / 2)))} on Delivery) →
+                  </span>
+                </>
+              ) : paymentSplitMode === "full_cod" ? (
+                <>
+                  <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Place COD Order (₹{formatIndianPrice(finalPayAmount)} on Delivery) →</span>
+                </>
               ) : (
                 <>
                   <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>Pay ₹{formatIndianPrice(finalPayAmount)} via UPI / Cards</span>
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />
+                  <span>Pay ₹{formatIndianPrice(finalPayAmount)} Now (5% Extra Saved!) →</span>
                 </>
               )}
             </button>

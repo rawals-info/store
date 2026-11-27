@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { X, Sparkles, Truck, Award, Copy, Check, Flame, ShieldCheck, ChevronRight } from "lucide-react"
 import CountdownTimer from "@components/CountdownTimer"
 import { usePromotion } from "@lib/context/promotion-context"
+import { getCheckoutSettings } from "@lib/data/cart"
 
 interface BannerItem {
   id: string
@@ -19,6 +20,23 @@ export default function PromotionalBanner() {
   const [copied, setCopied] = useState(false)
   const [activeMobileIndex, setActiveMobileIndex] = useState(0)
   const { activePromo, threshold } = usePromotion()
+  const [codAnnouncement, setCodAnnouncement] = useState<{ enabled: boolean; text: string }>({
+    enabled: true,
+    text: "NEW: 50% Advance + Cash on Delivery Available · Pay 100% Online for Extra 5% OFF!",
+  })
+
+  useEffect(() => {
+    getCheckoutSettings()
+      .then((s) => {
+        if (s) {
+          setCodAnnouncement({
+            enabled: Boolean(s.announcement_enabled),
+            text: s.announcement_text || "NEW: 50% Advance + Cash on Delivery Available · Pay 100% Online for Extra 5% OFF!",
+          })
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   // Dynamic promotion from Medusa backend (NO hardcoding)
   const promoCode = activePromo?.code || null
@@ -57,13 +75,21 @@ export default function PromotionalBanner() {
 
   // Dynamic list of promotional items with icons and highlights (NO hardcoding)
   const bannerItems: BannerItem[] = useMemo(() => {
-    const items: BannerItem[] = [
-      {
-        id: "shipping",
-        icon: <Truck className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />,
-        text: `Free Express Shipping on Orders Above ₹${threshold}`,
-      },
-    ]
+    const items: BannerItem[] = []
+
+    if (codAnnouncement.enabled && codAnnouncement.text) {
+      items.push({
+        id: "cod-launch",
+        icon: <Sparkles className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0 animate-pulse" />,
+        text: codAnnouncement.text,
+      })
+    }
+
+    items.push({
+      id: "shipping",
+      icon: <Truck className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />,
+      text: `Free Express Shipping on Orders Above ₹${threshold}`,
+    })
 
     if (promoCode && promoDiscount > 0) {
       items.push({
@@ -94,7 +120,7 @@ export default function PromotionalBanner() {
     )
 
     return items
-  }, [promoCode, promoDiscount, threshold])
+  }, [promoCode, promoDiscount, threshold, codAnnouncement])
 
   // Mobile cycling highlights
   const mobileHighlights = useMemo(() => {
@@ -124,6 +150,18 @@ export default function PromotionalBanner() {
         ),
       },
     ]
+
+    if (codAnnouncement.enabled && codAnnouncement.text) {
+      highlights.push({
+        id: "cod-launch",
+        icon: <Sparkles className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0 animate-pulse" />,
+        content: (
+          <span className="font-jakarta text-[11px] font-semibold text-emerald-200 truncate max-w-[230px]">
+            {codAnnouncement.text}
+          </span>
+        ),
+      })
+    }
 
     if (promoCode && promoDiscount > 0) {
       highlights.push({

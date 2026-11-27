@@ -209,10 +209,29 @@ export default function TermsPage() {
             </p>
           </section>
 
-          {/* Section 16: Contact */}
+          {/* Section 16: Payment Options, COD & Transit Guarantee */}
           <section className="space-y-3">
             <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900">
-              16. Customer Support &amp; Grievances
+              16. Prepaid Discounts, Partial/Full COD &amp; Transit Damage Guarantee
+            </h2>
+            <p>
+              <strong>100% Online Prepaid Orders:</strong> Eligible for an extra 5% instant discount and priority air dispatch.
+            </p>
+            <p>
+              <strong>50% Advance + 50% Cash on Delivery (Partial COD):</strong> Customers pay 50% of the order total online at checkout and the remaining 50% in cash or UPI to the Delhivery delivery executive upon arrival. Due to the perishable nature of fresh Agra sweets, the 50% advance deposit is non-refundable if the customer refuses a verified delivery attempt or provides an unreachable phone/address.
+            </p>
+            <p>
+              <strong>100% Cash on Delivery (Full COD):</strong> Subject to a non-refundable ₹99 COD handling &amp; verification fee.
+            </p>
+            <p>
+              <strong>Transit Damage &amp; Protection Guarantee (2% Optional Add-On)*:</strong> This optional add-on is a seller-assisted transit protection plan (and is not an IRDAI-regulated insurance policy). Compensation or replacement is <strong>strictly contingent upon formal investigation, approval, and reimbursement settlement from our logistics carrier (Delhivery) / transit insurer</strong>, which may take <strong>30 to 90+ days (several months)</strong> depending on carrier claim resolution. Claims require an uncut, continuous 360-degree unboxing video showing the intact AWB shipping label submitted within 24 hours of delivery. Maximum liability is strictly capped at the net invoice value of the damaged items (excluding shipping, protection, and COD fees), and excludes spoilage caused by recipient unavailability, address errors, or refusal of delivery.
+            </p>
+          </section>
+
+          {/* Section 17: Contact */}
+          <section className="space-y-3">
+            <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900">
+              17. Customer Support &amp; Grievances
             </h2>
             <p>
               For inquiries or assistance regarding these Terms, please contact our customer desk at{" "}

@@ -52,8 +52,9 @@ export default async function orderConfirmationEmail({
           "currency_code",
           "email",
           "display_id",
+          "metadata",
         ],
-        relations: ["items", "shipping_address", "billing_address"],
+        relations: ["items", "items.adjustments", "shipping_address", "billing_address", "shipping_methods"],
       })
       break
     } catch (error) {
@@ -86,7 +87,28 @@ export default async function orderConfirmationEmail({
       currency: order.currency_code?.toUpperCase?.() ?? "INR",
     }).format(amt)
 
-  const items: any[] = Array.isArray(order.items) ? order.items : []
+  const allItems: any[] = Array.isArray(order.items) ? order.items : []
+  const shippingMethods: any[] = Array.isArray(order.shipping_methods) ? order.shipping_methods : []
+
+  const itemCodFee = allItems
+    .filter((i: any) => i?.metadata?.type === "cod_fee")
+    .reduce((sum: number, i: any) => sum + asNumber(i.total ?? i.unit_price * i.quantity), 0)
+  const itemProtFee = allItems
+    .filter((i: any) => i?.metadata?.type === "transit_protection")
+    .reduce((sum: number, i: any) => sum + asNumber(i.total ?? i.unit_price * i.quantity), 0)
+
+  const smCodFee = shippingMethods
+    .filter((sm: any) => sm?.data?.type === "cod_fee")
+    .reduce((sum: number, sm: any) => sum + asNumber(sm.amount), 0)
+  const smProtFee = shippingMethods
+    .filter((sm: any) => sm?.data?.type === "transit_protection")
+    .reduce((sum: number, sm: any) => sum + asNumber(sm.amount), 0)
+
+  const codFeeAmount = smCodFee || itemCodFee
+  const protectionFeeAmount = smProtFee || itemProtFee
+  const items = allItems.filter(
+    (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+  )
   const customerName =
     order.shipping_address?.first_name ||
     order.email?.split("@")[0] ||
@@ -146,8 +168,17 @@ export default async function orderConfirmationEmail({
     .filter(Boolean)
     .join("<br>")
 
-  const subtotal = asNumber(order.subtotal)
-  const shippingTotal = asNumber(order.shipping_total)
+  const discountMap = new Map<string, number>()
+  for (const item of allItems) {
+    for (const adj of item.adjustments || []) {
+      const code = adj.code || "PROMO"
+      discountMap.set(code, (discountMap.get(code) || 0) + asNumber(adj.amount))
+    }
+  }
+  const individualDiscounts = Array.from(discountMap.entries()).filter(([, amt]) => amt > 0)
+
+  const subtotal = Math.max(0, asNumber(order.subtotal) - itemCodFee - itemProtFee)
+  const shippingTotal = Math.max(0, asNumber(order.shipping_total) - smCodFee - smProtFee)
   const discountTotal = asNumber(order.discount_total)
   const taxTotal = asNumber(order.tax_total)
   const grandTotal = asNumber(order.total)
@@ -197,10 +228,45 @@ export default async function orderConfirmationEmail({
               <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #0F172A;">${fmt(subtotal)}</td>
             </tr>
             ${
-              discountTotal > 0
+              individualDiscounts.length > 0
+                ? individualDiscounts
+                    .map(
+                      ([code, amt]) => `<tr>
+                          <td style="padding: 6px 0; font-size: 13px; color: #059669; font-weight: 600;">${
+                            code === "PREPAID5"
+                              ? "⚡ Prepaid Bonus (PREPAID5 · 5% OFF)"
+                              : `🏷️ Coupon (${code})`
+                          }</td>
+                          <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #059669; font-weight: 600;">-${fmt(amt)}</td>
+                        </tr>`
+                    )
+                    .join("") +
+                  (individualDiscounts.length >= 2
+                    ? `<tr>
+                        <td style="padding: 6px 0; font-size: 12px; color: #065F46; font-weight: 700;">🎉 ${individualDiscounts.length} Discounts Stacked! Total Saved</td>
+                        <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #065F46; font-weight: 700;">${fmt(individualDiscounts.reduce((s, [, a]) => s + a, 0))}</td>
+                      </tr>`
+                    : "")
+                : discountTotal > 0
                 ? `<tr>
-                    <td style="padding: 6px 0; font-size: 13px; color: #059669; font-weight: 600;">Promo Discount</td>
+                    <td style="padding: 6px 0; font-size: 13px; color: #059669; font-weight: 600;">Promo &amp; Prepaid Discount</td>
                     <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #059669; font-weight: 600;">-${fmt(discountTotal)}</td>
+                  </tr>`
+                : ""
+            }
+            ${
+              codFeeAmount > 0
+                ? `<tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #B45309; font-weight: 600;">COD Handling Fee</td>
+                    <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #B45309; font-weight: 600;">+${fmt(codFeeAmount)}</td>
+                  </tr>`
+                : ""
+            }
+            ${
+              protectionFeeAmount > 0
+                ? `<tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #059669; font-weight: 600;">Transit Damage &amp; Protection (2%)</td>
+                    <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #059669; font-weight: 600;">+${fmt(protectionFeeAmount)}</td>
                   </tr>`
                 : ""
             }
@@ -232,6 +298,47 @@ export default async function orderConfirmationEmail({
                 </table>
               </td>
             </tr>
+            ${(() => {
+              const meta = (order.metadata || {}) as Record<string, any>
+              const mode = meta.payment_split_mode as string | undefined
+              const advancePaid = asNumber(meta.advance_paid ?? (mode === "prepaid" ? grandTotal : 0))
+              const codDue = asNumber(meta.cod_balance_due ?? 0)
+              const hasProtection = Boolean(meta.transit_protection)
+              let html = ""
+              if (mode === "partial_50") {
+                html += `
+                  <tr>
+                    <td colspan="2" style="padding: 12px 0 0 0;">
+                      <div style="background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 12px; font-size: 12.5px; color: #78350F;">
+                        <div style="font-weight: 700; margin-bottom: 4px;">50% Advance + 50% Cash on Delivery Summary</div>
+                        <div>&bull; <strong>Paid Online Today:</strong> ${fmt(advancePaid)}</div>
+                        <div>&bull; <strong>Balance Due on Delivery (Cash/UPI to Delhivery Rider):</strong> <strong style="color:#B45309;">${fmt(codDue)}</strong></div>
+                      </div>
+                    </td>
+                  </tr>`
+              } else if (mode === "full_cod") {
+                html += `
+                  <tr>
+                    <td colspan="2" style="padding: 12px 0 0 0;">
+                      <div style="background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 12px; font-size: 12.5px; color: #78350F;">
+                        <div style="font-weight: 700; margin-bottom: 4px;">Cash on Delivery (Full COD)</div>
+                        <div>Please keep <strong style="color:#B45309;">${fmt(codDue || grandTotal)}</strong> ready (Cash or UPI QR) when our Delhivery delivery partner arrives.</div>
+                      </div>
+                    </td>
+                  </tr>`
+              }
+              if (hasProtection) {
+                html += `
+                  <tr>
+                    <td colspan="2" style="padding: 8px 0 0 0;">
+                      <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #065F46; font-weight: 600;">
+                        🛡️ Covered by Taj Petha Transit Damage &amp; Protection Guarantee (*T&amp;C Apply).
+                      </div>
+                    </td>
+                  </tr>`
+              }
+              return html
+            })()}
           </table>
         </td>
       </tr>

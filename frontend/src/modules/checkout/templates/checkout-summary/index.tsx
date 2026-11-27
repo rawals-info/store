@@ -33,14 +33,23 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
     return () => window.removeEventListener("cartUpdated" as any, handleCartUpdate)
   }, [])
 
+  const productItemsSubtotal = (currentCart?.items || [])
+    .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+    .reduce((sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1), 0)
   const itemsSubtotal = (currentCart?.item_subtotal ?? (currentCart?.subtotal ?? 0))
   const discountTotal = currentCart?.discount_total ?? 0
   const netItemsTotal = Math.max(0, itemsSubtotal - discountTotal)
-  const isFreeShipping = isThresholdMet(itemsSubtotal)
+  const isFreeShipping = isThresholdMet(productItemsSubtotal || itemsSubtotal)
+
+  const deliveryShippingMethods = (currentCart?.shipping_methods || []).filter(
+    (m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type)
+  )
+  const feeShippingAmount = (currentCart?.shipping_methods || [])
+    .filter((m: any) => ["cod_fee", "transit_protection"].includes(m?.data?.type))
+    .reduce((sum: number, m: any) => sum + Number(m.amount || 0), 0)
 
   const hasShippingMethod = Boolean(
-    (currentCart?.shipping_methods && currentCart.shipping_methods.length > 0) ||
-    (currentCart?.shipping_subtotal !== undefined && currentCart?.shipping_subtotal !== null && currentCart?.shipping_subtotal > 0) ||
+    deliveryShippingMethods.length > 0 ||
     isFreeShipping
   )
   const atAddressStep = (!currentCart?.shipping_address?.address_1 || !currentCart?.email) && !hasShippingMethod
@@ -48,9 +57,9 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
     ? "Free shipping" 
     : (atAddressStep ? "Enter your shipping address" : "Calculated at checkout")
 
-  const rawShippingMethodAmount = currentCart?.shipping_methods?.[0]?.amount ?? currentCart?.shipping_subtotal ?? currentCart?.shipping_total ?? 0
+  const rawShippingMethodAmount = deliveryShippingMethods[0]?.amount ?? 0
   const dynamicShippingSubtotal = isFreeShipping ? 0 : Number(rawShippingMethodAmount)
-  const dynamicTotal = netItemsTotal + dynamicShippingSubtotal
+  const dynamicTotal = netItemsTotal + dynamicShippingSubtotal + feeShippingAmount
 
   const displayCart = {
     ...currentCart,
@@ -102,7 +111,12 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
             Order Summary
           </h2>
           <span className="font-jakarta text-xs font-bold text-amber-900 bg-amber-100/80 px-2.5 py-1 rounded-full border border-amber-200/60">
-            {currentCart?.items?.length || 0} {currentCart?.items?.length === 1 ? "Item" : "Items"}
+            {(() => {
+              const count = (currentCart?.items || []).filter(
+                (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+              ).length
+              return `${count} ${count === 1 ? "Item" : "Items"}`
+            })()}
           </span>
         </div>
 
@@ -113,6 +127,40 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
             shippingPlaceholder={shippingPlaceholder}
             taxPlaceholder="All taxes included" 
           />
+
+          {(() => {
+            const meta = (currentCart?.metadata || {}) as Record<string, any>
+            const mode = meta.payment_split_mode as string | undefined
+            if (!mode) return null
+            const advancePaid = Number(meta.advance_paid ?? (mode === "prepaid" ? dynamicTotal : 0))
+            const codDue = Number(meta.cod_balance_due ?? 0)
+            return (
+              <div className="mt-3 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3 text-xs font-jakarta space-y-1">
+                <div className="flex justify-between text-slate-700">
+                  <span>Payment Plan:</span>
+                  <span className="font-bold text-slate-900 uppercase">
+                    {mode === "prepaid"
+                      ? "100% Online (5% Extra OFF)"
+                      : mode === "partial_50"
+                      ? "50% Advance + 50% COD"
+                      : "100% Cash on Delivery"}
+                  </span>
+                </div>
+                {mode !== "prepaid" && (
+                  <>
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Payable Online Today:</span>
+                      <span className="font-mono">₹{formatIndianPrice(advancePaid)}</span>
+                    </div>
+                    <div className="flex justify-between text-amber-900 font-bold">
+                      <span>Balance on Delivery (COD):</span>
+                      <span className="font-mono">₹{formatIndianPrice(codDue)}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            )
+          })()}
         </div>
 
         <div className="h-px bg-slate-100 my-2" />

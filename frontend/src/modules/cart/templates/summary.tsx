@@ -6,6 +6,7 @@ import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
 import { trackBeginCheckout } from "@lib/analytics/google-analytics"
+import { usePromotion } from "@lib/context/promotion-context"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart & {
@@ -14,6 +15,12 @@ type SummaryProps = {
 }
 
 const Summary = ({ cart }: SummaryProps) => {
+  const { threshold } = usePromotion()
+  const productSubtotal = (cart.items || [])
+    .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+    .reduce((sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1), 0)
+  const remainingForFree = Math.max(0, threshold - productSubtotal)
+  const progressPct = Math.min(100, Math.round((productSubtotal / Math.max(1, threshold)) * 100))
   const handleProceedToCheckout = () => {
     trackBeginCheckout({
       total: cart.total || 0,
@@ -37,6 +44,28 @@ const Summary = ({ cart }: SummaryProps) => {
           </span>
         )}
       </div>
+      {/* Savings & Free Shipping Progress Bar */}
+      <div className="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3 space-y-2">
+        <div className="flex items-center justify-between text-xs font-jakarta font-semibold text-slate-800">
+          {remainingForFree > 0 ? (
+            <span>
+              Add <strong className="text-petha-amber font-mono">₹{Math.ceil(remainingForFree)}</strong> for{" "}
+              <strong className="text-emerald-700">FREE Shipping + 20% OFF</strong>!
+            </span>
+          ) : (
+            <span className="text-emerald-800 font-bold">
+              🎉 FREE Express Shipping + 20% OFF Unlocked!
+            </span>
+          )}
+          <span className="font-mono text-[11px] text-slate-500">{progressPct}%</span>
+        </div>
+        <div className="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      </div>
       <DiscountCode cart={cart} />
       <div className="h-px bg-slate-100 my-1"></div>
       <CartTotals 
@@ -44,6 +73,20 @@ const Summary = ({ cart }: SummaryProps) => {
         shippingPlaceholder={(cart.shipping_methods?.length ?? 0) > 0 ? "Free shipping" : "Calculated at checkout"}
         taxPlaceholder="Enjoy tax‑free shopping"
       />
+      {/* 100% Prepaid Extra Discount Nudge */}
+      <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3.5 space-y-1">
+        <div className="flex items-center justify-between">
+          <span className="font-jakarta text-xs font-bold text-emerald-900">
+            ⚡ Pay 100% Online &amp; Save Extra 5%
+          </span>
+          <span className="font-mono text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+            -₹{Math.max(1, Math.round(Math.max(0, (cart.item_subtotal ?? cart.subtotal ?? 0) - (cart.discount_total ?? 0)) * 0.05))}
+          </span>
+        </div>
+        <p className="font-jakarta text-[11px] text-emerald-800">
+          Select <strong>Pay 100% Online (UPI/Cards)</strong> at checkout to stack an extra 5% OFF + Priority Dispatch (₹0 COD fees).
+        </p>
+      </div>
       <LocalizedClientLink
         href="/checkout"
         data-testid="checkout-button"

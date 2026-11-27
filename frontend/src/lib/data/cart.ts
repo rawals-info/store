@@ -860,3 +860,67 @@ export async function listCartOptions() {
     cache: "force-cache",
   })
 }
+
+export async function updateCheckoutOptions({
+  cartId,
+  paymentMode,
+  transitProtection,
+}: {
+  cartId: string
+  paymentMode: "prepaid" | "partial_50" | "full_cod"
+  transitProtection: boolean
+}) {
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  const res = await sdk.client.fetch<{
+    cart: HttpTypes.StoreCart
+    summary: {
+      payment_mode: "prepaid" | "partial_50" | "full_cod"
+      transit_protection: boolean
+      prepaid_discount: number
+      cod_fee: number
+      protection_fee: number
+      final_total: number
+      advance_paid: number
+      cod_balance_due: number
+    }
+  }>(`/store/carts/${cartId}/checkout-options`, {
+    method: "POST",
+    body: {
+      payment_mode: paymentMode,
+      transit_protection: transitProtection,
+    },
+    headers,
+    cache: "no-store",
+  })
+
+  const cartCacheTag = await getCacheTag("carts")
+  scheduleRevalidates([cartCacheTag])
+  return res
+}
+
+export async function getCheckoutSettings() {
+  const defaults = {
+    prepaid_enabled: true,
+    prepaid_discount_percent: 5,
+    partial_cod_enabled: true,
+    full_cod_enabled: true,
+    cod_fee_amount: 99,
+    transit_protection_enabled: true,
+    transit_protection_percent: 2,
+    announcement_enabled: true,
+    announcement_text:
+      "NEW: 50% Advance + Cash on Delivery Available · Pay 100% Online for Extra 5% OFF!",
+  }
+  try {
+    const res = await sdk.client.fetch<typeof defaults>("/store/checkout-settings", {
+      method: "GET",
+      cache: "no-store",
+    })
+    return { ...defaults, ...(res || {}) }
+  } catch {
+    return defaults
+  }
+}

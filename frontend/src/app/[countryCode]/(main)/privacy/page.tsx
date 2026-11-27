@@ -121,6 +121,7 @@ export default function PrivacyPage() {
               In accordance with the Information Technology Act, 2000 and the Digital Personal Data Protection Act, 2023, for questions, feedback, or data privacy concerns, please contact our Grievance Officer:
             </p>
             <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl text-xs sm:text-sm text-slate-700 space-y-1">
+              <p><strong>Logistics &amp; Payment Partners:</strong> We share necessary order details (recipient name, address, phone number, and COD collection amount) with <strong>Delhivery Limited</strong> for AWB manifestation, delivery tracking, and doorstep COD collection, and with <strong>Razorpay</strong> for secure online/advance payment processing.</p>
               <p><strong>Grievance Desk:</strong> Taj Petha Confectioners</p>
               <p><strong>Location:</strong> Noori Gate, Near Taj Mahal, Agra, Uttar Pradesh 282001, India</p>
               <p><strong>Email:</strong> <a href="mailto:support@tajpetha.in" className="text-petha-amber font-bold hover:underline">support@tajpetha.in</a></p>

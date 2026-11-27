@@ -1,0 +1,380 @@
+import React, { useState } from "react"
+import { defineWidgetConfig } from "@medusajs/admin-sdk"
+import { Container, Heading, Text, Button, Input, Badge, Select } from "@medusajs/ui"
+import { toast, Toaster } from "react-hot-toast"
+
+const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
+  const meta = (order?.metadata || {}) as Record<string, any>
+  const [waybill, setWaybill] = useState<string>(meta.delhivery_waybill || "")
+  const [status, setStatus] = useState<string>(meta.delhivery_status || "")
+  const [weight, setWeight] = useState<string>("")
+  const [length, setLength] = useState<string>("")
+  const [breadth, setBreadth] = useState<string>("")
+  const [height, setHeight] = useState<string>("")
+  const [shippingMode, setShippingMode] = useState<"Express" | "Surface">("Express")
+  const [loading, setLoading] = useState(false)
+  const [trackingInfo, setTrackingInfo] = useState<any>(null)
+  const [rates, setRates] = useState<any>(null)
+  const [pickupDate, setPickupDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [pickupTime, setPickupTime] = useState("14:00:00")
+  const [pickupId, setPickupId] = useState<string>(meta.delhivery_pickup_id || "")
+
+  const paymentSplitMode = meta.payment_split_mode || "prepaid"
+  const advancePaid = Number(meta.advance_paid ?? (paymentSplitMode === "prepaid" ? order?.total : 0))
+  const codDue = Number(meta.cod_balance_due ?? 0)
+  const hasProtection = Boolean(meta.transit_protection)
+  const riskLevel = meta.cod_risk_level || "LOW"
+  const destPin = order?.shipping_address?.postal_code || ""
+
+  const validatePackageInputs = () => {
+    const w = Number(weight)
+    const l = Number(length)
+    const b = Number(breadth)
+    const h = Number(height)
+    if (!w || w <= 0 || !l || l <= 0 || !b || b <= 0 || !h || h <= 0) {
+      toast.error("Please enter valid Weight (g), Length, Breadth, and Height (cm)")
+      return false
+    }
+    return true
+  }
+
+  const handleCheckRates = async () => {
+    if (!destPin) {
+      toast.error("Order has no destination pincode")
+      return
+    }
+    if (!validatePackageInputs()) return
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({
+        d_pin: destPin,
+        weight_grams: weight,
+        length_cm: length,
+        breadth_cm: breadth,
+        height_cm: height,
+        payment_mode: codDue > 0 ? "COD" : "Prepaid",
+      })
+      const resp = await fetch(`/admin/delhivery/rates?${params.toString()}`, {
+        credentials: "include",
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Rate lookup failed")
+      setRates(json)
+    } catch (err: any) {
+      toast.error(err.message || "Error fetching Delhivery rates")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleManifest = async () => {
+    if (!validatePackageInputs()) return
+    setLoading(true)
+    try {
+      const resp = await fetch("/admin/delhivery/shipments", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: order.id,
+          weight_grams: Number(weight),
+          length_cm: Number(length),
+          breadth_cm: Number(breadth),
+          height_cm: Number(height),
+          shipping_mode: shippingMode,
+        }),
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Failed to create shipment")
+      setWaybill(json.waybill)
+      setStatus(json.status || "Manifested")
+      if (json.fulfillment_error) {
+        toast.error(`AWB Created (${json.waybill}), but Medusa fulfillment note: ${json.fulfillment_error}`)
+      } else {
+        toast.success(`Delhivery AWB Created & Marked Shipped: ${json.waybill}`)
+        setTimeout(() => window.location.reload(), 900)
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Error creating Delhivery shipment")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSchedulePickup = async () => {
+    setLoading(true)
+    try {
+      const resp = await fetch("/admin/delhivery/pickup", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pickup_date: pickupDate,
+          pickup_time: pickupTime,
+          expected_package_count: 1,
+        }),
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Pickup scheduling failed")
+      const pid = json.pickup_id || "Confirmed"
+      setPickupId(pid)
+      toast.success(`Delhivery Pickup Scheduled (${pid})`)
+    } catch (err: any) {
+      toast.error(err.message || "Error scheduling pickup")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleDownloadLabel = async () => {
+    if (!waybill) return
+    setLoading(true)
+    try {
+      const resp = await fetch(`/admin/delhivery/label/${encodeURIComponent(waybill)}`, {
+        credentials: "include",
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Failed to fetch label")
+
+      if (json.pdf_download_link) {
+        window.open(json.pdf_download_link, "_blank", "noopener,noreferrer")
+      } else {
+        const pkg = json.packages?.[0] || {}
+        const win = window.open("", "_blank", "width=420,height=620")
+        if (win) {
+          win.document.write(`
+            <html><body style="font-family:sans-serif;padding:20px;border:2px solid #000;max-width:380px;">
+              <h2 style="margin:0 0 8px;">TAJ PETHA AGRA - DELHIVERY</h2>
+              <p><strong>AWB:</strong> ${waybill}</p>
+              <p><strong>Order:</strong> #${order.display_id}</p>
+              <p><strong>Mode:</strong> ${paymentSplitMode.toUpperCase()} ${codDue > 0 ? `(Collect ₹${codDue})` : "(PREPAID)"}</p>
+              <hr/>
+              <p><strong>Ship To:</strong><br/>${pkg.name || order.shipping_address?.first_name || ""}<br/>
+              ${order.shipping_address?.address_1 || ""}, ${order.shipping_address?.city || ""} - ${destPin}</p>
+              <button onclick="window.print()" style="padding:8px 16px;margin-top:12px;">Print Label</button>
+            </body></html>
+          `)
+        }
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Error fetching label")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleTrack = async () => {
+    if (!waybill) return
+    setLoading(true)
+    try {
+      const resp = await fetch(`/admin/delhivery/track/${encodeURIComponent(waybill)}`, {
+        credentials: "include",
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Tracking failed")
+      setTrackingInfo(json)
+      if (json.status) setStatus(json.status)
+    } catch (err: any) {
+      toast.error(err.message || "Error tracking shipment")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleCancel = async () => {
+    if (!waybill || !window.confirm(`Cancel Delhivery AWB ${waybill}?`)) return
+    setLoading(true)
+    try {
+      const resp = await fetch("/admin/delhivery/cancel", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ waybill, order_id: order.id }),
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Cancel failed")
+      setStatus("Cancelled")
+      toast.success(`AWB ${waybill} cancelled on Delhivery`)
+    } catch (err: any) {
+      toast.error(err.message || "Error cancelling shipment")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Container className="divide-y p-0">
+      <Toaster position="top-right" />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
+        <div>
+          <Heading level="h2">Delhivery Express Logistics &amp; Payment Split</Heading>
+          <Text size="small" className="text-ui-fg-subtle">
+            Compare Express vs Surface rates, create AWB, print label, schedule pickup, and track scans
+          </Text>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge color={riskLevel === "HIGH" ? "red" : riskLevel === "MEDIUM" ? "orange" : "green"}>
+            Risk: {riskLevel}
+          </Badge>
+          {hasProtection && (
+            <Badge color="green">Transit Protection (Extra Cushioning)</Badge>
+          )}
+          <Badge color={paymentSplitMode === "prepaid" ? "green" : paymentSplitMode === "partial_50" ? "orange" : "red"}>
+            {paymentSplitMode === "prepaid"
+              ? "100% Prepaid"
+              : paymentSplitMode === "partial_50"
+              ? `50% Paid | COD ₹${codDue}`
+              : `100% COD | Collect ₹${codDue}`}
+          </Badge>
+        </div>
+      </div>
+
+      <div className="px-6 py-4 space-y-4">
+        <div className="grid grid-cols-3 gap-4 rounded-lg bg-ui-bg-subtle p-3 text-sm">
+          <div>
+            <Text size="xsmall" className="text-ui-fg-subtle">Payment Mode</Text>
+            <Text weight="plus">{paymentSplitMode.toUpperCase()}</Text>
+          </div>
+          <div>
+            <Text size="xsmall" className="text-ui-fg-subtle">Paid Online</Text>
+            <Text weight="plus">₹{advancePaid.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
+          </div>
+          <div>
+            <Text size="xsmall" className="text-ui-fg-subtle">COD Amount to Collect</Text>
+            <Text weight="plus" className={codDue > 0 ? "text-amber-600" : ""}>
+              ₹{codDue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+            </Text>
+          </div>
+        </div>
+
+        {!waybill || status === "Cancelled" ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-5 gap-3">
+              <div>
+                <Text size="xsmall" className="mb-1">Weight (g)</Text>
+                <Input placeholder="e.g. 500" value={weight} onChange={(e) => setWeight(e.target.value)} type="number" />
+              </div>
+              <div>
+                <Text size="xsmall" className="mb-1">Length (cm)</Text>
+                <Input placeholder="e.g. 20" value={length} onChange={(e) => setLength(e.target.value)} type="number" />
+              </div>
+              <div>
+                <Text size="xsmall" className="mb-1">Breadth (cm)</Text>
+                <Input placeholder="e.g. 15" value={breadth} onChange={(e) => setBreadth(e.target.value)} type="number" />
+              </div>
+              <div>
+                <Text size="xsmall" className="mb-1">Height (cm)</Text>
+                <Input placeholder="e.g. 10" value={height} onChange={(e) => setHeight(e.target.value)} type="number" />
+              </div>
+              <div>
+                <Text size="xsmall" className="mb-1">Mode</Text>
+                <Select value={shippingMode} onValueChange={(v) => setShippingMode(v as any)}>
+                  <Select.Trigger>
+                    <Select.Value />
+                  </Select.Trigger>
+                  <Select.Content>
+                    <Select.Item value="Express">
+                      Express Air {rates?.express?.total_amount ? `(₹${rates.express.total_amount}${rates.express.tat_days ? ` · ${rates.express.tat_days}d` : ""})` : ""}
+                    </Select.Item>
+                    <Select.Item value="Surface">
+                      Surface {rates?.surface?.total_amount ? `(₹${rates.surface.total_amount}${rates.surface.tat_days ? ` · ${rates.surface.tat_days}d` : ""})` : ""}
+                    </Select.Item>
+                  </Select.Content>
+                </Select>
+              </div>
+            </div>
+
+            {rates && (
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-ui-bg-subtle p-3 text-xs">
+                <span><strong>Chargeable Weight:</strong> {rates.chargeable_grams}g</span>
+                <span>
+                  <strong>✈️ Express Air:</strong> ₹{rates.express?.total_amount ?? "—"}
+                  {rates.express?.tat_days ? ` (${rates.express.tat_days} days)` : ""}
+                </span>
+                <span>
+                  <strong>🚚 Surface:</strong> ₹{rates.surface?.total_amount ?? "—"}
+                  {rates.surface?.tat_days ? ` (${rates.surface.tat_days} days)` : ""}
+                </span>
+                {rates.mock && <Badge color="grey">Mock Estimate</Badge>}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <Button onClick={handleCheckRates} disabled={loading} variant="secondary">
+                Check Express vs Surface Price
+              </Button>
+              <Button onClick={handleManifest} disabled={loading} variant="primary">
+                {loading ? "Manifesting..." : "Create Delhivery AWB & Fulfill Order"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+              <div>
+                <Text size="small" className="text-ui-fg-subtle">Assigned Delhivery AWB</Text>
+                <Text weight="plus" size="large">{waybill}</Text>
+                <Text size="xsmall" className="text-ui-fg-subtle">Status: {status || "Manifested"}</Text>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="small" onClick={handleDownloadLabel} disabled={loading}>
+                  Print / View Label
+                </Button>
+                <Button variant="secondary" size="small" onClick={handleTrack} disabled={loading}>
+                  Live Track
+                </Button>
+                <Button variant="danger" size="small" onClick={handleCancel} disabled={loading}>
+                  Cancel AWB
+                </Button>
+              </div>
+            </div>
+
+            {/* Inline Schedule Pickup Box */}
+            <div className="flex flex-wrap items-end gap-3 rounded-lg bg-ui-bg-subtle p-3">
+              <div>
+                <Text size="xsmall" className="mb-1">Pickup Date</Text>
+                <Input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
+              </div>
+              <div>
+                <Text size="xsmall" className="mb-1">Pickup Time Slot</Text>
+                <Select value={pickupTime} onValueChange={setPickupTime}>
+                  <Select.Trigger className="min-w-[200px]">
+                    <Select.Value />
+                  </Select.Trigger>
+                  <Select.Content>
+                    <Select.Item value="10:00:00">Morning (10:00 AM – 01:00 PM)</Select.Item>
+                    <Select.Item value="14:00:00">Afternoon (02:00 PM – 05:00 PM)</Select.Item>
+                    <Select.Item value="17:00:00">Evening (05:00 PM – 08:00 PM)</Select.Item>
+                  </Select.Content>
+                </Select>
+              </div>
+              <Button variant="primary" size="small" onClick={handleSchedulePickup} disabled={loading}>
+                {pickupId ? `Pickup Booked (${pickupId})` : "Schedule Rider Pickup"}
+              </Button>
+            </div>
+
+            {trackingInfo && (
+              <div className="rounded-lg bg-ui-bg-subtle p-3 space-y-2">
+                <Text weight="plus" size="small">
+                  Latest Scan: {trackingInfo.status} ({trackingInfo.status_location || "N/A"})
+                </Text>
+                {(trackingInfo.scans || []).slice(0, 5).map((s: any, idx: number) => (
+                  <div key={idx} className="text-xs flex justify-between border-t pt-1">
+                    <span>{s.scan_status} — {s.location}</span>
+                    <span className="text-ui-fg-subtle">{s.time}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Container>
+  )
+}
+
+export const config = defineWidgetConfig({
+  zone: "order.details.after",
+})
+
+export default DelhiveryOrderWidget

@@ -305,6 +305,13 @@ export default function AddedToCartModal({
                     </div>
                   )}
 
+                  {/* Prepaid Bonus Nudge */}
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="font-jakarta text-[11px] font-semibold text-emerald-900">
+                      ⚡ Pay <strong>100% Online</strong> at checkout for an extra <strong>5% OFF</strong> + Priority Air Dispatch!
+                    </span>
+                  </div>
+
                   {/* Action Buttons */}
                   <div className="grid grid-cols-2 gap-2.5 pt-2">
                     <button

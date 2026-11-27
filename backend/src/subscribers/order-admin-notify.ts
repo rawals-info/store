@@ -62,6 +62,7 @@ export default async function orderAdminNotify({
             "email",
             "display_id",
             "created_at",
+            "metadata",
           ],
           relations: ["items", "shipping_address", "billing_address"],
         })
@@ -88,7 +89,9 @@ export default async function orderAdminNotify({
         currency: order.currency_code?.toUpperCase?.() ?? "INR",
       }).format(amt)
 
-    const items: any[] = Array.isArray(order.items) ? order.items : []
+    const items: any[] = (Array.isArray(order.items) ? order.items : []).filter(
+      (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+    )
     const displayId = order.display_id ? `${order.display_id}` : order.id
 
     const itemsHtml = items
@@ -158,6 +161,13 @@ export default async function orderAdminNotify({
           <p style="margin: 0 auto; font-size: 14px; color: #64748B; line-height: 1.6; max-width: 460px;">
             A new customer order has been confirmed on the storefront and is ready for dispatch preparation in Agra.
           </p>
+          ${(() => {
+            const meta = (order.metadata || {}) as Record<string, any>
+            const mode = meta.payment_split_mode || "prepaid"
+            const codDue = asNumber(meta.cod_balance_due || 0)
+            const prot = meta.transit_protection ? " | 🛡️ TRANSIT PROTECTION (EXTRA CUSHIONING)" : ""
+            return `<div style="margin-top:10px;display:inline-block;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">Mode: ${mode.toUpperCase()}${codDue > 0 ? ` (COD Collect: ${fmt(codDue)})` : " (100% Prepaid)"}${prot}</div>`
+          })()}
         </div>
 
         <!-- Order Items Breakdown -->

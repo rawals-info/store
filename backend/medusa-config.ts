@@ -126,6 +126,18 @@ export default defineConfig({
                 process?.env?.RAZORPAY_WEBHOOK_SECRET,
             },
           },
+          {
+            resolve: "./src/modules/taj-cod-payment",
+            id: "taj-cod",
+            options: {
+              razorpay_key_id:
+                process?.env?.RAZORPAY_TEST_KEY_ID ??
+                process?.env?.RAZORPAY_ID,
+              razorpay_key_secret:
+                process?.env?.RAZORPAY_TEST_KEY_SECRET ??
+                process?.env?.RAZORPAY_SECRET,
+            },
+          },
         ],
       },
     },

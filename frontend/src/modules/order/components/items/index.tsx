@@ -10,7 +10,9 @@ type ItemsProps = {
 }
 
 const Items = ({ order }: ItemsProps) => {
-  const items = order.items
+  const items = order.items?.filter(
+    (item: any) => !["cod_fee", "transit_protection"].includes(item?.metadata?.type)
+  )
 
   return (
     <div className="flex flex-col">

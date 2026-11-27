@@ -152,7 +152,7 @@ export default async function orderShippedEmail({
       if (fulfillments && fulfillments.length > 0) {
         const matchedFulfillment = fulfillments[0]
         if (matchedFulfillment?.labels && Array.isArray(matchedFulfillment.labels) && matchedFulfillment.labels.length > 0) {
-          rawTracking = matchedFulfillment.labels[0].tracking_number || matchedFulfillment.labels[0].tracking_url || ""
+          rawTracking = matchedFulfillment.labels[0].tracking_url || matchedFulfillment.labels[0].tracking_number || ""
         }
         if (matchedFulfillment?.order) {
           order = matchedFulfillment.order
@@ -170,7 +170,7 @@ export default async function orderShippedEmail({
           relations: ["labels"],
         })
         if (fulfillment?.labels && Array.isArray(fulfillment.labels) && fulfillment.labels.length > 0) {
-          rawTracking = fulfillment.labels[0].tracking_number || fulfillment.labels[0].tracking_url || ""
+          rawTracking = fulfillment.labels[0].tracking_url || fulfillment.labels[0].tracking_number || ""
         } else if (fulfillment?.data?.tracking_number) {
           rawTracking = String(fulfillment.data.tracking_number)
         }
@@ -186,9 +186,12 @@ export default async function orderShippedEmail({
     try {
       const orderService = container.resolve<IOrderModuleService>(Modules.ORDER)
       order = await orderService.retrieveOrder(orderId, {
-        select: ["id", "display_id", "email", "created_at"],
+        select: ["id", "display_id", "email", "created_at", "metadata"],
         relations: ["shipping_address", "items"],
       })
+      if (order?.metadata?.delhivery_tracking_url && (!rawTracking || !rawTracking.startsWith("http"))) {
+        rawTracking = String(order.metadata.delhivery_tracking_url)
+      }
     } catch (orderErr) {
       console.warn(`[ShippingEmail] Could not retrieve order by ID:`, orderErr)
     }

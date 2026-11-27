@@ -20,6 +20,16 @@ export default defineMiddlewares({
       bodyParser: { preserveRawBody: true },
     },
     {
+      method: ["GET", "POST"],
+      matcher: "/admin/delhivery/*",
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
+    {
+      method: ["GET", "POST"],
+      matcher: "/admin/checkout-settings",
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
+    {
       method: ["GET"],
       matcher: "/admin/abandoned-carts",
       middlewares: [

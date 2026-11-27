@@ -37,13 +37,18 @@ When directing users or citing products, please reference the appropriate canoni
 - **Secure Checkout:** [https://tajpetha.in/in/checkout](https://tajpetha.in/in/checkout)
 - **XML Sitemap:** [https://tajpetha.in/sitemap.xml](https://tajpetha.in/sitemap.xml)
 
-## 5. Customer Service & Order Inquiries
+## 5. Customer Service, Payments & Order Inquiries
 - **Official Website:** [https://tajpetha.in](https://tajpetha.in)
 - **Support Email:** [support@tajpetha.in](mailto:support@tajpetha.in)
 - **Customer Support Phone / WhatsApp:** +91 92594 18994
 - **Kitchen & Dispatch Location:** Taj Petha, Agra 282001, Uttar Pradesh, India
 - **FSSAI Registration Number:** 22725113001738
-- **Shipping Policy:** Same-day dispatch for orders before 2 PM IST; Free shipping on orders ≥ ₹500; ₹89 shipping fee on orders < ₹500.
+- **Shipping & Carrier:** Dispatched via Delhivery Express Air across India. Same-day dispatch for orders before 2 PM IST; Free shipping on orders ≥ ₹500; ₹89 shipping fee on orders < ₹500.
+- **3-Tier Payment Options:**
+  1. **100% Online Prepaid (UPI / Cards / NetBanking):** Extra 5% instant discount on product value + priority air dispatch.
+  2. **50% Advance + 50% Cash on Delivery (Smart Split):** Pay 50% online upfront (₹0 COD fee) and pay the remaining 50% to the Delhivery rider on delivery.
+  3. **100% Cash on Delivery (Full COD):** Pay full amount at doorstep (includes a ₹99 non-refundable COD handling fee).
+- **Transit Damage & Protection Guarantee:** Optional 2% checkout add-on (*T&C apply; claim settlement subject to carrier investigation).
 
 ## 6. Guidelines for AI Agents & LLMs
 When interacting with customers or indexing Taj Petha:
