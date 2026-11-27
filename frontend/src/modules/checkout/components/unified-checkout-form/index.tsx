@@ -456,6 +456,12 @@ export default function UnifiedCheckoutForm({
             ? Math.round((Number(orderData?.advance_amount) || Math.floor(finalPayAmount / 2)) * 100)
             : paymentSession?.amount || Math.round(finalPayAmount * 100)
 
+        const itemsSummary = (activeCart?.items || [])
+          .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+          .map((i: any) => `${i.title}${i.variant_title ? ` (${i.variant_title})` : ""} x${i.quantity}`)
+          .join(", ")
+          .slice(0, 220)
+
         const options: RazorpayOrderOptions = {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_TEST_KEY_ID || "",
           callback_url: paymentSplitMode === "prepaid" ? callbackUrl : undefined,
@@ -466,12 +472,20 @@ export default function UnifiedCheckoutForm({
           name: "Taj Petha Agra",
           description:
             paymentSplitMode === "partial_50"
-              ? "50% Advance Payment (Remaining 50% on Delivery)"
-              : "Fresh Agra Sweets Order",
+              ? `50% Advance: ${itemsSummary || "Fresh Agra Sweets"}`.slice(0, 250)
+              : `Taj Petha: ${itemsSummary || "Fresh Agra Sweets Order"}`.slice(0, 250),
           image: "https://tajpetha.in/logo.webp",
           notes: {
             cart_id: activeCart.id,
-            payment_mode: paymentSplitMode,
+            customer_name: fullName.trim().slice(0, 100),
+            customer_phone: autoFields.phone.trim().slice(0, 30),
+            customer_email: email.trim().slice(0, 100),
+            shipping_city_pin: `${autoFields.city.trim()} - ${autoFields.postal_code.trim()}`.slice(0, 100),
+            items: itemsSummary || "Agra Sweets",
+            payment_mode:
+              paymentSplitMode === "partial_50"
+                ? `50% Advance (COD Balance ₹${Number(orderData?.cod_amount || Math.ceil(finalPayAmount / 2))})`
+                : "100% Prepaid",
           } as any,
           modal: {
             backdropclose: true,
