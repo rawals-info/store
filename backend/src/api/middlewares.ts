@@ -26,6 +26,11 @@ export default defineMiddlewares({
     },
     {
       method: ["GET", "POST"],
+      matcher: "/admin/shiprocket/*",
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
+    {
+      method: ["GET", "POST"],
       matcher: "/admin/checkout-settings",
       middlewares: [authenticate("user", ["session", "bearer"])],
     },
