@@ -40,13 +40,13 @@ class TajCodPaymentProviderService extends AbstractPaymentProvider<TajCodOptions
   private getRazorpayAuth(): string | null {
     const keyId =
       this.options_?.razorpay_key_id ||
-      process.env.RAZORPAY_TEST_KEY_ID ||
       process.env.RAZORPAY_ID ||
+      process.env.RAZORPAY_TEST_KEY_ID ||
       ""
     const keySecret =
       this.options_?.razorpay_key_secret ||
-      process.env.RAZORPAY_TEST_KEY_SECRET ||
       process.env.RAZORPAY_SECRET ||
+      process.env.RAZORPAY_TEST_KEY_SECRET ||
       ""
     if (!keyId || !keySecret) return null
     return Buffer.from(`${keyId}:${keySecret}`).toString("base64")

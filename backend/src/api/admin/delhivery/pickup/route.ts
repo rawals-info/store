@@ -26,6 +26,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     })
     return res.status(200).json(result)
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || "Failed to schedule Delhivery pickup" })
+    await appendAuditLog(req.scope, {
+      category: "delhivery",
+      action: "Pickup Schedule Failed",
+      status: "error",
+      detail: `${pickup_date} ${pickup_time}: ${err.message || "Unknown error"}`,
+    }).catch(() => {})
+    const status = err?.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500
+    return res.status(status).json({ error: err.message || "Failed to schedule Delhivery pickup" })
   }
 }

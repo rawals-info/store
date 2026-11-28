@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { TruckFast } from "@medusajs/icons"
-import { Container, Heading, Text, Button, Input, Badge, Table, Switch, Textarea, Select } from "@medusajs/ui"
-import { toast, Toaster } from "react-hot-toast"
+import { Container, Heading, Text, Button, Input, Badge, Table, Switch, Textarea, Select, toast, Toaster } from "@medusajs/ui"
 
 const DelhiveryOperationsPage = () => {
   const [activeTab, setActiveTab] = useState<"dispatch" | "controls" | "logs">("dispatch")

@@ -214,30 +214,49 @@ export async function requestDelhiveryPickup(params: {
     }
   }
 
-  const { data } = await axios.post(
-    `${cfg.baseUrl}/fm/request/new/`,
-    {
-      pickup_location: params.pickupLocation || cfg.warehouseName,
-      pickup_date: params.pickupDate,
-      pickup_time: params.pickupTime,
-      expected_package_count: params.expectedPackageCount,
-    },
-    {
-      headers: {
-        ...getAuthHeaders(cfg.token),
-        "Content-Type": "application/json",
+  try {
+    const { data } = await axios.post(
+      `${cfg.baseUrl}/fm/request/new/`,
+      {
+        pickup_location: params.pickupLocation || cfg.warehouseName,
+        pickup_date: params.pickupDate,
+        pickup_time: params.pickupTime,
+        expected_package_count: params.expectedPackageCount,
       },
-      timeout: 15000,
+      {
+        headers: {
+          ...getAuthHeaders(cfg.token),
+          "Content-Type": "application/json",
+        },
+        timeout: 15000,
+      }
+    )
+
+    if (data?.error || data?.success === false) {
+      const msg = data?.error?.message || data?.message || "Delhivery pickup request failed"
+      const err: any = new Error(msg)
+      err.statusCode = 400
+      throw err
     }
-  )
 
-  if (data?.error || data?.success === false) {
-    throw new Error(data?.error?.message || data?.message || "Delhivery pickup request failed")
-  }
-
-  return {
-    mock: false,
-    ...data,
+    return {
+      mock: false,
+      ...data,
+    }
+  } catch (err: any) {
+    const respData = err?.response?.data
+    const delhiveryMsg =
+      respData?.error?.message ||
+      respData?.message ||
+      respData?.pr_exist ||
+      (typeof respData === "string" ? respData : respData ? JSON.stringify(respData) : null)
+    const wrapped: any = new Error(
+      delhiveryMsg
+        ? `Delhivery (${params.pickupLocation || cfg.warehouseName}): ${delhiveryMsg}`
+        : err?.message || "Delhivery pickup request failed"
+    )
+    wrapped.statusCode = err?.response?.status || err?.statusCode || 500
+    throw wrapped
   }
 }
 

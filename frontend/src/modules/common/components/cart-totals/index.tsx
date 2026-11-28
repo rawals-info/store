@@ -17,14 +17,16 @@ interface CartTotalsProps {
   },
   placeholder?: string,
   shippingPlaceholder?: string,
-  taxPlaceholder?: string
+  taxPlaceholder?: string,
+  totalLabel?: string
 }
 
 const CartTotals: React.FC<CartTotalsProps> = ({
   totals,
   placeholder = "Continue for price",
   shippingPlaceholder,
-  taxPlaceholder
+  taxPlaceholder,
+  totalLabel = "Estimated Total"
 }) => {
   const {
     currency_code,
@@ -82,7 +84,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({
   const effectiveFeeInShipping = smCodFee + smProtFee || (shippingMethods.length === 0 ? Number(meta.cod_fee || 0) + Number(meta.protection_fee || 0) : 0)
   const rawShippingVal =
     shipping_subtotal !== undefined && shipping_subtotal !== null
-      ? shipping_subtotal
+      ? Math.max(0, shipping_subtotal - effectiveFeeInShipping)
       : typeof totals.shipping_total === "number"
       ? Math.max(0, totals.shipping_total - effectiveFeeInShipping)
       : shippingMethods.find((m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type))?.total
@@ -205,7 +207,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({
       <div className="h-px w-full bg-slate-100 my-3.5" />
 
       <div className="flex items-center justify-between text-slate-900">
-        <span className="font-jakarta text-sm font-bold">Estimated Total</span>
+        <span className="font-jakarta text-sm font-bold">{totalLabel}</span>
         <span
           className="font-mono text-2xl font-bold text-slate-900"
           data-testid="cart-total"

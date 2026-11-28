@@ -29,8 +29,9 @@ import {
   Drawer,
   DropdownMenu,
   Tooltip,
+  toast,
+  Toaster,
 } from "@medusajs/ui"
-import { toast, Toaster } from "react-hot-toast"
 import { sdk } from "../../lib/sdk"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 
@@ -250,15 +251,8 @@ const AbandonedCartsContent: React.FC = () => {
         }
 
         const idsToSend = cartsToSend.map((c) => c.id)
-        toast.loading(`Sending recovery emails to ${idsToSend.length} customer(s)...`, {
-          id: "bulk-notify",
-        })
-        try {
-          await handleSendNotification(idsToSend)
-          toast.dismiss("bulk-notify")
-        } catch {
-          toast.dismiss("bulk-notify")
-        }
+        toast.info(`Sending recovery emails to ${idsToSend.length} customer(s)...`)
+        await handleSendNotification(idsToSend)
       },
     }),
   ]
@@ -430,11 +424,8 @@ const AbandonedCartsContent: React.FC = () => {
                     <DropdownMenu.Item
                       className="gap-x-2"
                       onClick={async () => {
-                        toast.loading(`Sending recovery email to ${cart.email}...`, {
-                          id: `send-${cart.id}`,
-                        })
+                        toast.info(`Sending recovery email to ${cart.email}...`)
                         await handleSendNotification([cart.id])
-                        toast.dismiss(`send-${cart.id}`)
                       }}
                     >
                       <Envelope className="h-3.5 w-3.5" />
@@ -903,18 +894,15 @@ const AbandonedCartsContent: React.FC = () => {
                             disabled={isSendingIndividual}
                             onClick={async () => {
                               setIsSendingIndividual(true)
-                              toast.loading(`Sending recovery email to ${c.email}...`, { id: "drawer-notify" })
+                              toast.info(`Sending recovery email to ${c.email}...`)
                               try {
                                 await handleSendNotification(
                                   [c.id],
                                   customSubject || undefined,
                                   customDiscountCode || undefined
                                 )
-                                toast.dismiss("drawer-notify")
                                 setCustomDiscountCode("")
                                 setCustomSubject("")
-                              } catch {
-                                toast.dismiss("drawer-notify")
                               } finally {
                                 setIsSendingIndividual(false)
                               }

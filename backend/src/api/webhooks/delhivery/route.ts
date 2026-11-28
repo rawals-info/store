@@ -34,15 +34,18 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     const query = req.scope.resolve("query")
     const orderService = req.scope.resolve<IOrderModuleService>(Modules.ORDER)
 
-    const { data: orders } = await query.graph({
-      entity: "order",
-      fields: ["id", "metadata", "fulfillments.id", "fulfillments.delivered_at"],
-      pagination: { take: 100, skip: 0, order: { created_at: "DESC" } },
-    })
-
-    const matched = (orders || []).find(
-      (o: any) => o?.metadata?.delhivery_waybill === waybill
-    )
+    let matched: any = null
+    const pageSize = 250
+    for (let skip = 0; skip < 2500; skip += pageSize) {
+      const { data: orders } = await query.graph({
+        entity: "order",
+        fields: ["id", "metadata", "fulfillments.id", "fulfillments.delivered_at"],
+        pagination: { take: pageSize, skip, order: { created_at: "DESC" } },
+      })
+      if (!orders || orders.length === 0) break
+      matched = orders.find((o: any) => o?.metadata?.delhivery_waybill === waybill)
+      if (matched || orders.length < pageSize) break
+    }
 
     if (matched) {
       await orderService.updateOrders(matched.id, {

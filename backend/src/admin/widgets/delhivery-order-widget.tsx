@@ -1,7 +1,6 @@
-import React, { useState } from "react"
+import { useState } from "react"
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
-import { Container, Heading, Text, Button, Input, Badge, Select } from "@medusajs/ui"
-import { toast, Toaster } from "react-hot-toast"
+import { Container, Heading, Text, Button, Input, Badge, Select, toast, Toaster } from "@medusajs/ui"
 
 const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   const meta = (order?.metadata || {}) as Record<string, any>
@@ -25,6 +24,18 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   const hasProtection = Boolean(meta.transit_protection)
   const riskLevel = meta.cod_risk_level || "LOW"
   const destPin = order?.shipping_address?.postal_code || ""
+  const fulfillments: any[] = Array.isArray(order?.fulfillments) ? order.fulfillments : []
+  const fStatus = String(order?.fulfillment_status || "").toLowerCase()
+  const isDelivered =
+    String(status || "").toLowerCase() === "delivered" ||
+    fStatus === "delivered" ||
+    fulfillments.some((f) => Boolean(f.delivered_at) && !f.canceled_at)
+  const isShipped =
+    !isDelivered &&
+    (fStatus === "shipped" ||
+      fStatus === "partially_shipped" ||
+      fStatus === "fulfilled" ||
+      fulfillments.some((f) => Boolean(f.shipped_at) && !f.canceled_at))
 
   const validatePackageInputs = () => {
     const w = Number(weight)
@@ -67,7 +78,20 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
     }
   }
 
-  const handleManifest = async () => {
+  const handleManifest = async (forceRemanifest = false) => {
+    if (isDelivered) {
+      toast.error("Order is already Delivered. Cannot create a new Delhivery AWB.")
+      return
+    }
+    if (
+      isShipped &&
+      !forceRemanifest &&
+      !window.confirm(
+        "Warning: This order is already marked as Shipped / Fulfilled. Are you sure you want to create a new Delhivery AWB?"
+      )
+    ) {
+      return
+    }
     if (!validatePackageInputs()) return
     setLoading(true)
     try {
@@ -82,9 +106,17 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
           breadth_cm: Number(breadth),
           height_cm: Number(height),
           shipping_mode: shippingMode,
+          force_remanifest: forceRemanifest || isShipped,
         }),
       })
       const json = await resp.json()
+      if (resp.status === 409 && json.requires_confirmation && !forceRemanifest) {
+        setLoading(false)
+        if (window.confirm(json.error || "Order is already shipped. Create another AWB anyway?")) {
+          return handleManifest(true)
+        }
+        return
+      }
       if (!resp.ok) throw new Error(json.error || "Failed to create shipment")
       setWaybill(json.waybill)
       setStatus(json.status || "Manifested")
@@ -207,7 +239,7 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
       <Toaster position="top-right" />
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
         <div>
-          <Heading level="h2">Delhivery Express Logistics &amp; Payment Split</Heading>
+          <Heading level="h2" className="txt-compact-large-plus">Delhivery Express Logistics &amp; Payment Split</Heading>
           <Text size="small" className="text-ui-fg-subtle">
             Compare Express vs Surface rates, create AWB, print label, schedule pickup, and track scans
           </Text>
@@ -223,8 +255,8 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
             {paymentSplitMode === "prepaid"
               ? "100% Prepaid"
               : paymentSplitMode === "partial_50"
-              ? `50% Paid | COD ₹${codDue}`
-              : `100% COD | Collect ₹${codDue}`}
+                ? `50% Paid | COD ₹${codDue}`
+                : `100% COD | Collect ₹${codDue}`}
           </Badge>
         </div>
       </div>
@@ -241,14 +273,28 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
           </div>
           <div>
             <Text size="xsmall" className="text-ui-fg-subtle">COD Amount to Collect</Text>
-            <Text weight="plus" className={codDue > 0 ? "text-amber-600" : ""}>
+            <Text weight="plus" className={codDue > 0 ? "text-ui-tag-orange-text" : ""}>
               ₹{codDue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
             </Text>
           </div>
         </div>
 
-        {!waybill || status === "Cancelled" ? (
+        {(!waybill || status === "Cancelled") && isDelivered ? (
+          <div className="rounded-lg border border-ui-border-base bg-ui-bg-subtle p-3">
+            <Text weight="plus" size="small">Order Delivered</Text>
+            <Text size="xsmall" className="text-ui-fg-subtle">
+              This order is marked as Delivered. Creating a new Delhivery AWB is disabled.
+            </Text>
+          </div>
+        ) : !waybill || status === "Cancelled" ? (
           <div className="space-y-3">
+            {isShipped && (
+              <div className="rounded-lg border border-ui-border-base bg-ui-bg-subtle p-2.5">
+                <Text size="xsmall" className="text-ui-tag-orange-text font-medium">
+                  Shipment already marked as fulfilled/shipped. Manifesting will ask for confirmation before creating a replacement AWB.
+                </Text>
+              </div>
+            )}
             <div className="grid grid-cols-5 gap-3">
               <div>
                 <Text size="xsmall" className="mb-1">Weight (g)</Text>
@@ -303,7 +349,7 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
               <Button onClick={handleCheckRates} disabled={loading} variant="secondary">
                 Check Express vs Surface Price
               </Button>
-              <Button onClick={handleManifest} disabled={loading} variant="primary">
+              <Button onClick={() => handleManifest(false)} disabled={loading} variant="primary">
                 {loading ? "Manifesting..." : "Create Delhivery AWB & Fulfill Order"}
               </Button>
             </div>
@@ -333,11 +379,11 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
             <div className="flex flex-wrap items-end gap-3 rounded-lg bg-ui-bg-subtle p-3">
               <div>
                 <Text size="xsmall" className="mb-1">Pickup Date</Text>
-                <Input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
+                <Input size="small" type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
               </div>
               <div>
                 <Text size="xsmall" className="mb-1">Pickup Time Slot</Text>
-                <Select value={pickupTime} onValueChange={setPickupTime}>
+                <Select size="small" value={pickupTime} onValueChange={setPickupTime}>
                   <Select.Trigger className="min-w-[200px]">
                     <Select.Value />
                   </Select.Trigger>

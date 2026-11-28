@@ -18,9 +18,9 @@ import {
   Select,
   Button,
   DropdownMenu,
+  toast,
   type CheckboxCheckedState,
 } from "@medusajs/ui"
-import { toast } from "react-hot-toast"
 import { sdk } from "../../lib/sdk"
 import { HttpTypes } from "@medusajs/framework/types"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"

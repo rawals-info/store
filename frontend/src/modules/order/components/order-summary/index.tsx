@@ -13,6 +13,7 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
         totals={order as any}
         shippingPlaceholder="FREE"
         taxPlaceholder="All taxes included"
+        totalLabel="Order Total"
       />
     </div>
   )

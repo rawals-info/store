@@ -64,6 +64,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     height_cm = 10,
     shipping_mode = "Express",
     warehouse_name,
+    force_remanifest = false,
   } = (req.body || {}) as any
 
   if (!order_id) {
@@ -72,10 +73,26 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
   try {
     const orderService = req.scope.resolve<IOrderModuleService>(Modules.ORDER)
-    const order: any = await orderService.retrieveOrder(order_id, {
-      select: ["id", "display_id", "total", "email", "metadata"],
-      relations: ["items", "shipping_address"],
+    const query = req.scope.resolve("query") as any
+    const { data: orderGraph } = await query.graph({
+      entity: "order",
+      filters: { id: order_id },
+      fields: [
+        "id",
+        "display_id",
+        "total",
+        "email",
+        "metadata",
+        "fulfillment_status",
+        "items.*",
+        "shipping_address.*",
+        "fulfillments.id",
+        "fulfillments.delivered_at",
+        "fulfillments.shipped_at",
+        "fulfillments.canceled_at",
+      ],
     })
+    const order: any = orderGraph?.[0]
 
     if (!order) {
       return res.status(404).json({ error: "Order not found" })
@@ -83,6 +100,31 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
     const addr = order.shipping_address || {}
     const meta = (order.metadata || {}) as Record<string, any>
+    const fulfillments: any[] = Array.isArray(order.fulfillments) ? order.fulfillments : []
+    const fStatus = String(order.fulfillment_status || "").toLowerCase()
+    const isDelivered =
+      String(meta.delhivery_status || "").toLowerCase() === "delivered" ||
+      fStatus === "delivered" ||
+      fulfillments.some((f) => Boolean(f.delivered_at) && !f.canceled_at)
+
+    if (isDelivered) {
+      return res.status(400).json({
+        error: "Order is already marked as Delivered. Cannot create a new Delhivery AWB.",
+      })
+    }
+
+    const isAlreadyShipped =
+      fStatus === "shipped" ||
+      fStatus === "partially_shipped" ||
+      fStatus === "fulfilled" ||
+      fulfillments.some((f) => Boolean(f.shipped_at) && !f.canceled_at)
+
+    if (isAlreadyShipped && !force_remanifest) {
+      return res.status(409).json({
+        requires_confirmation: true,
+        error: "This order is already marked as shipped/fulfilled. Confirm before creating another AWB.",
+      })
+    }
 
     // Determine Prepaid vs COD + exact cod_amount
     const paymentSplitMode = meta.payment_split_mode as string | undefined
@@ -101,12 +143,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       "Taj Petha Customer"
 
     const addressLine = [addr.address_1, addr.address_2].filter(Boolean).join(", ").trim()
-    const totalQty = (order.items || []).reduce(
+    const productItems = (order.items || []).filter(
+      (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+    )
+    const totalQty = productItems.reduce(
       (sum: number, item: any) => sum + (Number(item.quantity) || 1),
       0
     )
-    const productsDesc = (order.items || [])
-      .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+    const productsDesc = productItems
       .map((i: any) => `${i.title} x${i.quantity}`)
       .join(", ")
 

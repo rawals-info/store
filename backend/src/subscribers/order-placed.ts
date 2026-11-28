@@ -3,8 +3,8 @@ import { orderPlacedNotificationWorkflow } from "../workflows/order-placed-notif
 import axios from "axios";
 
 async function syncOrderNumberToRazorpay(container: any, orderId: string) {
-  const keyId = process.env.RAZORPAY_TEST_KEY_ID || process.env.RAZORPAY_ID || "";
-  const keySecret = process.env.RAZORPAY_TEST_KEY_SECRET || process.env.RAZORPAY_SECRET || "";
+  const keyId = process.env.RAZORPAY_ID || process.env.RAZORPAY_TEST_KEY_ID || "";
+  const keySecret = process.env.RAZORPAY_SECRET || process.env.RAZORPAY_TEST_KEY_SECRET || "";
   if (!keyId || !keySecret) return;
 
   try {

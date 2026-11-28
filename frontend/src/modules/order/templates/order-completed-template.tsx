@@ -297,7 +297,7 @@ export default async function OrderCompletedTemplate({
                 </h2>
               </div>
 
-              <CartTotals totals={order} />
+              <CartTotals totals={order} totalLabel="Order Total" />
             </div>
 
             {/* Payment Details Card */}
@@ -334,7 +334,11 @@ export default async function OrderCompletedTemplate({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm">🚚</span>
-                  <span>100% Transit Insured Delivery via Air Express</span>
+                  <span>
+                    {Boolean((order.metadata as any)?.transit_protection)
+                      ? "Covered by Transit Damage & Protection Guarantee"
+                      : "Express Air Nationwide Dispatch"}
+                  </span>
                 </div>
               </div>
             </div>
