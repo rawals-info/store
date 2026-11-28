@@ -401,7 +401,7 @@ export async function estimateDelhiveryRates(input: {
           pt: input.paymentMode,
         },
         headers: getAuthHeaders(cfg.token),
-        timeout: 12000,
+        timeout: 25000,
       }),
       axios
         .get(`${cfg.baseUrl}/api/dc/expected_tat`, {
@@ -412,7 +412,7 @@ export async function estimateDelhiveryRates(input: {
             pdt: "B2C",
           },
           headers: getAuthHeaders(cfg.token),
-          timeout: 10000,
+          timeout: 15000,
         })
         .catch(() => ({ data: null })),
     ])

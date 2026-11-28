@@ -19,7 +19,7 @@ export interface CheckoutSettings {
 export interface AuditLogEntry {
   id: string
   timestamp: string
-  category: "delhivery" | "cod_risk" | "settings" | "webhook"
+  category: "delhivery" | "shiprocket" | "cod_risk" | "settings" | "webhook" | "shiprocket_webhook"
   action: string
   status: "success" | "warning" | "error"
   order_id?: string

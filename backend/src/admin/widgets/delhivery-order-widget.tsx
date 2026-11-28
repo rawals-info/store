@@ -1,11 +1,23 @@
 import { useState } from "react"
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
-import { Container, Heading, Text, Button, Input, Badge, Select, toast, Toaster } from "@medusajs/ui"
+import { Container, Heading, Text, Button, Input, Badge, Select, Table, toast, Toaster } from "@medusajs/ui"
 
 const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   const meta = (order?.metadata || {}) as Record<string, any>
-  const [waybill, setWaybill] = useState<string>(meta.delhivery_waybill || "")
-  const [status, setStatus] = useState<string>(meta.delhivery_status || "")
+  const initialProvider: "delhivery" | "shiprocket" =
+    meta.shipping_provider === "shiprocket" || (!meta.delhivery_waybill && meta.shiprocket_waybill)
+      ? "shiprocket"
+      : "delhivery"
+  const [activeProvider, setActiveProvider] = useState<"delhivery" | "shiprocket">(initialProvider)
+  const [waybill, setWaybill] = useState<string>(
+    initialProvider === "shiprocket" ? meta.shiprocket_waybill || "" : meta.delhivery_waybill || ""
+  )
+  const [status, setStatus] = useState<string>(
+    initialProvider === "shiprocket" ? meta.shiprocket_status || "" : meta.delhivery_status || ""
+  )
+  const [srShipmentId, setSrShipmentId] = useState<string>(String(meta.shiprocket_shipment_id || ""))
+  const [srOrderId, setSrOrderId] = useState<string>(String(meta.shiprocket_order_id || ""))
+  const [srCourier, setSrCourier] = useState<string>(meta.shiprocket_courier || "")
   const [weight, setWeight] = useState<string>("")
   const [length, setLength] = useState<string>("")
   const [breadth, setBreadth] = useState<string>("")
@@ -78,7 +90,7 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
     }
   }
 
-  const handleManifest = async (forceRemanifest = false) => {
+  const handleManifest = async (forceRemanifest = false, overrideMode?: "Express" | "Surface") => {
     if (isDelivered) {
       toast.error("Order is already Delivered. Cannot create a new Delhivery AWB.")
       return
@@ -105,7 +117,7 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
           length_cm: Number(length),
           breadth_cm: Number(breadth),
           height_cm: Number(height),
-          shipping_mode: shippingMode,
+          shipping_mode: overrideMode || shippingMode,
           force_remanifest: forceRemanifest || isShipped,
         }),
       })
@@ -113,7 +125,7 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
       if (resp.status === 409 && json.requires_confirmation && !forceRemanifest) {
         setLoading(false)
         if (window.confirm(json.error || "Order is already shipped. Create another AWB anyway?")) {
-          return handleManifest(true)
+          return handleManifest(true, overrideMode)
         }
         return
       }
@@ -133,24 +145,91 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
     }
   }
 
-  const handleSchedulePickup = async () => {
+  const handleManifestShiprocket = async (courierId?: number, forceRemanifest = false) => {
+    if (isDelivered) {
+      toast.error("Order is already Delivered. Cannot create a new Shiprocket AWB.")
+      return
+    }
+    if (
+      isShipped &&
+      !forceRemanifest &&
+      !window.confirm(
+        "Warning: This order is already marked as Shipped / Fulfilled. Are you sure you want to create a new Shiprocket AWB?"
+      )
+    ) {
+      return
+    }
+    if (!validatePackageInputs()) return
     setLoading(true)
     try {
-      const resp = await fetch("/admin/delhivery/pickup", {
+      const resp = await fetch("/admin/shiprocket/shipments", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          pickup_date: pickupDate,
-          pickup_time: pickupTime,
-          expected_package_count: 1,
+          order_id: order.id,
+          weight_grams: Number(weight),
+          length_cm: Number(length),
+          breadth_cm: Number(breadth),
+          height_cm: Number(height),
+          courier_id: courierId,
+          force_remanifest: forceRemanifest || isShipped,
         }),
       })
       const json = await resp.json()
+      if (resp.status === 409 && json.requires_confirmation && !forceRemanifest) {
+        setLoading(false)
+        if (window.confirm(json.error || "Order is already shipped. Create another AWB anyway?")) {
+          return handleManifestShiprocket(courierId, true)
+        }
+        return
+      }
+      if (!resp.ok) throw new Error(json.error || "Failed to create Shiprocket shipment")
+      setActiveProvider("shiprocket")
+      setWaybill(json.waybill)
+      setStatus(json.status || "AWB Assigned")
+      setSrShipmentId(String(json.shipment_id || ""))
+      setSrOrderId(String(json.sr_order_id || ""))
+      setSrCourier(json.courier_name || "Shiprocket")
+      if (json.fulfillment_error) {
+        toast.error(`AWB Created (${json.waybill}), but Medusa fulfillment note: ${json.fulfillment_error}`)
+      } else {
+        toast.success(`Shiprocket AWB Assigned (${json.courier_name}): ${json.waybill}`)
+        setTimeout(() => window.location.reload(), 900)
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Error creating Shiprocket shipment")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSchedulePickup = async () => {
+    setLoading(true)
+    try {
+      const resp =
+        activeProvider === "shiprocket"
+          ? await fetch("/admin/shiprocket/pickup", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ shipment_id: srShipmentId }),
+            })
+          : await fetch("/admin/delhivery/pickup", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                pickup_date: pickupDate,
+                pickup_time: pickupTime,
+                expected_package_count: 1,
+              }),
+            })
+      const json = await resp.json()
       if (!resp.ok) throw new Error(json.error || "Pickup scheduling failed")
-      const pid = json.pickup_id || "Confirmed"
-      setPickupId(pid)
-      toast.success(`Delhivery Pickup Scheduled (${pid})`)
+      const pid = json.pickup_id || (json.pickup_status ? "Confirmed" : "Scheduled")
+      setPickupId(String(pid))
+      toast.success(`${activeProvider === "shiprocket" ? "Shiprocket" : "Delhivery"} Pickup Scheduled (${pid})`)
     } catch (err: any) {
       toast.error(err.message || "Error scheduling pickup")
     } finally {
@@ -162,6 +241,19 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
     if (!waybill) return
     setLoading(true)
     try {
+      if (activeProvider === "shiprocket") {
+        const resp = await fetch(`/admin/shiprocket/label?shipment_id=${encodeURIComponent(srShipmentId)}`, {
+          credentials: "include",
+        })
+        const json = await resp.json()
+        if (!resp.ok) throw new Error(json.error || "Failed to fetch Shiprocket label")
+        if (json.label_url) {
+          window.open(json.label_url, "_blank", "noopener,noreferrer")
+          return
+        }
+        toast.info("Label URL not returned by Shiprocket; please check Shiprocket dashboard.")
+        return
+      }
       const resp = await fetch(`/admin/delhivery/label/${encodeURIComponent(waybill)}`, {
         credentials: "include",
       })
@@ -199,9 +291,11 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
     if (!waybill) return
     setLoading(true)
     try {
-      const resp = await fetch(`/admin/delhivery/track/${encodeURIComponent(waybill)}`, {
-        credentials: "include",
-      })
+      const url =
+        activeProvider === "shiprocket"
+          ? `/admin/shiprocket/track/${encodeURIComponent(waybill)}`
+          : `/admin/delhivery/track/${encodeURIComponent(waybill)}`
+      const resp = await fetch(url, { credentials: "include" })
       const json = await resp.json()
       if (!resp.ok) throw new Error(json.error || "Tracking failed")
       setTrackingInfo(json)
@@ -214,19 +308,27 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   }
 
   const handleCancel = async () => {
-    if (!waybill || !window.confirm(`Cancel Delhivery AWB ${waybill}?`)) return
+    if (!waybill || !window.confirm(`Cancel ${activeProvider === "shiprocket" ? "Shiprocket" : "Delhivery"} AWB ${waybill}?`)) return
     setLoading(true)
     try {
-      const resp = await fetch("/admin/delhivery/cancel", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ waybill, order_id: order.id }),
-      })
+      const resp =
+        activeProvider === "shiprocket"
+          ? await fetch("/admin/shiprocket/cancel", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sr_order_id: srOrderId, order_id: order.id }),
+            })
+          : await fetch("/admin/delhivery/cancel", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ waybill, order_id: order.id }),
+            })
       const json = await resp.json()
       if (!resp.ok) throw new Error(json.error || "Cancel failed")
       setStatus("Cancelled")
-      toast.success(`AWB ${waybill} cancelled on Delhivery`)
+      toast.success(`AWB ${waybill} cancelled`)
     } catch (err: any) {
       toast.error(err.message || "Error cancelling shipment")
     } finally {
@@ -239,12 +341,17 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
       <Toaster position="top-right" />
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
         <div>
-          <Heading level="h2" className="txt-compact-large-plus">Delhivery Express Logistics &amp; Payment Split</Heading>
+          <Heading level="h2" className="txt-compact-large-plus">Shipping &amp; Payment Split (Delhivery + Shiprocket)</Heading>
           <Text size="small" className="text-ui-fg-subtle">
-            Compare Express vs Surface rates, create AWB, print label, schedule pickup, and track scans
+            Compare Delhivery &amp; Shiprocket rates side-by-side, create AWB, print label, schedule pickup, and track scans
           </Text>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {destPin && (
+            <Badge color="grey">
+              Dest: {[order?.shipping_address?.city, order?.shipping_address?.province, destPin].filter(Boolean).join(", ")}
+            </Badge>
+          )}
           <Badge color={riskLevel === "HIGH" ? "red" : riskLevel === "MEDIUM" ? "orange" : "green"}>
             Risk: {riskLevel}
           </Badge>
@@ -330,27 +437,182 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
               </div>
             </div>
 
-            {rates && (
-              <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-ui-bg-subtle p-3 text-xs">
-                <span><strong>Chargeable Weight:</strong> {rates.chargeable_grams}g</span>
-                <span>
-                  <strong>✈️ Express Air:</strong> ₹{rates.express?.total_amount ?? "—"}
-                  {rates.express?.tat_days ? ` (${rates.express.tat_days} days)` : ""}
-                </span>
-                <span>
-                  <strong>🚚 Surface:</strong> ₹{rates.surface?.total_amount ?? "—"}
-                  {rates.surface?.tat_days ? ` (${rates.surface.tat_days} days)` : ""}
-                </span>
-                {rates.mock && <Badge color="grey">Mock Estimate</Badge>}
-              </div>
-            )}
+            {rates && (() => {
+              const unifiedRows: {
+                key: string
+                provider: "Delhivery" | "Shiprocket"
+                courier: string
+                mode: "Air" | "Surface"
+                edd: string
+                etaDays: number | null
+                rate: number | null
+                freightCharge?: number
+                codCharges?: number
+                rating?: number
+                onBook: () => void
+              }[] = []
 
-            <div className="flex items-center gap-2">
+              const fmtDelivery = (daysNum: number | null, etdStr?: string) => {
+                if (daysNum != null && Number.isFinite(daysNum) && daysNum > 0) {
+                  const d = new Date()
+                  d.setDate(d.getDate() + daysNum)
+                  const dateLabel = etdStr
+                    ? etdStr.replace(/,\s*\d{4}$/, "")
+                    : d.toLocaleDateString("en-US", { month: "short", day: "2-digit" })
+                  return `${daysNum} days (${dateLabel})`
+                }
+                return etdStr ? etdStr.replace(/,\s*\d{4}$/, "") : "—"
+              }
+
+              if (rates.express?.total_amount != null) {
+                const days = Number(rates.express.tat_days)
+                const etaDays = Number.isFinite(days) && days > 0 ? days : null
+                unifiedRows.push({
+                  key: "dlv-express",
+                  provider: "Delhivery",
+                  courier: "Delhivery Direct",
+                  mode: "Air",
+                  edd: fmtDelivery(etaDays),
+                  etaDays,
+                  rate: Number(rates.express.total_amount),
+                  onBook: () => handleManifest(false, "Express"),
+                })
+              }
+              if (rates.surface?.total_amount != null) {
+                const days = Number(rates.surface.tat_days)
+                const etaDays = Number.isFinite(days) && days > 0 ? days : null
+                unifiedRows.push({
+                  key: "dlv-surface",
+                  provider: "Delhivery",
+                  courier: "Delhivery Direct",
+                  mode: "Surface",
+                  edd: fmtDelivery(etaDays),
+                  etaDays,
+                  rate: Number(rates.surface.total_amount),
+                  onBook: () => handleManifest(false, "Surface"),
+                })
+              }
+              for (const c of rates.shiprocket?.couriers || []) {
+                const days = Number(c.estimated_delivery_days)
+                const etaDays = Number.isFinite(days) && days > 0 ? days : null
+                unifiedRows.push({
+                  key: `sr-${c.courier_company_id}`,
+                  provider: "Shiprocket",
+                  courier: c.courier_name,
+                  mode: c.is_surface ? "Surface" : "Air",
+                  edd: fmtDelivery(etaDays, c.etd),
+                  etaDays,
+                  rate: Number(c.rate),
+                  freightCharge: Number(c.freight_charge || 0),
+                  codCharges: Number(c.cod_charges || 0),
+                  rating: Number(c.rating || 0),
+                  onBook: () => handleManifestShiprocket(c.courier_company_id, false),
+                })
+              }
+              unifiedRows.sort((a, b) => (a.rate ?? 999999) - (b.rate ?? 999999))
+              const cheapestRate = unifiedRows[0]?.rate
+              const etaCandidates = unifiedRows.map((r) => r.etaDays).filter((d): d is number => d != null)
+              const fastestDays = etaCandidates.length > 0 ? Math.min(...etaCandidates) : null
+
+              return (
+                <div className="space-y-2 rounded-lg border border-ui-border-base bg-ui-bg-subtle p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Text size="xsmall" weight="plus">
+                      Carrier Rate &amp; Delivery Comparison (Chargeable Weight: {rates.chargeable_grams}g)
+                    </Text>
+                    <div className="flex items-center gap-2">
+                      {rates.shiprocket?.wallet_balance != null && (
+                        <Badge color={Number(rates.shiprocket.wallet_balance) < 100 ? "orange" : "green"}>
+                          Shiprocket Wallet: ₹{Number(rates.shiprocket.wallet_balance).toFixed(2)}
+                        </Badge>
+                      )}
+                      {rates.mock && <Badge color="grey">Delhivery Mock</Badge>}
+                      {rates.shiprocket?.mock && <Badge color="grey">Shiprocket Mock</Badge>}
+                    </div>
+                  </div>
+
+                  {unifiedRows.length > 0 && (
+                    <div className="overflow-x-auto rounded-md border border-ui-border-base bg-ui-bg-base">
+                      <Table>
+                        <Table.Header>
+                          <Table.Row>
+                            <Table.HeaderCell>Provider</Table.HeaderCell>
+                            <Table.HeaderCell>Courier</Table.HeaderCell>
+                            <Table.HeaderCell>Mode</Table.HeaderCell>
+                            <Table.HeaderCell>Est. Delivery</Table.HeaderCell>
+                            <Table.HeaderCell>Rate</Table.HeaderCell>
+                            <Table.HeaderCell className="text-right">Action</Table.HeaderCell>
+                          </Table.Row>
+                        </Table.Header>
+                        <Table.Body>
+                          {unifiedRows.slice(0, 12).map((row) => (
+                            <Table.Row key={row.key}>
+                              <Table.Cell>
+                                <Badge color={row.provider === "Delhivery" ? "purple" : "blue"}>
+                                  {row.provider}
+                                </Badge>
+                              </Table.Cell>
+                              <Table.Cell className="font-medium">
+                                {row.courier}
+                                {row.rating ? <span className="ml-1.5 text-ui-fg-subtle text-xs">★ {row.rating}</span> : null}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Badge color={row.mode === "Air" ? "green" : "grey"}>{row.mode}</Badge>
+                              </Table.Cell>
+                              <Table.Cell className="text-ui-fg-subtle">
+                                {row.edd}
+                                {fastestDays != null && row.etaDays === fastestDays && (
+                                  <Badge color="blue" className="ml-1.5">Fastest</Badge>
+                                )}
+                              </Table.Cell>
+                              <Table.Cell className="font-semibold">
+                                <div>
+                                  {row.rate != null ? `₹${row.rate.toFixed(2)}` : "—"}
+                                  {row.rate != null && row.rate === cheapestRate && (
+                                    <Badge color="green" className="ml-1.5">Cheapest</Badge>
+                                  )}
+                                </div>
+                                {codDue > 0 && row.codCharges && row.codCharges > 0 ? (
+                                  <div className="text-[11px] font-normal text-ui-fg-subtle">
+                                    Freight ₹{(row.freightCharge || 0).toFixed(0)} + COD ₹{row.codCharges.toFixed(0)}
+                                  </div>
+                                ) : null}
+                              </Table.Cell>
+                              <Table.Cell className="text-right">
+                                <Button size="small" variant="secondary" disabled={loading} onClick={row.onBook}>
+                                  Book
+                                </Button>
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table>
+                    </div>
+                  )}
+
+                  {rates.delhivery_error && (
+                    <Text size="xsmall" className="text-ui-tag-red-text">
+                      Delhivery rates: {rates.delhivery_error}
+                    </Text>
+                  )}
+                  {rates.shiprocket?.error && (
+                    <Text size="xsmall" className="text-ui-tag-red-text">
+                      Shiprocket rates: {rates.shiprocket.error}
+                    </Text>
+                  )}
+                </div>
+              )
+            })()}
+
+            <div className="flex flex-wrap items-center gap-2">
               <Button onClick={handleCheckRates} disabled={loading} variant="secondary">
-                Check Express vs Surface Price
+                Compare All Courier Rates
               </Button>
               <Button onClick={() => handleManifest(false)} disabled={loading} variant="primary">
                 {loading ? "Manifesting..." : "Create Delhivery AWB & Fulfill Order"}
+              </Button>
+              <Button onClick={() => handleManifestShiprocket(undefined, false)} disabled={loading} variant="secondary">
+                Auto-Book Best via Shiprocket
               </Button>
             </div>
           </div>
@@ -358,7 +620,9 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
               <div>
-                <Text size="small" className="text-ui-fg-subtle">Assigned Delhivery AWB</Text>
+                <Text size="small" className="text-ui-fg-subtle">
+                  Assigned {activeProvider === "shiprocket" ? `Shiprocket (${srCourier || "Courier"})` : "Delhivery"} AWB
+                </Text>
                 <Text weight="plus" size="large">{waybill}</Text>
                 <Text size="xsmall" className="text-ui-fg-subtle">Status: {status || "Manifested"}</Text>
               </div>
