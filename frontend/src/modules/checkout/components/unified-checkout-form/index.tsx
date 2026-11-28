@@ -370,8 +370,11 @@ export default function UnifiedCheckoutForm({
 
       await setAddressesSinglePage(formData)
 
-      // 2. Ensure Shipping Method is Applied
-      if (selectedShippingMethod) {
+      // 2. Ensure Delivery Shipping Method is Attached (only if missing)
+      const hasDeliveryMethod = (cartUpdated.shipping_methods || []).some(
+        (sm: any) => !["cod_fee", "transit_protection"].includes(sm?.data?.type)
+      )
+      if (selectedShippingMethod && !hasDeliveryMethod) {
         await setShippingMethod({
           cartId: cartUpdated.id,
           shippingMethodId: selectedShippingMethod,
@@ -451,10 +454,11 @@ export default function UnifiedCheckoutForm({
           ? `${origin}/api/payment/razorpay-callback?cart_id=${activeCart.id}&country_code=${countryCode}`
           : undefined
 
+        const activeTotal = Number((activeCart as any)?.total ?? finalPayAmount)
         const rzpAmountPaise =
           paymentSplitMode === "partial_50"
-            ? Math.round((Number(orderData?.advance_amount) || Math.floor(finalPayAmount / 2)) * 100)
-            : paymentSession?.amount || Math.round(finalPayAmount * 100)
+            ? Math.round((Number(orderData?.advance_amount) || Math.floor(Math.round(activeTotal * 100) / 2) / 100) * 100)
+            : Math.round(activeTotal * 100)
 
         const itemsSummary = (activeCart?.items || [])
           .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))

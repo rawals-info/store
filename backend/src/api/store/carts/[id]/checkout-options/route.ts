@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { ICartModuleService } from "@medusajs/framework/types"
+import { refreshPaymentCollectionForCartWorkflow } from "@medusajs/core-flows"
 import {
   appendAuditLog,
   evaluateCodRisk,
@@ -110,17 +111,32 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       await cartService.deleteLineItemAdjustments(oldPrepaidAdjIds)
     }
 
-    // 3. Calculate net product subtotal after existing coupon discounts (excluding PREPAID5)
+    // 3. Calculate gross & net product subtotal after existing coupon discounts (excluding PREPAID5)
+    let grossProductTotal = 0
     let netProductTotal = 0
     const itemNets: { id: string; net: number }[] = []
     for (const item of productItems) {
       const lineGross = toNumber(item.unit_price) * Number(item.quantity || 1)
+      grossProductTotal += lineGross
       const existingCouponDisc = (item.adjustments || [])
         .filter((a: any) => a.code !== PREPAID_DISCOUNT_CODE)
         .reduce((sum: number, a: any) => sum + toNumber(a.amount), 0)
       const lineNet = Math.max(0, lineGross - existingCouponDisc)
       netProductTotal += lineNet
       itemNets.push({ id: item.id, net: lineNet })
+    }
+
+    // 3b. Sync Free Shipping (>= ₹500 gross product subtotal) on delivery shipping methods
+    const FREE_SHIPPING_THRESHOLD = Number(process.env.FREE_SHIPPING_THRESHOLD || 500)
+    if (grossProductTotal >= FREE_SHIPPING_THRESHOLD) {
+      const deliveryMethods = (cart.shipping_methods || []).filter(
+        (sm: any) => !SYSTEM_FEE_TYPES.includes(sm?.data?.type) && toNumber(sm.amount) > 0
+      )
+      if (deliveryMethods.length > 0) {
+        await cartService.updateShippingMethods(
+          deliveryMethods.map((dm: any) => ({ id: dm.id, amount: 0 }))
+        )
+      }
     }
 
     // 4. Apply Prepaid Discount via native LineItemAdjustments
@@ -203,13 +219,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     })
 
     const finalTotal = toNumber((updatedCart as any)?.total)
-    const advancePaid =
+    const totalPaise = Math.round(finalTotal * 100)
+    const advancePaise =
       payment_mode === "prepaid"
-        ? finalTotal
+        ? totalPaise
         : payment_mode === "partial_50"
-        ? Math.max(1, Math.floor(finalTotal / 2))
+        ? Math.max(100, Math.floor(totalPaise / 2))
         : 0
-    const codBalanceDue = Math.max(0, finalTotal - advancePaid)
+    const codPaise = Math.max(0, totalPaise - advancePaise)
+    const advancePaid = advancePaise / 100
+    const codBalanceDue = codPaise / 100
 
     // 7. Save payment split & protection metadata (transfers automatically to Order!)
     await cartService.updateCarts(cartId, {
@@ -226,6 +245,15 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         cod_risk_reasons: risk.reasons,
       },
     })
+
+    // 8. Refresh PaymentCollection so amount matches cart.total and stale sessions are cleared
+    try {
+      await refreshPaymentCollectionForCartWorkflow(req.scope).run({
+        input: { cart_id: cartId },
+      })
+    } catch (refreshErr) {
+      console.warn("[checkout-options] refreshPaymentCollection warning:", refreshErr)
+    }
 
     // Ensure region has pp_taj-cod_taj-cod enabled in DB if not already
     if (updatedCart?.region_id) {

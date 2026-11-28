@@ -58,8 +58,11 @@ class TajCodPaymentProviderService extends AbstractPaymentProvider<TajCodOptions
     const cartId = (input.data?.cart_id as string) || input.context?.idempotency_key || "taj"
 
     if (mode === "partial_50") {
-      const advanceAmount = Math.max(1, Math.floor(amount / 2))
-      const codBalance = Math.max(0, amount - advanceAmount)
+      const totalPaise = Math.round(amount * 100)
+      const advancePaise = Math.max(100, Math.floor(totalPaise / 2))
+      const codPaise = Math.max(0, totalPaise - advancePaise)
+      const advanceAmount = advancePaise / 100
+      const codBalance = codPaise / 100
       const auth = this.getRazorpayAuth()
 
       if (!auth) {
@@ -69,7 +72,7 @@ class TajCodPaymentProviderService extends AbstractPaymentProvider<TajCodOptions
       const { data: rzpOrder } = await axios.post(
         "https://api.razorpay.com/v1/orders",
         {
-          amount: Math.round(advanceAmount * 100),
+          amount: advancePaise,
           currency: (input.currency_code || "INR").toUpperCase(),
           receipt: `p50_${String(cartId).slice(-28)}`,
           notes: {
