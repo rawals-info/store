@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { TruckFast } from "@medusajs/icons"
-import { Container, Heading, Text, Button, Input, Badge, Table, Switch, Textarea, Select, toast, Toaster } from "@medusajs/ui"
+import { Container, Heading, Text, Button, Input, StatusBadge, Table, Switch, Textarea, Select, toast, Toaster } from "@medusajs/ui"
 
 const DelhiveryOperationsPage = () => {
   const [activeTab, setActiveTab] = useState<"dispatch" | "controls" | "logs">("dispatch")
@@ -114,28 +114,23 @@ const DelhiveryOperationsPage = () => {
       <Toaster position="top-right" />
 
       {/* Header & Tabs */}
-      <Container className="p-6 space-y-4">
+      <Container className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <Heading level="h1">Delhivery Dispatch, COD Risk &amp; Storefront Console</Heading>
-            <Text size="small" className="text-ui-fg-subtle">
-              Manifest AWBs, schedule pickups, toggle COD/discounts live, and inspect full audit logs
-            </Text>
-          </div>
+          <Heading level="h1">Dispatch &amp; COD</Heading>
           <div className="flex items-center gap-2">
             <Button
               variant={activeTab === "dispatch" ? "primary" : "secondary"}
               size="small"
               onClick={() => setActiveTab("dispatch")}
             >
-              Dispatch &amp; Pickups
+              Dispatch
             </Button>
             <Button
               variant={activeTab === "controls" ? "primary" : "secondary"}
               size="small"
               onClick={() => setActiveTab("controls")}
             >
-              COD &amp; Banner Controls
+              Settings
             </Button>
             <Button
               variant={activeTab === "logs" ? "primary" : "secondary"}
@@ -155,15 +150,15 @@ const DelhiveryOperationsPage = () => {
       {activeTab === "dispatch" && (
         <>
           <Container className="p-6 space-y-3">
-            <Heading level="h2">Schedule Delhivery Warehouse Pickup</Heading>
+            <Heading level="h2">Schedule Pickup</Heading>
             <div className="grid grid-cols-5 gap-3 items-end rounded-lg bg-ui-bg-subtle p-4">
               <div>
                 <Text size="xsmall" className="mb-1">Pickup Date</Text>
-                <Input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
+                <Input size="small" type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
               </div>
               <div>
                 <Text size="xsmall" className="mb-1">Pickup Time Slot</Text>
-                <Select value={pickupTime} onValueChange={setPickupTime}>
+                <Select size="small" value={pickupTime} onValueChange={setPickupTime}>
                   <Select.Trigger>
                     <Select.Value />
                   </Select.Trigger>
@@ -176,17 +171,18 @@ const DelhiveryOperationsPage = () => {
               </div>
               <div>
                 <Text size="xsmall" className="mb-1">Package Count</Text>
-                <Input type="number" value={packageCount} onChange={(e) => setPackageCount(e.target.value)} />
+                <Input size="small" type="number" value={packageCount} onChange={(e) => setPackageCount(e.target.value)} />
               </div>
               <div>
                 <Text size="xsmall" className="mb-1">Warehouse (Optional)</Text>
                 <Input
+                  size="small"
                   placeholder="Default Delhivery Warehouse"
                   value={warehouseName}
                   onChange={(e) => setWarehouseName(e.target.value)}
                 />
               </div>
-              <Button onClick={handleSchedulePickup} disabled={loading} variant="primary">
+              <Button size="small" onClick={handleSchedulePickup} disabled={loading} variant="primary">
                 Schedule Pickup
               </Button>
             </div>
@@ -219,21 +215,21 @@ const DelhiveryOperationsPage = () => {
                         {order.shipping_address?.first_name || order.email} · {order.shipping_address?.postal_code || "—"}
                       </Table.Cell>
                       <Table.Cell>
-                        <Badge color={mode === "prepaid" ? "green" : mode === "partial_50" ? "orange" : "red"}>
+                        <StatusBadge color={mode === "prepaid" ? "green" : mode === "partial_50" ? "orange" : "red"}>
                           {mode === "prepaid"
                             ? "Prepaid"
                             : mode === "partial_50"
-                            ? `50% Paid (COD ₹${codDue})`
-                            : `Full COD (₹${codDue})`}
-                        </Badge>
+                            ? `50% Paid (COD ₹${codDue.toFixed(2)})`
+                            : `Full COD (₹${codDue.toFixed(2)})`}
+                        </StatusBadge>
                       </Table.Cell>
                       <Table.Cell>
-                        <Badge color={risk === "HIGH" ? "red" : risk === "MEDIUM" ? "orange" : "green"}>
+                        <StatusBadge color={risk === "HIGH" ? "red" : risk === "MEDIUM" ? "orange" : "green"}>
                           {risk}
-                        </Badge>
+                        </StatusBadge>
                       </Table.Cell>
                       <Table.Cell>
-                        {meta.transit_protection ? <Badge color="green">Protected</Badge> : "—"}
+                        {meta.transit_protection ? <StatusBadge color="green">Protected</StatusBadge> : "—"}
                       </Table.Cell>
                       <Table.Cell>{waybill || "Not Manifested"}</Table.Cell>
                       <Table.Cell>
@@ -406,12 +402,12 @@ const DelhiveryOperationsPage = () => {
                 logs.map((log: any) => (
                   <Table.Row key={log.id}>
                     <Table.Cell className="text-xs">{new Date(log.timestamp).toLocaleString("en-IN")}</Table.Cell>
-                    <Table.Cell><Badge color="grey">{log.category}</Badge></Table.Cell>
+                    <Table.Cell><StatusBadge color="grey">{log.category}</StatusBadge></Table.Cell>
                     <Table.Cell className="font-medium">{log.action}</Table.Cell>
                     <Table.Cell>
-                      <Badge color={log.status === "error" ? "red" : log.status === "warning" ? "orange" : "green"}>
+                      <StatusBadge color={log.status === "error" ? "red" : log.status === "warning" ? "orange" : "green"}>
                         {log.status}
-                      </Badge>
+                      </StatusBadge>
                     </Table.Cell>
                     <Table.Cell className="text-xs">
                       {log.waybill || log.order_id || "—"}

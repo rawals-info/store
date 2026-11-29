@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
-import { Container, Heading, Text, Button, Input, Badge, Select, Table, toast, Toaster } from "@medusajs/ui"
+import { Container, Heading, Text, Button, Input, StatusBadge, Select, Table, toast, Toaster } from "@medusajs/ui"
+import { ArrowPath, DocumentText, TruckFast, XMark } from "@medusajs/icons"
 
 const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   const meta = (order?.metadata || {}) as Record<string, any>
@@ -340,51 +341,52 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
     <Container className="divide-y p-0">
       <Toaster position="top-right" />
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
-        <div>
-          <Heading level="h2" className="txt-compact-large-plus">Shipping &amp; Payment Split (Delhivery + Shiprocket)</Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            Compare Delhivery &amp; Shiprocket rates side-by-side, create AWB, print label, schedule pickup, and track scans
+        <Heading level="h2">Shipping &amp; Payment</Heading>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge color={riskLevel === "HIGH" ? "red" : riskLevel === "MEDIUM" ? "orange" : "green"}>
+            {riskLevel === "HIGH" ? "High Risk" : riskLevel === "MEDIUM" ? "Medium Risk" : "Low Risk"}
+          </StatusBadge>
+          {hasProtection && (
+            <StatusBadge color="green">Protected</StatusBadge>
+          )}
+          <StatusBadge color={paymentSplitMode === "prepaid" ? "green" : paymentSplitMode === "partial_50" ? "orange" : "red"}>
+            {paymentSplitMode === "prepaid"
+              ? "Prepaid"
+              : paymentSplitMode === "partial_50"
+                ? `50% Paid · COD ₹${codDue.toFixed(2)}`
+                : `Full COD · ₹${codDue.toFixed(2)}`}
+          </StatusBadge>
+        </div>
+      </div>
+
+      <div className="divide-y text-sm">
+        {destPin && (
+          <div className="flex items-center justify-between px-6 py-3">
+            <Text size="small" className="text-ui-fg-subtle">Destination</Text>
+            <Text size="small" weight="plus">
+              {[order?.shipping_address?.city, order?.shipping_address?.province, destPin].filter(Boolean).join(", ")}
+            </Text>
+          </div>
+        )}
+        <div className="flex items-center justify-between px-6 py-3">
+          <Text size="small" className="text-ui-fg-subtle">Payment mode</Text>
+          <Text size="small" weight="plus">
+            {paymentSplitMode === "prepaid" ? "100% Prepaid" : paymentSplitMode === "partial_50" ? "50% Advance + 50% COD" : "Full COD"}
           </Text>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {destPin && (
-            <Badge color="grey">
-              Dest: {[order?.shipping_address?.city, order?.shipping_address?.province, destPin].filter(Boolean).join(", ")}
-            </Badge>
-          )}
-          <Badge color={riskLevel === "HIGH" ? "red" : riskLevel === "MEDIUM" ? "orange" : "green"}>
-            Risk: {riskLevel}
-          </Badge>
-          {hasProtection && (
-            <Badge color="green">Transit Protection (Extra Cushioning)</Badge>
-          )}
-          <Badge color={paymentSplitMode === "prepaid" ? "green" : paymentSplitMode === "partial_50" ? "orange" : "red"}>
-            {paymentSplitMode === "prepaid"
-              ? "100% Prepaid"
-              : paymentSplitMode === "partial_50"
-                ? `50% Paid | COD ₹${codDue}`
-                : `100% COD | Collect ₹${codDue}`}
-          </Badge>
+        <div className="flex items-center justify-between px-6 py-3">
+          <Text size="small" className="text-ui-fg-subtle">Paid online</Text>
+          <Text size="small" weight="plus">₹{advancePaid.toFixed(2)}</Text>
+        </div>
+        <div className="flex items-center justify-between px-6 py-3">
+          <Text size="small" className="text-ui-fg-subtle">COD to collect</Text>
+          <Text size="small" weight="plus" className={codDue > 0 ? "text-ui-tag-orange-text" : ""}>
+            ₹{codDue.toFixed(2)}
+          </Text>
         </div>
       </div>
 
       <div className="px-6 py-4 space-y-4">
-        <div className="grid grid-cols-3 gap-4 rounded-lg bg-ui-bg-subtle p-3 text-sm">
-          <div>
-            <Text size="xsmall" className="text-ui-fg-subtle">Payment Mode</Text>
-            <Text weight="plus">{paymentSplitMode.toUpperCase()}</Text>
-          </div>
-          <div>
-            <Text size="xsmall" className="text-ui-fg-subtle">Paid Online</Text>
-            <Text weight="plus">₹{advancePaid.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
-          </div>
-          <div>
-            <Text size="xsmall" className="text-ui-fg-subtle">COD Amount to Collect</Text>
-            <Text weight="plus" className={codDue > 0 ? "text-ui-tag-orange-text" : ""}>
-              ₹{codDue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-            </Text>
-          </div>
-        </div>
 
         {(!waybill || status === "Cancelled") && isDelivered ? (
           <div className="rounded-lg border border-ui-border-base bg-ui-bg-subtle p-3">
@@ -518,16 +520,16 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
                 <div className="space-y-2 rounded-lg border border-ui-border-base bg-ui-bg-subtle p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Text size="xsmall" weight="plus">
-                      Carrier Rate &amp; Delivery Comparison (Chargeable Weight: {rates.chargeable_grams}g)
+                      Rates ({rates.chargeable_grams}g chargeable)
                     </Text>
                     <div className="flex items-center gap-2">
                       {rates.shiprocket?.wallet_balance != null && (
-                        <Badge color={Number(rates.shiprocket.wallet_balance) < 100 ? "orange" : "green"}>
-                          Shiprocket Wallet: ₹{Number(rates.shiprocket.wallet_balance).toFixed(2)}
-                        </Badge>
+                        <StatusBadge color={Number(rates.shiprocket.wallet_balance) < 100 ? "orange" : "green"}>
+                          Wallet: ₹{Number(rates.shiprocket.wallet_balance).toFixed(2)}
+                        </StatusBadge>
                       )}
-                      {rates.mock && <Badge color="grey">Delhivery Mock</Badge>}
-                      {rates.shiprocket?.mock && <Badge color="grey">Shiprocket Mock</Badge>}
+                      {rates.mock && <StatusBadge color="grey">Delhivery Mock</StatusBadge>}
+                      {rates.shiprocket?.mock && <StatusBadge color="grey">Shiprocket Mock</StatusBadge>}
                     </div>
                   </div>
 
@@ -548,28 +550,30 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
                           {unifiedRows.slice(0, 12).map((row) => (
                             <Table.Row key={row.key}>
                               <Table.Cell>
-                                <Badge color={row.provider === "Delhivery" ? "purple" : "blue"}>
+                                <StatusBadge color={row.provider === "Delhivery" ? "purple" : "blue"}>
                                   {row.provider}
-                                </Badge>
+                                </StatusBadge>
                               </Table.Cell>
                               <Table.Cell className="font-medium">
                                 {row.courier}
                                 {row.rating ? <span className="ml-1.5 text-ui-fg-subtle text-xs">★ {row.rating}</span> : null}
                               </Table.Cell>
                               <Table.Cell>
-                                <Badge color={row.mode === "Air" ? "green" : "grey"}>{row.mode}</Badge>
+                                <StatusBadge color={row.mode === "Air" ? "green" : "grey"}>{row.mode}</StatusBadge>
                               </Table.Cell>
                               <Table.Cell className="text-ui-fg-subtle">
-                                {row.edd}
-                                {fastestDays != null && row.etaDays === fastestDays && (
-                                  <Badge color="blue" className="ml-1.5">Fastest</Badge>
-                                )}
+                                <div className="flex items-center gap-1.5">
+                                  <span>{row.edd}</span>
+                                  {fastestDays != null && row.etaDays === fastestDays && (
+                                    <StatusBadge color="blue">Fastest</StatusBadge>
+                                  )}
+                                </div>
                               </Table.Cell>
                               <Table.Cell className="font-semibold">
-                                <div>
-                                  {row.rate != null ? `₹${row.rate.toFixed(2)}` : "—"}
+                                <div className="flex items-center gap-1.5">
+                                  <span>{row.rate != null ? `₹${row.rate.toFixed(2)}` : "—"}</span>
                                   {row.rate != null && row.rate === cheapestRate && (
-                                    <Badge color="green" className="ml-1.5">Cheapest</Badge>
+                                    <StatusBadge color="green">Cheapest</StatusBadge>
                                   )}
                                 </div>
                                 {codDue > 0 && row.codCharges && row.codCharges > 0 ? (
@@ -605,14 +609,16 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
             })()}
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={handleCheckRates} disabled={loading} variant="secondary">
-                Compare All Courier Rates
+              <Button size="small" onClick={handleCheckRates} disabled={loading} variant="secondary">
+                <ArrowPath />
+                Compare Rates
               </Button>
-              <Button onClick={() => handleManifest(false)} disabled={loading} variant="primary">
-                {loading ? "Manifesting..." : "Create Delhivery AWB & Fulfill Order"}
+              <Button size="small" onClick={() => handleManifest(false)} disabled={loading} variant="primary">
+                <TruckFast />
+                {loading ? "Manifesting..." : "Create Delhivery AWB"}
               </Button>
-              <Button onClick={() => handleManifestShiprocket(undefined, false)} disabled={loading} variant="secondary">
-                Auto-Book Best via Shiprocket
+              <Button size="small" onClick={() => handleManifestShiprocket(undefined, false)} disabled={loading} variant="secondary">
+                Auto-Book Shiprocket
               </Button>
             </div>
           </div>
@@ -621,20 +627,23 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
               <div>
                 <Text size="small" className="text-ui-fg-subtle">
-                  Assigned {activeProvider === "shiprocket" ? `Shiprocket (${srCourier || "Courier"})` : "Delhivery"} AWB
+                  {activeProvider === "shiprocket" ? `Shiprocket (${srCourier || "Courier"})` : "Delhivery"} AWB
                 </Text>
                 <Text weight="plus" size="large">{waybill}</Text>
                 <Text size="xsmall" className="text-ui-fg-subtle">Status: {status || "Manifested"}</Text>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" size="small" onClick={handleDownloadLabel} disabled={loading}>
-                  Print / View Label
+                  <DocumentText />
+                  Print Label
                 </Button>
                 <Button variant="secondary" size="small" onClick={handleTrack} disabled={loading}>
-                  Live Track
+                  <ArrowPath />
+                  Track
                 </Button>
                 <Button variant="danger" size="small" onClick={handleCancel} disabled={loading}>
-                  Cancel AWB
+                  <XMark />
+                  Cancel
                 </Button>
               </div>
             </div>
