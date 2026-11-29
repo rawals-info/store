@@ -1,0 +1,12 @@
+.git
+.github
+**/node_modules
+**/.medusa
+**/.next
+bench-*.json
+taj_db_prod.dump
+www
+*.log
+.DS_Store
+backend/.env
+frontend/.env
