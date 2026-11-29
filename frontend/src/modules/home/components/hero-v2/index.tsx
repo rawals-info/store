@@ -40,7 +40,7 @@ export default function HeroV2({ countryCode }: { countryCode: string }) {
 
             {/* Main headline - Clear, High-Converting, Plain English */}
             <h1 className="font-cormorant text-5xl sm:text-6xl lg:text-7xl font-bold text-slate-900 leading-[1.1] mb-4">
-              Order Original
+              Order Original{" "}
               <br />
               <span className="text-petha-amber">Fresh Agra Petha</span> Online
             </h1>

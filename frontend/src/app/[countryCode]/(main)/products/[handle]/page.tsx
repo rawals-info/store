@@ -58,7 +58,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const ogImage: string | undefined = md?.og_image
 
     // Compose high-converting SEO title and description with fallbacks
-    const baseTitle = seoTitle || `Buy ${product.title} Online (Fresh Agra Preparation) | Taj Petha`
+    const baseTitle = seoTitle || `Buy ${product.title} Online | Taj Petha Agra`
     const descriptionRaw =
       seoDescription ||
       product.description ||

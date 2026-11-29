@@ -12,7 +12,7 @@ import Link from "next/link"
 import { MAJOR_INDIAN_CITIES } from "@lib/seo"
 
 const baseMetadata: Metadata = {
-  title: "Buy Original Agra Petha Online | Fresh Agra Sweets & Dalmoth - Taj Petha",
+  title: "Buy Authentic Agra Petha & Dalmoth Online | Taj Petha",
   description: "Order fresh original Agra Petha online directly from master Agra halwais. Soft white petha, kesar petha, spicy dalmoth & namkeen. Fast air express delivery across India with free shipping above ₹500.",
   keywords: [
     // Top High-Intent Commercial Keywords

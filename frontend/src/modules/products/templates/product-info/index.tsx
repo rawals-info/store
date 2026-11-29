@@ -109,6 +109,12 @@ const ProductInfo = ({ product, reviewData }: ProductInfoProps) => {
               p: ({ node, ...props }) => (
                 <p className="leading-relaxed mb-3 text-slate-700 font-jakarta" {...props} />
               ),
+              h1: ({ node, ...props }) => (
+                <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900 mt-4 mb-2" {...props} />
+              ),
+              h2: ({ node, ...props }) => (
+                <h2 className="font-cormorant text-xl sm:text-2xl font-bold text-slate-900 mt-4 mb-2" {...props} />
+              ),
               h3: ({ node, ...props }) => (
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base mt-4 mb-2 flex items-center gap-1.5" {...props} />
               ),

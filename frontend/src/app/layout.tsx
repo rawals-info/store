@@ -12,8 +12,8 @@ import { PromotionProvider } from "@lib/context/promotion-context"
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
   title: {
-    default: "Taj Petha | India's Best Authentic Agra Petha & Fresh Namkeen Online",
-    template: "%s | Taj Petha - India's Premium Sweet Store"
+    default: "Taj Petha | Authentic Agra Petha & Namkeen Online",
+    template: "%s"
   },
   description: "Buy India's finest authentic Agra petha & fresh namkeen online. Hygienic, traditional recipes, premium ingredients. Same-day dispatch across India. Trusted by 50,000+ customers since 2013.",
   keywords: [

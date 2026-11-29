@@ -131,6 +131,7 @@ export default async function ProductTemplate({
               { label: product.title, isCurrent: true },
             ]}
             countryCode={countryCode}
+            hideSchema
             className="mb-6 rounded-2xl border border-amber-200/60 shadow-xs bg-white/70 backdrop-blur-xs"
           />
 

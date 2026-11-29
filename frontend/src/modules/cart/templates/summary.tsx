@@ -70,7 +70,7 @@ const Summary = ({ cart }: SummaryProps) => {
       <div className="h-px bg-slate-100 my-1"></div>
       <CartTotals 
         totals={cart}
-        shippingPlaceholder={(cart.shipping_methods?.length ?? 0) > 0 ? "Free shipping" : "Calculated at checkout"}
+        shippingPlaceholder={remainingForFree === 0 || (cart.shipping_methods?.length ?? 0) > 0 ? "FREE" : "Calculated at checkout"}
         taxPlaceholder="Enjoy tax‑free shopping"
       />
       {/* 100% Prepaid Extra Discount Nudge */}
