@@ -3,8 +3,8 @@ import { BlogPost } from "../types"
 export const buyingBlogPosts: BlogPost[] = [
   {
     id: "best-agra-petha-online-buying-guide",
-    title: "Best Agra Petha Online (2025): Types, Prices, Shelf Life & Delivery Guide",
-    excerpt: "Buy authentic Agra petha online with confidence. Compare types (kesar, dry, chocolate), prices, shelf life, delivery, packaging, and storage tips to get fresh petha anywhere in India.",
+    title: "Best Agra Petha Online (2026): Price, Types & Shelf Life",
+    excerpt: "Compare White, Kesar, Angoori & Paan Petha prices, 30-day shelf life, and how to order fresh Agra Petha online (20% OFF: SWEET20 + Free Shipping ₹500+).",
     quickAnswer: "When buying authentic Agra Petha online, look for: (1) 100% pure Ash Gourd origin from Agra, (2) Food-grade vacuum-sealed tamper-evident packaging, (3) Same-day dispatch guarantees, and (4) Transparent batch dates. Dry Petha has a 45–60 day shelf life, while Kesar and Angoori variants last 20–30 days.",
     content: `Craving melt-in-mouth, authentic **Agra Petha** but living hundreds of miles away in Bangalore, Mumbai, or Hyderabad? With the rise of online sweet ordering, getting genuine GI-heritage sweets delivered directly to your doorstep has never been easier.
 
@@ -14,12 +14,12 @@ However, not all petha sold online is created equal. Many marketplace listings s
 
 ## 1. The 5 Major Types of Agra Petha (And How to Choose)
 
-### [Classic Dry White Petha](/in/products/dry-petha)
+### [Classic Dry White Petha](/in/products/white-petha)
 The timeless original created during the Mughal era. Featuring a delicate, non-sticky crystalline sugar shell encasing a tender translucent core of pure ash gourd.
 - **Shelf Life:** 45 to 60 Days at room temperature.
 - **Best For:** Long-distance shipping, daily snacking, gifting during hot summer months.
 
-### [Kesar Angoori Petha](/in/products/kesar-petha)
+### [Kesar Angoori Petha](/in/products/kesar-angoori-petha)
 Bite-sized sphere-shaped petha steeped in golden Kashmiri saffron nectar and green cardamom essence.
 - **Shelf Life:** 20 to 30 Days (Refrigerate after opening).
 - **Best For:** Festive spreads (Diwali, Rakhi), weddings, and royal dinner desserts.

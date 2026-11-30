@@ -319,8 +319,8 @@ export default async function BlogPost({ params }: BlogPostProps) {
                         <ShoppingBag className="w-4 h-4 text-amber-700" />
                         <span>Featured Sweets Mentioned in This Guide:</span>
                       </div>
-                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-md">
-                        Direct from Agra Kitchens
+                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-md">
+                        20% OFF: SWEET20 · Free Shipping ₹500+
                       </span>
                     </div>
 

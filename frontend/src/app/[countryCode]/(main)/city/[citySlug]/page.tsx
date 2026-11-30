@@ -42,8 +42,8 @@ export async function generateMetadata({
   }
 
   const canonical = `https://tajpetha.in/${countryCode}/city/${citySlug}`
-  const title = `Buy Original Agra Petha Online in ${city.name} | Fresh Sweets Home Delivery - Taj Petha`
-  const description = `Order fresh original Agra Petha, famous Dalmoth, and Namkeen online in ${city.name}. Handcrafted daily in Agra, vacuum packed for 30-day freshness, express delivered to your doorstep. Free shipping on orders above ₹500.`
+  const title = `Buy Fresh Agra Petha in ${city.name} | Taj Petha`
+  const description = `Order original Agra Petha, Kesar Petha & Dalmoth in ${city.name} (${city.deliveryTime} Air Delivery). 20% OFF (SWEET20) + Free Shipping ₹500+.`
 
   return {
     title,

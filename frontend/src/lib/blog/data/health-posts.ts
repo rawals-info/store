@@ -3,8 +3,8 @@ import { BlogPost } from "../types"
 export const healthBlogPosts: BlogPost[] = [
   {
     id: "petha-calories-weight-loss-guide",
-    title: "Petha Calories & Weight Loss: Is Agra Petha Good for Your Diet?",
-    excerpt: "Discover the calorie count, nutritional breakdown, and weight loss benefits of authentic Agra petha compared to other traditional Indian sweets.",
+    title: "1 Piece Agra Petha Calories, Sugar & Weight Loss Facts",
+    excerpt: "Check exact calories in 1 piece of Agra Petha (~55 kcal, <0.5g fat) vs Gulab Jamun & Kaju Katli, plus how to enjoy pure ash gourd sweets mindfully.",
     quickAnswer: "Agra Dry Petha contains approximately 50–65 calories per 30g piece (about 250 kcal per 100g). Made primarily from pure Ash Gourd (Winter Melon), it is virtually fat-free (<0.5g fat) and contains significantly fewer calories than fried, dairy-heavy sweets like Gulab Jamun (150 kcal/piece) or Kaju Katli.",
     content: `When managing body weight, cutting down on saturated fats, or following a calorie-controlled diet, traditional Indian sweets are often the first indulgence to be eliminated. However, **Agra Petha stands apart as one of the lowest-fat, plant-based confectionery treats in traditional culinary science**.
 
@@ -105,8 +105,8 @@ One single piece of Dry Petha (~30 grams) provides approximately 14 grams of cle
   },
   {
     id: "health-benefits-petha-namkeen",
-    title: "Surprising Health Benefits of Traditional Petha and Namkeen",
-    excerpt: "Explore the nutritional value and health benefits of traditional Indian sweets and snacks. Learn why petha and namkeen, when consumed mindfully, can be part of a healthy diet.",
+    title: "Agra Petha & Dalmoth Benefits: Nutrition, Digestion & Cooling",
+    excerpt: "Why pure ash gourd petha supports cooling & digestion, and how protein-rich Agra Dalmoth (masoor dal + nuts, zero palm oil) pairs for clean snacking.",
     quickAnswer: "Traditional Agra Petha is made from Ash Gourd (Benincasa hispida), which is revered in Ayurveda for kidney health, digestion, and internal cooling. When paired with authentic protein-rich Agra Dalmoth namkeen (sprouted lentils and nuts), it provides balanced, mindful snacking.",
     content: `For generations, Indian sweet and savory snacks have celebrated wholesome, farm-fresh ingredients. When prepared without industrial additives, palm oil, or artificial preservatives, **Agra Petha and traditional Dalmoth namkeen offer distinct wellness advantages**.
 
@@ -249,8 +249,8 @@ Unlike modern commercial potato chips fried in processed oils, authentic [Specia
   },
   {
     id: "is-petha-eaten-in-vrat-fasting-navratri-ekadashi",
-    title: "Is Agra Petha Allowed in Fasting (Vrat)? Navratri, Shivratri & Ekadashi Fast Rules Explained",
-    excerpt: "Comprehensive guide to eating Agra Petha during Hindu fasts like Navratri, Maha Shivratri, Janmashtami, and Ekadashi. Ingredients, grain-free rules, and purity standards.",
+    title: "Can You Eat Agra Petha in Vrat? Navratri & Ekadashi Rules",
+    excerpt: "Yes — pure ash gourd & cane sugar White Petha is 100% vrat/falahari friendly for Navratri, Shivratri & Ekadashi. Check ingredients & purity rules.",
     quickAnswer: "Yes, 100% authentic Agra Dry White Petha is completely allowed during Hindu fasts (Vrat/Upvas) including Navratri, Shivratri, Janmashtami, and Ekadashi. Traditional petha is made strictly from Ash Gourd (Petha Kaddu / Winter Melon) and pure cane sugar, containing zero cereal grains, pulses, onion, garlic, or animal fats.",
     content: `During sacred Hindu fasting observances such as **Chaitra & Sharad Navratri, Maha Shivratri, Nirjala & Devshayani Ekadashi, and Janmashtami**, devotees observe strict dietary codes (*Vrat Ka Khana / Falahari Ahar*).
 

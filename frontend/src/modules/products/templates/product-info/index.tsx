@@ -24,9 +24,9 @@ const ProductInfo = ({ product, reviewData }: ProductInfoProps) => {
     .filter((line) => bulletLineRegex.test(line))
     .map((line) => line.replace(bulletLineRegex, ""))
 
-  const mainDescription = descriptionLines
-    .filter((line) => !bulletLineRegex.test(line) && line.trim() !== "")
-    .join("\n\n")
+  const nonBulletParagraphs = descriptionLines
+    .filter((line) => !bulletLineRegex.test(line) && !line.trim().startsWith("#") && line.trim() !== "")
+  const introDescription = nonBulletParagraphs[0] || ""
 
   const rating = reviewData && reviewData.count > 0 ? reviewData.average_rating : 4.9
   const reviewCount = reviewData && reviewData.count > 0 ? reviewData.count : 48
@@ -95,77 +95,25 @@ const ProductInfo = ({ product, reviewData }: ProductInfoProps) => {
         </span>
       </div>
 
-      {/* Main Product Description with Modern Typography */}
+      {/* Concise Above-the-Fold Intro */}
       <div className="space-y-4 pt-1 font-jakarta text-sm sm:text-base leading-relaxed text-slate-700">
-        <div data-testid="product-description">
-          <ReactMarkdown
-            components={{
-              strong: ({ node, ...props }) => (
-                <strong className="font-bold text-slate-900" {...props} />
-              ),
-              em: ({ node, ...props }) => (
-                <em className="italic text-slate-800 font-medium" {...props} />
-              ),
-              p: ({ node, ...props }) => (
-                <p className="leading-relaxed mb-3 text-slate-700 font-jakarta" {...props} />
-              ),
-              h1: ({ node, ...props }) => (
-                <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900 mt-4 mb-2" {...props} />
-              ),
-              h2: ({ node, ...props }) => (
-                <h2 className="font-cormorant text-xl sm:text-2xl font-bold text-slate-900 mt-4 mb-2" {...props} />
-              ),
-              h3: ({ node, ...props }) => (
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base mt-4 mb-2 flex items-center gap-1.5" {...props} />
-              ),
-              h4: ({ node, ...props }) => (
-                <h4 className="font-bold text-slate-900 text-xs sm:text-sm mt-3 mb-1.5" {...props} />
-              ),
-              ul: ({ node, ...props }) => (
-                <ul className="space-y-2 my-3 pl-2" {...props} />
-              ),
-              li: ({ node, ...props }) => (
-                <li className="flex items-start text-xs sm:text-sm text-slate-700 leading-relaxed gap-2" {...props}>
-                  <span className="text-petha-amber font-bold flex-shrink-0">•</span>
-                  <span>{props.children}</span>
-                </li>
-              ),
-            }}
-          >
-            {mainDescription}
-          </ReactMarkdown>
-        </div>
-
-        {/* Feature & Ingredients Card (Markdown-parsed) */}
-        {bulletPoints.length > 0 && (
-          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-[#FFFDF9] border border-amber-100 shadow-xs space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-900 font-jakarta block">
-              Craftsmanship &amp; Ingredients:
-            </span>
-            <ul className="space-y-2">
-              {bulletPoints.map((point, i) => (
-                <li key={i} className="flex items-start text-xs sm:text-sm text-slate-700 leading-relaxed gap-2">
-                  <span className="text-petha-amber font-bold flex-shrink-0">•</span>
-                  <div className="flex-1 min-w-0">
-                    <ReactMarkdown
-                      components={{
-                        strong: ({ node, ...props }) => (
-                          <strong className="font-bold text-slate-900" {...props} />
-                        ),
-                        em: ({ node, ...props }) => (
-                          <em className="italic text-slate-800" {...props} />
-                        ),
-                        p: ({ node, ...props }) => (
-                          <span {...props} />
-                        ),
-                      }}
-                    >
-                      {point}
-                    </ReactMarkdown>
-                  </div>
-                </li>
-              ))}
-            </ul>
+        {introDescription && (
+          <div data-testid="product-description">
+            <ReactMarkdown
+              components={{
+                strong: ({ node, ...props }) => (
+                  <strong className="font-bold text-slate-900" {...props} />
+                ),
+                em: ({ node, ...props }) => (
+                  <em className="italic text-slate-800 font-medium" {...props} />
+                ),
+                p: ({ node, ...props }) => (
+                  <p className="leading-relaxed text-slate-700 font-jakarta" {...props} />
+                ),
+              }}
+            >
+              {introDescription}
+            </ReactMarkdown>
           </div>
         )}
       </div>

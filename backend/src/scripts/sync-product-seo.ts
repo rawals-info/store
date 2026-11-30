@@ -12,176 +12,213 @@ interface ProductSeoSpec {
 const PRODUCT_SPECS: Record<string, ProductSeoSpec> = {
   "white-petha": {
     title: "Taj Famous White Petha",
-    seo_title: "Buy Authentic Agra White Petha Online | Taj Petha",
+    seo_title: "Buy Original Agra White Petha Online | Taj Petha",
     seo_description:
-      "Order original Agra Safed Petha made fresh daily with pure ash gourd & cane sugar. Zero bleach, 30-day vacuum freshness. Free delivery ₹500+.",
+      "Fresh Agra Safed Petha made daily from pure ash gourd & cane sugar without chemical bleach. 30-day shelf life, 20% OFF (SWEET20) + Free Shipping ₹500+.",
     seo_keywords: [
       "buy white petha online",
       "original agra safed petha",
       "dry agra petha online",
-      "agra famous petha",
+      "vrat petha sweet",
     ],
-    description: `## Original Agra Safed Petha — Crisp Outside, Tender Inside
+    description: `Made fresh every morning in our Agra kitchen using ripe white ash gourd (petha kaddu) and pure cane sugar, without fitkari/alum bleaching or artificial shine. You get a light, crisp sugar crust on the outside and a clean, tender bite inside.
 
-Handcrafted daily in Agra by heritage halwais using hand-picked winter melon (ash gourd) and sulfur-free cane sugar — never bleached and made with zero artificial preservatives. Loved across India for its clean, delicate sweetness and signature Agra crunch.
+## Why Real Agra Safed Petha Looks Slightly Translucent
+Many roadside or bulk market pethas look bright chalk-white because they are bleached with harsh chemicals. Our halwaais cure fresh ash gourd in food-grade chuna (lime water) and cook it in single-thread cane sugar syrup so the pieces stay naturally off-white, soft-centered, and gentle on the stomach.
 
-* **Key Ingredients:** Fresh Agra White Ash Gourd (Petha), Sulfur-Free Cane Sugar, Natural Rose Water
-* **Freshness & Packing:** Food-grade vacuum-sealed pack with **30-day shelf life** at room temperature
-* **Dietary & Quality:** 100% Pure Vegetarian • Zero Synthetic Dyes or Chemical Bleach • FSSAI Reg. 22725113001738
-* **Perfect For:** Daily prasad & family dessert, festive gifting, train/flight travel, and post-meal sweet cravings`,
+## Pack Sizes, Calories & Fasting (Vrat) Suitability
+* **400g Pack (approx. 10–12 pieces):** Good for 2–3 people or trying Agra petha for the first time.
+* **800g Family Box (approx. 20–24 pieces):** Best value for family dessert, prasad, and clears the ₹500 Free Express Shipping mark.
+* **Pure Vegetarian & Vrat Friendly:** Contains only ash gourd, cane sugar, and natural rose water — zero grains, zero dairy/mawa, and zero preservatives, so it is widely eaten during Navratri, Ekadashi, and Shivratri fasts (~55–65 kcal per piece, <0.5g fat).
+
+## Storage & Travel Tips
+Because dry white petha is naturally low-moisture, it travels safely across India in hot or humid weather and stays fresh for **30 days at room temperature** in our sealed box. Once opened, store in an airtight steel or glass container away from moisture. For classic Agra contrast, pair a piece of sweet Safed Petha with our spicy [Special Agra Dalmoth](/in/products/dalmoth).`,
   },
   "kesar-dry-petha": {
     title: "Kesar Dry Petha",
     seo_title: "Buy Kesar Dry Petha Online (Real Saffron) | Taj Petha",
     seo_description:
-      "Fresh Agra Kesar Dry Petha infused with aromatic saffron strands & cardamom. Dry-cured, travel-friendly, 30-day shelf life. Free shipping ₹500+.",
+      "Original Agra Kesar Dry Petha cooked with real saffron strands & crushed elaichi. Non-sticky, 30-day shelf life, 20% OFF (SWEET20) + Free Shipping ₹500+.",
     seo_keywords: [
       "buy kesar dry petha online",
       "agra kesar petha",
-      "saffron petha online",
+      "saffron dry petha",
     ],
-    description: `## Agra Kesar Dry Petha — Saffron & Cardamom Infused
+    description: `Slow-cooked cubes of Agra white ash gourd steeped in real Kashmiri saffron strands and freshly crushed green cardamom (elaichi), then dried to a firm, non-sticky golden finish. It gives you the clean sweetness of [Taj Famous White Petha](/in/products/white-petha) with a warm festive aroma.
 
-Slow-simmered chunks of tender Agra ash gourd infused with golden saffron and fragrant green cardamom, then sun-dried into crisp, non-sticky crystal bites. Rich aroma, firm travel-friendly bite, and authentic royal Agra flavor.
+## How It Differs From Syrupy Kesar Petha
+Unlike angoori petha that sits in sugar syrup, Kesar Dry Petha is sun-and-air dried so there is no dripping syrup on your hands or luggage. Each cube holds a light sugar crust outside while staying soft when you bite in.
 
-* **Key Ingredients:** Fresh Ash Gourd, Cane Sugar, Kashmiri Saffron Infusion, Green Cardamom (Elaichi)
-* **Freshness & Packing:** Vacuum-sealed airtight box locking peak crunch for **30 days**
-* **Dietary & Quality:** 100% Pure Vegetarian • Non-Sticky Travel-Friendly Sweet • FSSAI Certified
-* **Perfect For:** Diwali & Rakhi gift hampers, wedding return favors, and long-distance gifting`,
+## Gifting, Travel & Storage Details
+* **Zero Artificial Yellow Dye:** Color comes from real saffron steeped in warm syrup, not synthetic food coloring.
+* **Travel & Gifting Ready:** Packed in food-grade vacuum-sealed boxes that easily survive 3–5 day courier transit to Mumbai, Bangalore, Hyderabad, or Kerala without leaking.
+* **Shelf Life:** Stays fresh for **30 days** at room temperature in a cool, dry place. Keep the box tightly closed after opening so humidity does not soften the sugar crust.
+
+Prefer a soft, syrup-filled saffron sweet instead? Try our [Kesar Angoori Petha](/in/products/kesar-angoori-petha).`,
   },
   "kesar-angoori-petha": {
     title: "Kesar Angoori Petha",
     seo_title: "Buy Juicy Kesar Angoori Petha Online | Taj Petha Agra",
     seo_description:
-      "Soft, syrup-kissed Agra Kesar Angoori Petha pearls infused with saffron & cardamom. Hygienically vacuum-packed for India-wide delivery.",
+      "Soft bite-sized Agra Kesar Angoori Petha soaked in saffron & cardamom syrup. Leak-proof tub, 20% OFF (SWEET20) + Express Air Shipping across India.",
     seo_keywords: [
       "buy angoori petha online",
       "kesar angoori petha agra",
-      "juicy saffron petha online",
+      "juicy kesar petha online",
     ],
-    description: `## Kesar Angoori Petha — Bite-Sized Juicy Saffron Pearls
+    description: `Bite-sized, grape-shaped pearls of tender ash gourd soaked in golden saffron and green cardamom syrup. If you prefer juicy, melt-in-the-mouth mithai over dry sweets, Kesar Angoori Petha is Agra's most popular dessert bowl sweet.
 
-Miniature, melt-in-the-mouth petha pearls steeped in golden kesar-elaichi syrup. Unlike hard dry sweets, Kesar Angoori Petha delivers a soft, juicy burst of traditional Agra halwai richness in every spoonful.
+## Packed Leak-Proof for Outstation Delivery
+Shipping syrupy sweets across India usually risks spills, so we pack every batch in a heat-sealed, leak-proof food-grade tub cushioned inside our shipping box. Orders dispatch fresh from Agra daily via Air Express.
 
-* **Key Ingredients:** Tender Ash Gourd Pearls, Cane Sugar Syrup, Saffron, Natural Cardamom Extract
-* **Freshness & Packing:** Leak-proof double-sealed tub packed fresh daily in Agra
-* **Storage Tip:** Best enjoyed chilled; refrigerate after opening
-* **Perfect For:** Housewarmings, pooja celebrations, and fans of soft juicy Indian mithai`,
+## Serving & Storage Guide
+* **Best Served Chilled:** Refrigerate for 1–2 hours before serving; chilled angoori petha tastes lighter and brings out the elaichi and saffron notes.
+* **Shelf Life:** Lasts **20–25 days** sealed; once opened, keep refrigerated and finish within 10–12 days using a clean, dry spoon.
+* **100% Pure Veg & Dairy-Free:** Made with ash gourd, cane sugar syrup, saffron, and cardamom — lighter after dinner than fried khoya sweets like gulab jamun.
+
+Want a dry, travel-friendly saffron option instead? Check out [Kesar Dry Petha](/in/products/kesar-dry-petha).`,
   },
   "pan-petha": {
     title: "Paan Petha",
     seo_title: "Buy Original Agra Paan Petha Online | Taj Petha",
     seo_description:
-      "Refreshing Agra Paan Petha stuffed with sweet gulkand, fennel & elaichi. An iconic after-meal mukhwas sweet delivered fresh across India.",
+      "Fresh Agra Paan Petha stuffed with rose gulkand, roasted fennel (saunf) & cardamom. Zero tobacco/supari. 20% OFF (SWEET20) + Free Shipping ₹500+.",
     seo_keywords: [
       "buy paan petha online",
       "agra gulkand paan petha",
-      "betel leaf petha sweet",
+      "paan petha sweet online",
     ],
-    description: `## Signature Agra Paan Petha — Gulkand & Fennel Filling
+    description: `Soft Agra ash gourd flavored with fresh betel leaf notes and hand-stuffed with cooling rose-petal gulkand, roasted fennel seeds (saunf), and green cardamom. It works both as a sweet mithai and as a refreshing after-dinner mukhwas.
 
-Soft Agra ash gourd wrapped in aromatic betel-leaf notes and filled with cooling rose-petal gulkand, roasted saunf (fennel), and green cardamom. Crisp aroma outside with a luscious, refreshing center.
+## What Is Inside Each Piece
+* **100% Tobacco-Free & Supari-Free:** Safe for children, elders, and family guests — only pure gulkand, fennel, coconut/cardamom notes, and fresh ash gourd.
+* **Balanced Sweetness:** The herbal coolness of betel leaf and roasted saunf cuts through the sugar syrup so it never feels overly sweet after heavy meals.
+* **Best For Dinner Parties & Gifting:** A favorite centerpiece for family dinners, festivals, and return-gift hampers — or grab it paired with spicy namkeen in our [Agra Petha & Dalmoth Tasting Combo](/in/products/combo).
 
-* **Key Ingredients:** Fresh Ash Gourd, Cane Sugar, Rose Petal Gulkand, Roasted Fennel, Elaichi, Food-Grade Betel Essence
-* **Freshness & Packing:** Hygienically sealed in Agra for safe nationwide express air transit
-* **Dietary & Quality:** 100% Pure Vegetarian • Zero Tobacco / Supari • FSSAI Certified
-* **Perfect For:** Post-dinner mouth freshener, dinner-party dessert platter, and unique Indian gifting`,
+## Freshness & Care
+Sealed fresh in Agra and dispatched in cushioned trays so the stuffed pieces keep their shape during transit. Store in a cool, dry place (or refrigerate in peak summer) and consume within **20–25 days**.`,
   },
   "lal-petha": {
     title: "Lal Petha",
     seo_title: "Buy Traditional Agra Lal Petha Online | Taj Petha",
     seo_description:
-      "Authentic slow-caramelized Agra Lal Petha with warm jaggery-like depth & elaichi notes. Fresh batch dispatch daily across India.",
+      "Authentic slow-caramelized Agra Lal Petha with warm jaggery-like depth & elaichi. Zero artificial red dye. 20% OFF (SWEET20) + Free Shipping ₹500+.",
     seo_keywords: [
       "buy lal petha online",
       "agra laal petha",
-      "jaggery petha online",
+      "red agra petha online",
     ],
-    description: `## Traditional Agra Lal Petha — Warm Caramelized Classic
+    description: `Old-style Agra Lal Petha made by slowly cooking ash gourd in thick sugar syrup until it naturally caramelizes into a warm amber-red color with rich jaggery-like depth and green cardamom aroma.
 
-Crafted using the heirloom Agra slow-caramelization technique that naturally turns white ash gourd a rich amber-red hue with deep, mellow jaggery-like warmth — without synthetic red dyes.
+## Natural Caramelization — No Synthetic Red Color
+Unlike cheap red sweets colored with artificial dyes, real Agra Lal Petha gets its deep reddish-brown hue from slow heat and time in the kadhai. The texture is slightly softer and richer than [Taj Famous White Petha](/in/products/white-petha), making it especially popular with elders and winter sweet lovers.
 
-* **Key Ingredients:** Hand-Cut Agra Ash Gourd, Unrefined Sugar/Jaggery Notes, Green Cardamom
-* **Freshness & Packing:** Vacuum-sealed to preserve moist tenderness for **30 days**
-* **Dietary & Quality:** 100% Pure Vegetarian • Zero Artificial Color • FSSAI Certified
-* **Perfect For:** Connoisseurs of old-style Agra sweets and winter festive hampers`,
+## Pack Details & Shelf Life
+* **Ingredients:** Fresh Agra ash gourd, cane sugar/jaggery caramelization, and crushed green cardamom.
+* **100% Pure Vegetarian & FSSAI Certified:** Prepared daily in small batches with zero synthetic preservatives.
+* **Storage:** Vacuum-sealed to stay moist and fresh for **30 days** at room temperature; store in an airtight jar after opening.
+
+Looking for a savoury crunch to balance the deep caramelized sweetness? Pair it with [Special Agra Dalmoth](/in/products/dalmoth).`,
   },
   "chocolate-petha": {
     title: "Chocolate Petha",
     seo_title: "Buy Gourmet Chocolate Petha Online | Taj Petha Agra",
     seo_description:
-      "Soft traditional Agra Petha coated in rich dark cocoa. Loved by kids & youth — India's favorite fusion sweet packed fresh daily.",
+      "Soft Agra Petha coated in rich dark cocoa. Kid-friendly eggless fusion mithai packed fresh daily. 20% OFF (SWEET20) + Free Shipping ₹500+.",
     seo_keywords: [
       "buy chocolate petha online",
-      "chocolate coated agra petha",
-      "fusion indian sweets online",
+      "chocolate agra petha",
+      "eggless chocolate mithai online",
     ],
-    description: `## Gourmet Chocolate Petha — Agra Heritage Meets Rich Cocoa
+    description: `Traditional soft Agra petha coated generously in rich dark cocoa — combining the juicy, light bite of ash gourd with smooth chocolate flavor that kids and young adults finish before regular mithai.
 
-Juicy, delicate Agra ash gourd generously enrobed in velvety dark cocoa — balancing traditional Indian mithai texture with rich chocolate indulgence that both kids and adults finish in minutes.
+## Why Families Order Chocolate Petha
+* **100% Eggless & Pure Vegetarian:** Crafted from fresh Agra ash gourd and cocoa coating, making it safe for pooja days and vegetarian households.
+* **Less Heavy Than Fudge or Brownies:** Because the center is pure ash gourd instead of butter or flour, it feels much lighter while still satisfying chocolate cravings.
+* **Cushioned Packing:** Each pack is sealed and cushioned to protect the cocoa coating during Air Express transit across India.
 
-* **Key Ingredients:** Fresh Agra Ash Gourd, Cane Sugar, Rich Cocoa & Dark Chocolate Coating
-* **Freshness & Packing:** Individually cushioned & sealed in food-grade packs for damage-free delivery
-* **Dietary & Quality:** 100% Pure Vegetarian • Eggless • Prepared Daily in Agra
-* **Perfect For:** Birthday treats, kids' snack boxes, Rakhi hampers, and modern festive gifting`,
+## Storage Tip (Especially in Warm Cities)
+If you live in Mumbai, Chennai, Hyderabad, or Kerala during hot months, refrigerate the pack for **20–30 minutes** upon delivery so the cocoa shell firms back up cleanly. Best enjoyed within **25 days**.`,
   },
   dalmoth: {
     title: "Special Agra Dalmoth",
     seo_title: "Buy Original Agra Dalmoth Namkeen Online | Taj Petha",
     seo_description:
-      "Crispy Agra Dalmoth made with fried whole masoor, sev, roasted cashews & secret halwai spices. Zero palm oil. Free shipping ₹500+.",
+      "Crispy Agra Dalmoth made with fried whole masoor dal, fine sev, roasted cashews & black pepper masala. Zero palm oil. 20% OFF (SWEET20).",
     seo_keywords: [
       "buy agra dalmoth online",
       "special dalmoth namkeen",
-      "crispy masala dalmoth agra",
+      "original agra dalmoth",
     ],
-    description: `## Special Agra Dalmoth — Crispy Spiced Masoor & Cashew Blend
+    description: `Agra's classic spicy namkeen made in small batches with crisp fried whole brown lentils (masoor dal), hair-fine besan sev, roasted whole cashews, melon seeds (magaz), and freshly ground black pepper-clove masala.
 
-Agra's legendary tea-time namkeen crafted in small batches with whole brown lentils (masoor), ultra-fine besan sev, crunchy roasted cashews, melon seeds, and freshly ground black pepper-clove masala.
+## What Sets Authentic Agra Dalmoth Apart
+True Agra dalmoth is not a generic store-bought chivda mix. The masoor dal is soaked, dried, and fried crisp without turning hard on the teeth, then tossed warm with a fragrant spice blend of black pepper, clove, dry ginger, and amchur — prepared with **zero palm oil** and zero artificial yellow color.
 
-* **Key Ingredients:** Whole Masoor Dal, Besan Sev, Roasted Cashews, Muskmelon Seeds, Rock Salt & Heritage Garam Masala
-* **Freshness & Packing:** Nitro/airtight zip-sealed pack locking crispness for weeks
-* **Dietary & Quality:** 100% Pure Vegetarian • Authentic Halwai Recipe • Zero Artificial Colors
-* **Perfect For:** Evening masala chai, pairing with sweet Safed Petha, and festive snack bowls`,
+## Taste Profile, Pairing & Shelf Life
+* **Spice Level:** Medium-spicy, peppery warmth (not overly chili-hot) with rich nutty crunch from cashews and magaz seeds.
+* **Classic Agra Way to Eat:** Serve alongside evening masala chai, or eat a spoonful of Dalmoth right after a piece of [Taj Famous White Petha](/in/products/white-petha) — or get both together in our [Agra Petha & Dalmoth Tasting Combo](/in/products/combo).
+* **Freshness:** Sealed in airtight food-grade pouches to stay crisp for **45 days**; zip or transfer to an airtight jar after opening.`,
   },
   "masala-peanuts": {
     title: "Special Masala Peanuts",
-    seo_title: "Buy Crunchy Masala Peanuts Online | Taj Petha Agra",
+    seo_title: "Buy Crispy Masala Peanuts Online | Taj Petha Agra",
     seo_description:
-      "Crunchy besan-coated spiced groundnuts with tangy halwai masala. Freshly roasted in Agra, sealed crispy for India-wide delivery.",
+      "Crunchy besan-coated spiced groundnuts with tangy halwai amchur & cumin masala. Freshly fried in small Agra batches. 20% OFF (SWEET20).",
     seo_keywords: [
       "buy masala peanuts online",
-      "agra crispy masala peanuts",
+      "crispy sing bhujia peanuts",
       "spicy coated peanuts namkeen",
     ],
-    description: `## Special Masala Peanuts — Crisp Besan Coat & Tangy Halwai Spice
+    description: `Whole bold groundnuts double-coated in crisp chickpea flour (besan) batter and tossed in tangy Agra halwai masala with dry mango (amchur), roasted cumin, clove, black salt, and Kashmiri chili.
 
-Bold, crunchy Gujarat-style groundnuts double-coated in crisp chickpea batter infused with dry mango (amchur), roasted cumin, clove, and Kashmiri red chili — fried fresh in small Agra batches.
+## Built for Clean Crunch — Never Soggy or Oily
+Each peanut is coated evenly so the besan shell stays light, airy, and snappy rather than thick and greasy. Fried fresh in small batches in Agra with **zero palm oil** and zero artificial flavorings.
 
-* **Key Ingredients:** Whole Roasted Peanuts, Besan (Gram Flour), Amchur, Cumin, Black Salt & Spice Blend
-* **Freshness & Packing:** Sealed airtight in food-grade pouches for lasting crunch
-* **Dietary & Quality:** 100% Pure Vegetarian • High-Protein Evening Crunch • Zero Preservatives
-* **Perfect For:** Chai-time snacking, road trips, office desks, and evening platters`,
+## Great For Travel, Chai & Office Snacking
+* **High-Protein Tea-Time Crunch:** A filling savoury snack for 5 PM chai, road trips, or office desk jars.
+* **Pair With Sweets:** Balances out sweet festive platters alongside [Kesar Dry Petha](/in/products/kesar-dry-petha) or [Special Agra Dalmoth](/in/products/dalmoth).
+* **Shelf Life:** Stays crisp for **45 days** sealed; store in an airtight container once opened.`,
   },
   combo: {
     title: "Agra Petha & Dalmoth Tasting Combo",
     seo_title: "Buy Agra Petha & Dalmoth Combo Box Online | Taj Petha",
     seo_description:
-      "Sweet + savoury Agra combo! Enjoy refreshing Paan Petha paired with crispy Special Agra Dalmoth namkeen — ideal for family sharing & gifting.",
+      "Best-selling sweet & savoury Agra combo: refreshing gulkand Paan Petha paired with crispy Special Agra Dalmoth namkeen. 20% OFF (SWEET20).",
     seo_keywords: [
       "agra petha dalmoth combo",
       "petha namkeen gift box online",
       "taj petha combo pack",
     ],
-    description: `## Agra Sweet & Savoury Combo — Petha + Crispy Dalmoth Namkeen
+    description: `In Agra, locals rarely eat sweet petha without a savoury crunch alongside it. This tasting combo pairs our refreshing gulkand-filled [Paan Petha](/in/products/pan-petha) with our peppery, cashew-studded [Special Agra Dalmoth](/in/products/dalmoth) in one convenient box.
 
-Can't choose between sweet mithai and crunchy namkeen? Our classic Agra pairing brings together refreshing gulkand-filled **Paan Petha** alongside tangy, cashew-studded **Special Agra Dalmoth** in one value box.
+## Why Customers Love This Combo
+* **Sweet + Savoury Balance:** The cooling rose gulkand and roasted fennel inside Paan Petha pair naturally with the warm black-pepper and masoor crunch of Agra Dalmoth.
+* **Separately Sealed Inside:** Both items are individually airtight-packed so the namkeen stays 100% crisp and never absorbs moisture from the petha.
+* **Ready for Gifting & First-Time Tasters:** Ideal if you are ordering from Taj Petha for the first time, hosting guests, or sending a thoughtful festive gift box across India.
 
-* **What's Inside:** Handcrafted Agra Paan Petha + Crispy Special Agra Dalmoth Namkeen
-* **Why This Pairing Works:** The cool sweetness of Agra Petha balances the warm peppery crunch of Dalmoth — how Agra locals enjoy it
-* **Freshness & Packing:** Separate airtight sealed packs boxed together for gifting & travel
-* **Perfect For:** First-time tasters, house-party hosts, and quick thoughtful gifts`,
+Looking for classic plain white petha too? Add a box of [Taj Famous White Petha](/in/products/white-petha) to unlock Free Express Shipping above ₹500.`,
   },
+}
+
+async function pingIndexNow(urls: string[]) {
+  const key = process.env.INDEXNOW_KEY
+  if (!key || urls.length === 0) return
+  try {
+    const res = await fetch("https://api.indexnow.org/indexnow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        host: "tajpetha.in",
+        key,
+        keyLocation: `https://tajpetha.in/${key}.txt`,
+        urlList: urls,
+      }),
+    })
+    console.log(`[IndexNow] Pinged ${urls.length} URLs -> HTTP ${res.status}`)
+  } catch (err: any) {
+    console.warn("[IndexNow] Skipped:", err?.message || err)
+  }
 }
 
 export default async function syncProductSeo({ container }: ExecArgs) {
@@ -189,6 +226,7 @@ export default async function syncProductSeo({ container }: ExecArgs) {
   const products = await productService.listProducts({}, { take: 100 })
 
   console.log(`[sync-product-seo] Found ${products.length} products`)
+  const updatedUrls: string[] = []
 
   for (const product of products) {
     const handle = String(product.handle || "")
@@ -217,8 +255,10 @@ export default async function syncProductSeo({ container }: ExecArgs) {
         seo_keywords: spec.seo_keywords,
       },
     })
+    updatedUrls.push(`https://tajpetha.in/in/products/${handle}`)
     console.log(`[sync-product-seo] Updated ${handle} -> "${spec.title}"`)
   }
 
+  await pingIndexNow(updatedUrls)
   console.log("[sync-product-seo] Complete.")
 }

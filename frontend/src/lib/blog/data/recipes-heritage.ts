@@ -116,8 +116,8 @@ Whether you prefer the pristine simplicity of [Classic Dry Petha](/in/products/d
   },
   {
     id: "authentic-agra-petha-recipe",
-    title: "The Authentic Agra Petha Recipe: Master Secrets from Traditional Sweet Makers",
-    excerpt: "Discover the centuries-old authentic recipe for making perfect Agra petha at home. Learn the traditional techniques, ingredient secrets, and step-by-step process used by master sweet makers.",
+    title: "Authentic Agra Petha Recipe: Traditional Halwai Method",
+    excerpt: "Step-by-step Agra Petha recipe using fresh ash gourd, chuna soaking & single-thread sugar syrup — or order fresh Agra batches online (20% OFF: SWEET20).",
     quickAnswer: "Authentic Agra Petha is made by: (1) Pricking tender Ash Gourd (Winter Melon) cubes, (2) Soaking them in food-grade lime water (chuna pani) for 2 hours to achieve the signature translucent crunch, (3) Boiling until tender, and (4) Slow-cooking in single-thread pure sugar syrup infused with cardamom and saffron.",
     content: `Crafting true **Agra Petha** is a culinary discipline that balances chemistry, patience, and artisanal intuition. While mass-produced commercial variants often cut corners with artificial glazes, true Agra petha relies solely on fresh winter melon, pure cane sugar, and botanical aromatics.
 

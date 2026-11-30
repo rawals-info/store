@@ -40,6 +40,40 @@ export default function ProductActions({
   const [addedToCart, setAddedToCart] = useState(false)
   const [addedModalOpen, setAddedModalOpen] = useState(false)
   const [addedItemDetails, setAddedItemDetails] = useState<AddedItemDetails | null>(null)
+  const [pinInput, setPinInput] = useState("")
+  const [pinLoading, setPinLoading] = useState(false)
+  const [pinResult, setPinResult] = useState<{
+    pin: string
+    fastest_days: number
+    eta_date: string | null
+    carrier: string
+  } | null>(null)
+  const [pinError, setPinError] = useState<string | null>(null)
+
+  const handleCheckPin = async () => {
+    const clean = pinInput.replace(/\D/g, "").slice(0, 6)
+    if (clean.length !== 6) {
+      setPinError("Enter a valid 6-digit PIN code")
+      setPinResult(null)
+      return
+    }
+    setPinLoading(true)
+    setPinError(null)
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || ""
+      const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
+      const resp = await fetch(`${baseUrl}/store/delivery-estimate?pin=${clean}`, {
+        headers: pubKey ? { "x-publishable-api-key": pubKey } : {},
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Unable to check pincode")
+      setPinResult(json)
+    } catch (e: any) {
+      setPinError(e?.message || "Could not verify delivery right now")
+    } finally {
+      setPinLoading(false)
+    }
+  }
   const [quantity, setQuantity] = useState(1)
   const [manuallySelectedVariant, setManuallySelectedVariant] = useState<HttpTypes.StoreProductVariant | undefined>()
   
@@ -348,6 +382,49 @@ export default function ProductActions({
           <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
           <span>30-Day Freshness</span>
         </div>
+      </div>
+
+      {/* Fastest Delivery Pincode Estimator */}
+      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 font-jakarta">
+        <div className="text-xs font-bold text-slate-800">
+          Check Fastest Delivery to Your Pincode
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            value={pinInput}
+            onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                handleCheckPin()
+              }
+            }}
+            placeholder="Enter 6-digit PIN (e.g. 560001)"
+            className="flex-1 h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:border-petha-amber"
+          />
+          <button
+            type="button"
+            onClick={handleCheckPin}
+            disabled={pinLoading}
+            className="h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {pinLoading ? "Checking..." : "Check"}
+          </button>
+        </div>
+        {pinError && <p className="text-[11px] text-rose-600 font-medium">{pinError}</p>}
+        {pinResult && (
+          <p className="text-[11px] text-emerald-700 font-semibold">
+            ⚡ Fastest Delivery to {pinResult.pin}:{" "}
+            <strong>
+              {pinResult.fastest_days} {pinResult.fastest_days === 1 ? "day" : "days"}
+              {pinResult.eta_date ? ` (${pinResult.eta_date})` : ""}
+            </strong>{" "}
+            via {pinResult.carrier} · COD Available
+          </p>
+        )}
       </div>
 
       {/* Sticky Mobile Actions */}

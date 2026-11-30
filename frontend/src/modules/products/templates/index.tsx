@@ -14,6 +14,7 @@ import FaqAccordion from "@components/FaqAccordion"
 import { getProductFaqs } from "@lib/faq/select"
 import { ProductTrustBadges } from "@components/TrustBadges"
 import Breadcrumb from "@modules/common/components/breadcrumb"
+import MarkdownRenderer from "@modules/blog/components/markdown-renderer"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
@@ -171,6 +172,23 @@ export default async function ProductTemplate({
               </div>
             </div>
           </div>
+
+          {/* Below-the-fold Rich Product Details & Storage Guide */}
+          {product.description && product.description.trim().length > 0 && (
+            <section className="bg-white rounded-3xl border border-amber-200/60 p-6 sm:p-10 shadow-xs mb-12">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="font-jakarta text-[11px] uppercase tracking-widest text-amber-950 font-bold px-3.5 py-1 rounded-full bg-amber-100/90 border border-amber-200">
+                  Craftsmanship, Ingredients &amp; Storage
+                </span>
+              </div>
+              <h2 className="font-cormorant text-3xl sm:text-4xl font-bold text-slate-900 mb-5">
+                About {product.title}
+              </h2>
+              <div className="prose-sm sm:prose-base max-w-none text-slate-700 font-jakarta">
+                <MarkdownRenderer content={product.description} countryCode={countryCode} />
+              </div>
+            </section>
+          )}
 
           {/* Product FAQs */}
           <section className="bg-white rounded-3xl border border-amber-200/60 p-6 sm:p-10 shadow-xs mb-12">
