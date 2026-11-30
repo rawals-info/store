@@ -10,3 +10,4 @@ www
 .DS_Store
 backend/.env
 frontend/.env
+sa-analytics.json
