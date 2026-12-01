@@ -177,7 +177,7 @@ export default function UnifiedCheckoutForm({
   const currentItemsSubtotal = (cartUpdated?.item_subtotal ?? (cartUpdated?.subtotal ?? 0))
   const currentDiscount = cartUpdated?.discount_total || 0
   const currentNetItemsTotal = Math.max(0, currentItemsSubtotal - currentDiscount)
-  const isFreeShippingUnlocked = isThresholdMet(productItemsSubtotal || currentItemsSubtotal)
+  const isFreeShippingUnlocked = isThresholdMet(currentNetItemsTotal)
 
   // Live shipping calculation
   const handleShippingMethodChange = (methodId: string) => {

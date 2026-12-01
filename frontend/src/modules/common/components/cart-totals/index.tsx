@@ -108,6 +108,8 @@ const CartTotals: React.FC<CartTotalsProps> = ({
                 <span>
                   {code === "PREPAID5"
                     ? "⚡ Prepaid Bonus (PREPAID5 · 5% OFF)"
+                    : code === "ROUND_OFF"
+                    ? "Round Off (Invoice Rounding)"
                     : `🏷️ Coupon (${code})`}
                 </span>
                 <span className="font-mono text-sm font-bold">

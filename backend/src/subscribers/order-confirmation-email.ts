@@ -235,6 +235,8 @@ export default async function orderConfirmationEmail({
                           <td style="padding: 6px 0; font-size: 13px; color: #059669; font-weight: 600;">${
                             code === "PREPAID5"
                               ? "⚡ Prepaid Bonus (PREPAID5 · 5% OFF)"
+                              : code === "ROUND_OFF"
+                              ? "Round Off (Invoice Rounding)"
                               : `🏷️ Coupon (${code})`
                           }</td>
                           <td align="right" style="padding: 6px 0; font-family: monospace, Consolas, sans-serif; font-size: 13px; color: #059669; font-weight: 600;">-${fmt(amt)}</td>

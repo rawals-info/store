@@ -7,9 +7,12 @@ import {
   evaluateCodRisk,
   getCheckoutSettings,
 } from "../../../../../util/checkout-settings"
+import { computeCheckoutPricing } from "../../../../../util/checkout-pricing"
 
 const SYSTEM_FEE_TYPES = ["cod_fee", "transit_protection"]
 const PREPAID_DISCOUNT_CODE = "PREPAID5"
+const ROUND_OFF_CODE = "ROUND_OFF"
+const MANAGED_ADJ_CODES = [PREPAID_DISCOUNT_CODE, ROUND_OFF_CODE]
 
 function toNumber(val: any): number {
   if (val == null) return 0
@@ -95,71 +98,75 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       await cartService.deleteShippingMethods(systemShippingMethods.map((sm: any) => sm.id))
     }
 
-    // 2. Remove any previous PREPAID5 adjustments
+    // 2. Remove any previous PREPAID5 / ROUND_OFF adjustments
     const productItems = (cart.items || []).filter(
       (item: any) => !SYSTEM_FEE_TYPES.includes(item?.metadata?.type)
     )
-    const oldPrepaidAdjIds: string[] = []
+    const oldManagedAdjIds: string[] = []
     for (const item of productItems) {
       for (const adj of item.adjustments || []) {
-        if (adj.code === PREPAID_DISCOUNT_CODE) {
-          oldPrepaidAdjIds.push(adj.id)
+        if (MANAGED_ADJ_CODES.includes(adj.code)) {
+          oldManagedAdjIds.push(adj.id)
         }
       }
     }
-    if (oldPrepaidAdjIds.length > 0) {
-      await cartService.deleteLineItemAdjustments(oldPrepaidAdjIds)
+    if (oldManagedAdjIds.length > 0) {
+      await cartService.deleteLineItemAdjustments(oldManagedAdjIds)
     }
 
-    // 3. Calculate gross & net product subtotal after existing coupon discounts (excluding PREPAID5)
-    let grossProductTotal = 0
-    let netProductTotal = 0
+    // 3. Calculate net product subtotal after existing coupon discounts (excluding PREPAID5 / ROUND_OFF)
     const itemNets: { id: string; net: number }[] = []
     for (const item of productItems) {
       const lineGross = toNumber(item.unit_price) * Number(item.quantity || 1)
-      grossProductTotal += lineGross
       const existingCouponDisc = (item.adjustments || [])
-        .filter((a: any) => a.code !== PREPAID_DISCOUNT_CODE)
+        .filter((a: any) => !MANAGED_ADJ_CODES.includes(a.code))
         .reduce((sum: number, a: any) => sum + toNumber(a.amount), 0)
       const lineNet = Math.max(0, lineGross - existingCouponDisc)
-      netProductTotal += lineNet
       itemNets.push({ id: item.id, net: lineNet })
     }
 
-    // 3b. Sync Free Shipping (>= ₹500 gross product subtotal) on delivery shipping methods
+    // 4. Compute Prepaid discount, Indian-tax nearest-rupee round-off, and net-payable free shipping
     const FREE_SHIPPING_THRESHOLD = Number(process.env.FREE_SHIPPING_THRESHOLD || 500)
-    if (grossProductTotal >= FREE_SHIPPING_THRESHOLD) {
-      const deliveryMethods = (cart.shipping_methods || []).filter(
-        (sm: any) => !SYSTEM_FEE_TYPES.includes(sm?.data?.type) && toNumber(sm.amount) > 0
-      )
-      if (deliveryMethods.length > 0) {
-        await cartService.updateShippingMethods(
-          deliveryMethods.map((dm: any) => ({ id: dm.id, amount: 0 }))
-        )
-      }
+    const STANDARD_SHIPPING_FEE = Number(process.env.STANDARD_SHIPPING_FEE || 59)
+    const pricing = computeCheckoutPricing({
+      itemNets,
+      paymentMode: payment_mode,
+      prepaidDiscountPercent: Number(settings.prepaid_discount_percent || 0),
+      freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+      standardShippingFee: STANDARD_SHIPPING_FEE,
+    })
+
+    const netProductTotal = pricing.netPayableItems
+    const prepaidDiscount = pricing.prepaidDiscount
+
+    const adjustments: any[] = [
+      ...pricing.prepaidAdjustments.map((adj) => ({
+        item_id: adj.item_id,
+        code: PREPAID_DISCOUNT_CODE,
+        description: `${settings.prepaid_discount_percent}% Extra Prepaid Online Discount`,
+        amount: adj.amount,
+      })),
+      ...pricing.roundOffAdjustments.map((adj) => ({
+        item_id: adj.item_id,
+        code: ROUND_OFF_CODE,
+        description: "Invoice Round Off",
+        amount: adj.amount,
+      })),
+    ]
+    if (adjustments.length > 0) {
+      await cartService.addLineItemAdjustments(adjustments)
     }
 
-    // 4. Apply Prepaid Discount via native LineItemAdjustments
-    let prepaidDiscount = 0
-    const prepaidPct = Math.max(0, Number(settings.prepaid_discount_percent || 0)) / 100
-    if (payment_mode === "prepaid" && netProductTotal > 0 && prepaidPct > 0) {
-      const adjustments: any[] = []
-      for (const entry of itemNets) {
-        if (entry.net <= 0) continue
-        const disc = Math.round(entry.net * prepaidPct)
-        if (disc > 0) {
-          prepaidDiscount += disc
-          adjustments.push({
-            item_id: entry.id,
-            code: PREPAID_DISCOUNT_CODE,
-            description: `${settings.prepaid_discount_percent}% Extra Prepaid Online Discount`,
-            amount: disc,
-          })
-        }
-      }
-      if (adjustments.length > 0) {
-        await cartService.addLineItemAdjustments(adjustments)
-      }
+    // 4b. Sync Free Shipping (>= ₹500 net payable after discounts) on delivery shipping methods
+    const deliveryMethods = (cart.shipping_methods || []).filter(
+      (sm: any) =>
+        !SYSTEM_FEE_TYPES.includes(sm?.data?.type) &&
+        toNumber(sm.amount) !== pricing.targetShippingAmount
+    )
+    if (deliveryMethods.length > 0) {
+      await cartService.updateShippingMethods(
+        deliveryMethods.map((dm: any) => ({ id: dm.id, amount: pricing.targetShippingAmount }))
+      )
     }
 
     // 5. Add Full COD fee or Transit Protection as Medusa Shipping Methods (never fake items!)

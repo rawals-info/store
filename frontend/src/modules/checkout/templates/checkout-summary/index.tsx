@@ -39,7 +39,7 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
   const itemsSubtotal = (currentCart?.item_subtotal ?? (currentCart?.subtotal ?? 0))
   const discountTotal = currentCart?.discount_total ?? 0
   const netItemsTotal = Math.max(0, itemsSubtotal - discountTotal)
-  const isFreeShipping = isThresholdMet(productItemsSubtotal || itemsSubtotal)
+  const isFreeShipping = isThresholdMet(netItemsTotal)
 
   const deliveryShippingMethods = (currentCart?.shipping_methods || []).filter(
     (m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type)

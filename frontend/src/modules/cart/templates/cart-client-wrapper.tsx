@@ -115,8 +115,8 @@ const CartClientWrapper = ({
   const itemsSubtotal = (cart?.item_subtotal ?? ((cart?.subtotal ?? 0) - (cart?.shipping_subtotal ?? 0)))
   const discountTotal = cart?.discount_total ?? 0
   const netItemsTotal = Math.max(0, itemsSubtotal - discountTotal)
-  const isUnlocked = isThresholdMet(itemsSubtotal)
-  const needed = getRemainingAmount(itemsSubtotal)
+  const isUnlocked = isThresholdMet(netItemsTotal)
+  const needed = getRemainingAmount(netItemsTotal)
   const hasPromo = Boolean(activePromo && activePromo.discountPercent > 0)
   const promoDiscountPercent = activePromo?.discountPercent || 0
 
