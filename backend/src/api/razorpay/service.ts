@@ -1,6 +1,50 @@
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { completeCartWorkflow } from "@medusajs/core-flows"
 import crypto from "crypto"
+
+const SYSTEM_FEE_TYPES = ["cod_fee", "transit_protection"]
+
+async function ensureDeliveryShippingMethodForPaidCart(
+  container: any,
+  cartId: string
+): Promise<void> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as any
+  const { data: carts } = await query.graph({
+    entity: "cart",
+    filters: { id: cartId },
+    fields: ["id", "items.id", "items.requires_shipping", "shipping_methods.id", "shipping_methods.data"],
+  })
+  const cart = carts?.[0]
+  if (!cart) return
+
+  const requiresShipping = (cart.items || []).some((i: any) => i.requires_shipping !== false)
+  const hasDeliveryMethod = (cart.shipping_methods || []).some(
+    (sm: any) => !SYSTEM_FEE_TYPES.includes(sm?.data?.type)
+  )
+  if (!requiresShipping || hasDeliveryMethod) return
+
+  const pgConnection = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any
+  const optRes = await pgConnection.raw(
+    `SELECT id, name FROM shipping_option
+     WHERE deleted_at IS NULL AND LOWER(name) NOT LIKE '%pickup%'
+     ORDER BY CASE WHEN LOWER(name) LIKE '%standard%' THEN 0 ELSE 1 END, created_at ASC
+     LIMIT 1`
+  )
+  const option = optRes?.rows?.[0]
+  if (!option) return
+
+  const cartService = container.resolve(Modules.CART) as any
+  await cartService.addShippingMethods([
+    {
+      cart_id: cartId,
+      shipping_option_id: option.id,
+      name: option.name,
+      amount: 0,
+      is_tax_inclusive: true,
+      data: { auto_attached_by: "razorpay_recovery" },
+    },
+  ])
+}
 
 export interface CartLookupResult {
   cart_id: string
@@ -51,6 +95,9 @@ export async function completeCartForRazorpayOrder(
       already_completed: true,
     }
   }
+
+  // Failsafe: if a paid cart somehow lacks a delivery shipping method, attach default before completion
+  await ensureDeliveryShippingMethodForPaidCart(container, cartInfo.cart_id)
 
   // Complete cart into order
   const { errors, result } = await completeCartWorkflow(container).run({

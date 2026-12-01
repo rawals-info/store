@@ -370,15 +370,19 @@ export default function UnifiedCheckoutForm({
 
       await setAddressesSinglePage(formData)
 
-      // 2. Ensure Delivery Shipping Method is Attached (only if missing)
-      const hasDeliveryMethod = (cartUpdated.shipping_methods || []).some(
+      // 2. Ensure Delivery Shipping Method is Persisted in DB (ignore optimistic client preview)
+      const shippingOptionToAttach = selectedShippingMethod || shippingMethods?.[0]?.id || ""
+      const persistedDeliveryMethod = (cart?.shipping_methods || []).find(
         (sm: any) => !["cod_fee", "transit_protection"].includes(sm?.data?.type)
       )
-      if (selectedShippingMethod && !hasDeliveryMethod) {
+      if (!shippingOptionToAttach && !persistedDeliveryMethod) {
+        throw new Error("No shipping method available for this address. Please refresh and try again.")
+      }
+      if (shippingOptionToAttach && persistedDeliveryMethod?.shipping_option_id !== shippingOptionToAttach) {
         await setShippingMethod({
           cartId: cartUpdated.id,
-          shippingMethodId: selectedShippingMethod,
-        }).catch(() => null)
+          shippingMethodId: shippingOptionToAttach,
+        })
       }
 
       // 2b. Sync 3-Tier Payment & Protection Options
