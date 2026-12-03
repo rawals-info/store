@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import ItemsPreviewTemplate from "@modules/cart/templates/preview"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import CartTotals from "@modules/common/components/cart-totals"
@@ -10,6 +10,7 @@ import { addToCart } from "@lib/data/cart"
 import { useParams } from "next/navigation"
 import { usePromotion } from "@lib/context/promotion-context"
 import { formatIndianPrice } from "@lib/util/money"
+import { trackBeginCheckout } from "@lib/analytics/google-analytics"
 
 const CheckoutSummary = ({ cart }: { cart: any }) => {
   const [currentCart, setCurrentCart] = useState<any>(cart)
@@ -18,6 +19,27 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
   const [addingId, setAddingId] = useState<string | null>(null)
   const [addedIds, setAddedIds] = useState<string[]>([])
   const { threshold, isThresholdMet, calculatePrice } = usePromotion()
+  const checkoutTrackedRef = useRef(false)
+
+  useEffect(() => {
+    if (!cart?.id || checkoutTrackedRef.current) return
+    checkoutTrackedRef.current = true
+    const productItems = (cart.items || []).filter(
+      (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+    )
+    if (productItems.length === 0) return
+    trackBeginCheckout({
+      cartId: cart.id,
+      total: cart.total || 0,
+      coupon: cart.promotions?.[0]?.code || undefined,
+      items: productItems.map((item: any) => ({
+        id: item.id,
+        title: item.product_title || item.title || "Agra Petha",
+        quantity: item.quantity,
+        price: item.unit_price || 0,
+      })),
+    })
+  }, [cart?.id])
 
   useEffect(() => {
     setCurrentCart(cart)

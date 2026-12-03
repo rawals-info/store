@@ -23,6 +23,7 @@ const Summary = ({ cart }: SummaryProps) => {
   const progressPct = Math.min(100, Math.round((productSubtotal / Math.max(1, threshold)) * 100))
   const handleProceedToCheckout = () => {
     trackBeginCheckout({
+      cartId: cart.id,
       total: cart.total || 0,
       coupon: cart.promotions?.[0]?.code || undefined,
       items: (cart.items || []).map((item) => ({

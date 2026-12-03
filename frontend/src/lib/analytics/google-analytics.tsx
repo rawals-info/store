@@ -97,6 +97,19 @@ export const pushDataLayer = (payload: Record<string, any>) => {
   }
 }
 
+// Queue GA4 gtag events via dataLayer so events fired before gtag.js loads are never dropped
+function sendGtagEvent(eventName: string, params: Record<string, any>) {
+  if (typeof window === 'undefined') return
+  window.dataLayer = window.dataLayer || []
+  if (!window.gtag) {
+    window.gtag = function () {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer!.push(arguments)
+    }
+  }
+  window.gtag('event', eventName, params)
+}
+
 // SPA Route Change Tracker Listener
 function NavigationListener() {
   const pathname = usePathname()
@@ -126,15 +139,13 @@ function NavigationListener() {
     const attribution = getAttributionData()
 
     // Push GA4 page_view
-    if (typeof window !== 'undefined' && window.gtag) {
-      window.gtag('event', 'page_view', {
-        page_path: fullUrl,
-        page_title: document.title,
-        first_touch_landing: attribution.firstLandingPage,
-        utm_source: attribution.utmSource,
-        utm_campaign: attribution.utmCampaign,
-      })
-    }
+    sendGtagEvent('page_view', {
+      page_path: fullUrl,
+      page_title: document.title,
+      first_touch_landing: attribution.firstLandingPage,
+      utm_source: attribution.utmSource,
+      utm_campaign: attribution.utmCampaign,
+    })
 
     // Push GTM dataLayer page view
     pushDataLayer({
@@ -176,19 +187,17 @@ export const trackProductView = (product: {
   const attribution = getAttributionData()
 
   // Google Analytics view_item
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', 'view_item', {
-      currency: 'INR',
-      value: product.price,
-      items: [{
-        item_id: product.id || product.handle || product.title,
-        item_name: product.title,
-        item_category: product.category || 'Agra Petha',
-        price: product.price,
-      }],
-      first_touch_landing: attribution.firstLandingPage,
-    })
-  }
+  sendGtagEvent('view_item', {
+    currency: 'INR',
+    value: product.price,
+    items: [{
+      item_id: product.id || product.handle || product.title,
+      item_name: product.title,
+      item_category: product.category || 'Agra Petha',
+      price: product.price,
+    }],
+    first_touch_landing: attribution.firstLandingPage,
+  })
 
   // GTM DataLayer
   pushDataLayer({
@@ -236,20 +245,18 @@ export const trackAddToCart = (item: {
   const attribution = getAttributionData()
 
   // Google Analytics add_to_cart
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', 'add_to_cart', {
-      currency: 'INR',
-      value: totalValue,
-      items: [{
-        item_id: item.id || item.title,
-        item_name: item.title,
-        item_category: item.category || 'Agra Petha',
-        quantity: item.quantity,
-        price: item.price,
-      }],
-      first_touch_landing: attribution.firstLandingPage,
-    })
-  }
+  sendGtagEvent('add_to_cart', {
+    currency: 'INR',
+    value: totalValue,
+    items: [{
+      item_id: item.id || item.title,
+      item_name: item.title,
+      item_category: item.category || 'Agra Petha',
+      quantity: item.quantity,
+      price: item.price,
+    }],
+    first_touch_landing: attribution.firstLandingPage,
+  })
 
   // GTM DataLayer
   pushDataLayer({
@@ -280,6 +287,7 @@ export const trackAddToCart = (item: {
 }
 
 export const trackBeginCheckout = (cart: {
+  cartId?: string
   total: number
   items: Array<{
     id?: string
@@ -296,26 +304,33 @@ export const trackBeginCheckout = (cart: {
     return
   }
 
+  // Deduplicate begin_checkout per cart in the same session (cart page -> checkout page)
+  if (cart.cartId && typeof window !== 'undefined') {
+    try {
+      const key = `tp_checkout_tracked_${cart.cartId}`
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch {}
+  }
+
   const attribution = getAttributionData()
 
   // Google Analytics begin_checkout
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', 'begin_checkout', {
-      currency: 'INR',
-      value: cart.total,
-      coupon: cart.coupon,
-      items: cart.items.map((i) => ({
-        item_id: i.id || i.title,
-        item_name: i.title,
-        item_category: 'Agra Petha',
-        quantity: i.quantity,
-        price: i.price,
-      })),
-      first_touch_landing: attribution.firstLandingPage,
-      utm_source: attribution.utmSource,
-      utm_campaign: attribution.utmCampaign,
-    })
-  }
+  sendGtagEvent('begin_checkout', {
+    currency: 'INR',
+    value: cart.total,
+    coupon: cart.coupon,
+    items: cart.items.map((i) => ({
+      item_id: i.id || i.title,
+      item_name: i.title,
+      item_category: 'Agra Petha',
+      quantity: i.quantity,
+      price: i.price,
+    })),
+    first_touch_landing: attribution.firstLandingPage,
+    utm_source: attribution.utmSource,
+    utm_campaign: attribution.utmCampaign,
+  })
 
   // GTM DataLayer
   pushDataLayer({
@@ -371,26 +386,24 @@ export const trackPurchase = (transaction: {
   const attribution = getAttributionData()
 
   // Google Analytics purchase
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', 'purchase', {
-      transaction_id: transaction.transaction_id,
-      value: transaction.value,
-      currency: transaction.currency || 'INR',
-      shipping: transaction.shipping || 0,
-      coupon: transaction.coupon,
-      items: transaction.items.map((i) => ({
-        item_id: i.item_id,
-        item_name: i.item_name,
-        item_category: i.category || 'Agra Petha',
-        quantity: i.quantity,
-        price: i.price,
-      })),
-      first_touch_landing: attribution.firstLandingPage,
-      utm_source: attribution.utmSource,
-      utm_campaign: attribution.utmCampaign,
-      delivery_city: transaction.city,
-    })
-  }
+  sendGtagEvent('purchase', {
+    transaction_id: transaction.transaction_id,
+    value: transaction.value,
+    currency: transaction.currency || 'INR',
+    shipping: transaction.shipping || 0,
+    coupon: transaction.coupon,
+    items: transaction.items.map((i) => ({
+      item_id: i.item_id,
+      item_name: i.item_name,
+      item_category: i.category || 'Agra Petha',
+      quantity: i.quantity,
+      price: i.price,
+    })),
+    first_touch_landing: attribution.firstLandingPage,
+    utm_source: attribution.utmSource,
+    utm_campaign: attribution.utmCampaign,
+    delivery_city: transaction.city,
+  })
 
   // GTM DataLayer
   pushDataLayer({
@@ -465,18 +478,18 @@ export function GoogleAnalytics() {
       {/* Google Tag Manager - Async load */}
       {/* Google Analytics 4 - gtag.js */}
       <Script
-        strategy="lazyOnload"
+        strategy="afterInteractive"
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`}
       />
       <Script
         id="google-analytics"
-        strategy="lazyOnload"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{
           __html: `
             window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${GA_TRACKING_ID}', {
+            window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+            window.gtag('js', new Date());
+            window.gtag('config', '${GA_TRACKING_ID}', {
               send_page_view: false // Managed dynamically by NavigationListener
             });
           `,
