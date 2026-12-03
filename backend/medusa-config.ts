@@ -57,7 +57,17 @@ export default defineConfig({
     backendUrl: process.env.MEDUSA_BACKEND_URL,
   },
   // Redis-backed Event Bus & Cache
-  plugins: [ "medusa-plugin-razorpay-v2"],
+  plugins: [
+    "medusa-plugin-razorpay-v2",
+    {
+      resolve: "@rsc-labs/medusa-store-analytics-v2",
+      options: {},
+    },
+    {
+      resolve: "@rsc-labs/medusa-documents-v2",
+      options: {},
+    },
+  ],
   modules: {
     "event_bus": {
       resolve: "@medusajs/event-bus-redis",

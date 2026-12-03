@@ -25,6 +25,6 @@
     "ENV MEDUSA_WORKER_MODE=server",
 
     "# Start the application",
-    "CMD [\"sh\", \"-c\", \"npm run start\"]"
+    "CMD [\"sh\", \"-c\", \"npm run predeploy && npm run start\"]"
   ]
 }
