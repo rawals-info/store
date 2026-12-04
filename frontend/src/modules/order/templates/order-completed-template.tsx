@@ -63,6 +63,16 @@ export default async function OrderCompletedTemplate({
   if (!trackingUrl && trackingNumber.startsWith("http")) {
     trackingUrl = trackingNumber
   }
+  const orderMeta = ((order as any).metadata || {}) as Record<string, any>
+  if (!trackingUrl) {
+    trackingUrl = String(orderMeta.shiprocket_tracking_url || orderMeta.delhivery_tracking_url || "")
+  }
+  if (!trackingNumber) {
+    trackingNumber = String(orderMeta.shiprocket_waybill || orderMeta.delhivery_waybill || "")
+  }
+  const trackOrderHref = order.email
+    ? `/in/track-order?contact=${encodeURIComponent(order.email)}`
+    : "/in/track-order"
 
   const customerFirstName = order.shipping_address?.first_name || "Valued Customer"
   const itemCount = order.items?.length || 0
@@ -112,6 +122,14 @@ export default async function OrderCompletedTemplate({
 
             {/* Quick Action Buttons */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+              <Link
+                href={trackOrderHref}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
+              >
+                <Truck className="w-4 h-4" />
+                <span>Track Order</span>
+              </Link>
+
               <a
                 href={`https://wa.me/919259418994?text=${encodeURIComponent(
                   `Hello Taj Petha, I have an inquiry regarding Order #${orderId}:`
@@ -351,6 +369,14 @@ export default async function OrderCompletedTemplate({
               <p className="text-xs text-slate-600 leading-relaxed">
                 Our Agra customer concierge is available daily, 9:00 AM – 9:00 PM IST on WhatsApp.
               </p>
+              <Link
+                href={trackOrderHref}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
+              >
+                <Truck className="w-4 h-4" />
+                <span>Track Order</span>
+              </Link>
+
               <a
                 href={`https://wa.me/919259418994?text=${encodeURIComponent(
                   `Hello Taj Petha, I have a question regarding Order #${orderId}:`

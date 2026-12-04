@@ -3,6 +3,7 @@ import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 import { markOrderFulfillmentAsDeliveredWorkflow } from "@medusajs/core-flows"
 import { appendAuditLog } from "../../../util/checkout-settings"
+import { isOutForDeliveryStatus, sendOutForDeliveryEmail } from "../../../util/order-notifications"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const configuredSecret = process.env.SHIPROCKET_WEBHOOK_SECRET
@@ -40,14 +41,27 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     }
 
     if (matched) {
+      const edd = body?.etd || body?.edd || null
       await orderService.updateOrders(matched.id, {
         metadata: {
           ...(matched.metadata || {}),
           shiprocket_status: status,
           shiprocket_last_location: location,
           shiprocket_last_sync: new Date().toISOString(),
+          ...(edd ? { estimated_delivery: String(edd) } : {}),
         },
       })
+
+      if (isOutForDeliveryStatus(status)) {
+        await sendOutForDeliveryEmail(req.scope, matched.id, {
+          courierName: matched.metadata?.shiprocket_courier || "Shiprocket Express",
+          waybill,
+          trackingUrl:
+            matched.metadata?.shiprocket_tracking_url ||
+            `https://shiprocket.co/tracking/${waybill}`,
+          location,
+        })
+      }
 
       if (String(status).toLowerCase() === "delivered") {
         const fulId = matched.metadata?.delhivery_fulfillment_id || matched.fulfillments?.[0]?.id

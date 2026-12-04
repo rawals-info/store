@@ -24,6 +24,7 @@ const COMPANY_LINKS = [
 ]
 
 const SUPPORT_LINKS = [
+  { href: "/track-order", label: "Track Order" },
   { href: "/shipping", label: "Shipping" },
   { href: "/returns", label: "Returns & Refunds" },
   { href: "/faqs", label: "FAQs" },

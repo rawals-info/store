@@ -303,6 +303,7 @@ export async function trackShiprocketShipment(waybill: string) {
       waybill,
       status: "In Transit",
       status_location: "Agra Hub",
+      expected_delivery_date: null as string | null,
       scans: [{ scan_status: "Picked Up", location: "Agra", time: new Date().toISOString() }],
     }
   }
@@ -322,6 +323,7 @@ export async function trackShiprocketShipment(waybill: string) {
     waybill,
     status: track.current_status || (td.shipment_status === 7 ? "Delivered" : "In Transit"),
     status_location: scans[0]?.location || track.destination || "",
+    expected_delivery_date: td?.etd || track?.edd || null,
     scans,
   }
 }

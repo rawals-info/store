@@ -1,6 +1,7 @@
 // @ts-ignore
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { sendLuxuryEmail, buildLuxuryTemplate } from "../util/email"
+import { buildTrackOrderUrl } from "../util/order-notifications"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -189,8 +190,10 @@ export default async function orderShippedEmail({
         select: ["id", "display_id", "email", "created_at", "metadata"],
         relations: ["shipping_address", "items"],
       })
-      if (order?.metadata?.delhivery_tracking_url && (!rawTracking || !rawTracking.startsWith("http"))) {
-        rawTracking = String(order.metadata.delhivery_tracking_url)
+      const metaTrackUrl =
+        order?.metadata?.shiprocket_tracking_url || order?.metadata?.delhivery_tracking_url
+      if (metaTrackUrl && (!rawTracking || !rawTracking.startsWith("http"))) {
+        rawTracking = String(metaTrackUrl)
       }
     } catch (orderErr) {
       console.warn(`[ShippingEmail] Could not retrieve order by ID:`, orderErr)
@@ -446,6 +449,9 @@ export default async function orderShippedEmail({
                 <div style="font-size: 12px; color: #64748B; line-height: 1.5; margin-bottom: 12px;">
                   Our customer desk is available Monday through Sunday, 9:00 AM – 9:00 PM IST.
                 </div>
+                <a href="${buildTrackOrderUrl(order.email || "")}" target="_blank" style="display: inline-block; background-color: #0F172A; color: #FFFFFF !important; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 18px; border-radius: 6px; text-decoration: none; margin-right: 8px; margin-bottom: 8px;">
+                  Track Order on Taj Petha
+                </a>
                 <a href="https://wa.me/919259418994?text=Hello%2C%20I%20have%20an%20inquiry%20regarding%20Order%20%23${displayId}" target="_blank" style="display: inline-block; background-color: #059669; color: #FFFFFF !important; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 18px; border-radius: 6px; text-decoration: none;">
                   WhatsApp Helpdesk (+91 92594 18994)
                 </a>

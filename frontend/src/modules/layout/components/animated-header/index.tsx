@@ -93,6 +93,7 @@ const AnimatedHeader = () => {
   ]
 
   const defaultRightLinks = [
+    { href: "/track-order", label: "Track Order", testId: "nav-track-order-link" },
     { href: "/account", label: "Account", testId: "nav-account-link" },
     { href: "/contact", label: "Help", testId: "nav-contact-link" },
   ]
@@ -570,7 +571,17 @@ const AnimatedHeader = () => {
                 </div>
 
                 {/* Customer Account & Support Links */}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
+                  <LocalizedClientLink
+                    href="/track-order"
+                    onClick={closeMobileMenu}
+                    className="p-3 bg-white border border-amber-200/60 rounded-2xl text-center hover:border-amber-400 transition-all shadow-2xs block"
+                  >
+                    <div className="text-base mb-1">📦</div>
+                    <div className="text-xs font-bold text-slate-800">Track Order</div>
+                    <div className="text-[10px] text-slate-500">Live Status</div>
+                  </LocalizedClientLink>
+
                   <LocalizedClientLink
                     href="/account"
                     onClick={closeMobileMenu}
@@ -578,7 +589,7 @@ const AnimatedHeader = () => {
                   >
                     <div className="text-base mb-1">👤</div>
                     <div className="text-xs font-bold text-slate-800">My Account</div>
-                    <div className="text-[10px] text-slate-500">Track Orders</div>
+                    <div className="text-[10px] text-slate-500">Order History</div>
                   </LocalizedClientLink>
 
                   <LocalizedClientLink

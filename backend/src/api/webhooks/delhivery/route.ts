@@ -3,6 +3,7 @@ import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 import { markOrderFulfillmentAsDeliveredWorkflow } from "@medusajs/core-flows"
 import { appendAuditLog } from "../../../util/checkout-settings"
+import { isOutForDeliveryStatus, sendOutForDeliveryEmail } from "../../../util/order-notifications"
 
 /**
  * POST /webhooks/delhivery
@@ -48,14 +49,27 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     }
 
     if (matched) {
+      const edd = shipment?.ExpectedDeliveryDate || body?.ExpectedDeliveryDate || null
       await orderService.updateOrders(matched.id, {
         metadata: {
           ...(matched.metadata || {}),
           delhivery_status: status,
           delhivery_last_location: statusLocation,
           delhivery_last_sync: new Date().toISOString(),
+          ...(edd ? { estimated_delivery: String(edd) } : {}),
         },
       })
+
+      if (isOutForDeliveryStatus(status)) {
+        await sendOutForDeliveryEmail(req.scope, matched.id, {
+          courierName: "Delhivery Air",
+          waybill,
+          trackingUrl:
+            matched.metadata?.delhivery_tracking_url ||
+            `https://www.delhivery.com/track/package/${waybill}`,
+          location: statusLocation,
+        })
+      }
 
       // Auto-mark Medusa fulfillment as Delivered when Delhivery reports Delivered
       if (String(status).toLowerCase() === "delivered") {

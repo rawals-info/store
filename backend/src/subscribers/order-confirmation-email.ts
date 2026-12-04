@@ -13,6 +13,7 @@ import {
   buildSignOff,
   buildButton,
 } from "../util/email"
+import { buildTrackOrderUrl } from "../util/order-notifications"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -381,8 +382,11 @@ export default async function orderConfirmationEmail({
             Have questions about your order?
           </div>
           <div style="font-size: 12px; color: #64748B; line-height: 1.5; margin-bottom: 12px;">
-            Our customer concierge is available Monday through Sunday, 9:00 AM – 9:00 PM IST.
+            Track your live shipment status anytime, or reach our concierge Monday–Sunday, 9:00 AM – 9:00 PM IST.
           </div>
+          <a href="${buildTrackOrderUrl(order.email || "")}" target="_blank" style="display: inline-block; background-color: #0F172A; color: #FFFFFF !important; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 18px; border-radius: 6px; text-decoration: none; margin-right: 8px; margin-bottom: 8px;">
+            Track Your Order
+          </a>
           <a href="https://wa.me/919259418994?text=Hello%2C%20I%20have%20an%20inquiry%20regarding%20Order%20%23${displayId}" target="_blank" style="display: inline-block; background-color: #059669; color: #FFFFFF !important; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 18px; border-radius: 6px; text-decoration: none;">
             WhatsApp Helpdesk (+91 92594 18994)
           </a>
