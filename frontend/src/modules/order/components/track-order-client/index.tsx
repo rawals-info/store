@@ -9,8 +9,10 @@ import {
   MapPin,
   Package,
   Search,
+  ShieldCheck,
   Truck,
   AlertCircle,
+  Sparkles,
 } from "lucide-react"
 
 interface TrackingScan {
@@ -18,6 +20,15 @@ interface TrackingScan {
   location?: string
   time?: string
   instructions?: string
+}
+
+interface PrepaidOffer {
+  eligible: boolean
+  payable_now: number
+  cod_fee_saved: number
+  prepaid_discount: number
+  total_savings: number
+  discount_percent: number
 }
 
 interface TrackedOrder {
@@ -31,12 +42,15 @@ interface TrackedOrder {
   payment_mode: string
   cod_balance_due: number
   total: number
+  prepaid_offer?: PrepaidOffer | null
+  converted_to_prepaid?: boolean
   currency_code: string
   items: Array<{
     id: string
     title: string
     variant_title?: string
     quantity: number
+    unit_price?: number
     thumbnail?: string
   }>
   tracking: {
@@ -83,29 +97,45 @@ function formatScanTime(val?: string): string {
   })
 }
 
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false)
+    if ((window as any).Razorpay) return resolve(true)
+    const script = document.createElement("script")
+    script.src = "https://checkout.razorpay.com/v1/checkout.js"
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
+
 export default function TrackOrderClient() {
   const searchParams = useSearchParams()
   const initialContact = searchParams?.get("contact") || ""
 
   const [contact, setContact] = useState(initialContact)
   const [loading, setLoading] = useState(false)
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [orders, setOrders] = useState<TrackedOrder[] | null>(null)
+
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  ).replace(/\/+$/, "")
+  const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
 
   const lookupOrders = async (value: string) => {
     const trimmed = value.trim()
     if (!trimmed) {
-      setError("Please enter the email address or mobile number used for your order.")
+      setError("Please enter the email address or mobile number used at checkout.")
       return
     }
     setLoading(true)
     setError(null)
     try {
-      const baseUrl =
-        process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
-      const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
       const res = await fetch(
-        `${baseUrl.replace(/\/+$/, "")}/store/track-order?contact=${encodeURIComponent(trimmed)}`,
+        `${baseUrl}/store/track-order?contact=${encodeURIComponent(trimmed)}`,
         {
           headers: pubKey ? { "x-publishable-api-key": pubKey } : {},
           cache: "no-store",
@@ -133,29 +163,109 @@ export default function TrackOrderClient() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    setSuccessMsg(null)
     lookupOrders(contact)
   }
 
+  const handlePayOnlineNow = async (order: TrackedOrder) => {
+    setPayingOrderId(order.id)
+    setError(null)
+    setSuccessMsg(null)
+    try {
+      const loaded = await loadRazorpayScript()
+      if (!loaded) {
+        throw new Error("Could not load payment gateway. Please try again.")
+      }
+
+      const initRes = await fetch(`${baseUrl}/store/track-order/convert-prepaid`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(pubKey ? { "x-publishable-api-key": pubKey } : {}),
+        },
+        body: JSON.stringify({ order_id: order.id, contact: contact.trim() }),
+      })
+      const initData = await initRes.json()
+      if (!initRes.ok) {
+        throw new Error(initData?.error || "Unable to initiate online payment.")
+      }
+
+      const RazorpayCtor = (window as any).Razorpay
+      const rzp = new RazorpayCtor({
+        key: initData.key_id,
+        amount: initData.amount_paise,
+        currency: "INR",
+        name: "Taj Petha Agra",
+        description: `Order #${order.display_id} (Prepaid Savings)`,
+        order_id: initData.razorpay_order_id,
+        theme: { color: "#0F172A" },
+        handler: async (response: any) => {
+          try {
+            const verifyRes = await fetch(
+              `${baseUrl}/store/track-order/verify-prepaid`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  ...(pubKey ? { "x-publishable-api-key": pubKey } : {}),
+                },
+                body: JSON.stringify({
+                  order_id: order.id,
+                  contact: contact.trim(),
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              }
+            )
+            const verifyData = await verifyRes.json()
+            if (!verifyRes.ok) {
+              setError(verifyData?.error || "Payment verification failed.")
+            } else {
+              setSuccessMsg(
+                `Order #${order.display_id} is now Paid Online! You saved ₹${Math.round(
+                  initData.total_savings || 0
+                )} and nothing is due on delivery.`
+              )
+              await lookupOrders(contact)
+            }
+          } catch {
+            setError("Payment completed, but status refresh failed. Please reload.")
+          } finally {
+            setPayingOrderId(null)
+          }
+        },
+        modal: {
+          ondismiss: () => setPayingOrderId(null),
+        },
+      })
+      rzp.open()
+    } catch (err: any) {
+      setError(err?.message || "Could not start online payment.")
+      setPayingOrderId(null)
+    }
+  }
+
   return (
-    <div className="bg-[#FAF8F5] min-h-[75vh] py-10 sm:py-16 font-jakarta">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
+    <div className="bg-[#FAF8F5] min-h-[82vh] pt-28 sm:pt-36 pb-16 font-jakarta">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-7">
         {/* Header */}
-        <div className="text-center space-y-2.5">
+        <div className="text-center space-y-2">
           <span className="inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-[#B45309]">
-            Live Shipment Status
+            Order Status &amp; Delivery
           </span>
           <h1 className="font-cormorant text-3xl sm:text-4xl font-bold text-slate-900">
             Track Your Order
           </h1>
           <p className="text-sm text-slate-600 max-w-md mx-auto">
-            Enter the email address or 10-digit mobile number you used at checkout. No order number required.
+            Enter your email or 10-digit phone number from checkout to view live courier updates.
           </p>
         </div>
 
         {/* Lookup Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-amber-200/80 p-3 sm:p-4 shadow-2xs flex flex-col sm:flex-row gap-3"
+          className="bg-white rounded-2xl border border-amber-200/80 p-3 sm:p-3.5 shadow-2xs flex flex-col sm:flex-row gap-2.5"
         >
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -163,8 +273,8 @@ export default function TrackOrderClient() {
               type="text"
               value={contact}
               onChange={(e) => setContact(e.target.value)}
-              placeholder="Email (e.g. name@gmail.com) or Mobile (e.g. 9876543210)"
-              className="w-full pl-10 pr-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 bg-[#FAF8F5]/60 border border-slate-200 rounded-xl focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
+              placeholder="Email or 10-digit mobile number"
+              className="w-full pl-10 pr-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 bg-[#FAF8F5]/70 border border-slate-200 rounded-xl focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
               aria-label="Email or mobile number"
             />
           </div>
@@ -173,9 +283,17 @@ export default function TrackOrderClient() {
             disabled={loading}
             className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
           >
-            {loading ? "Checking..." : "Track Order"}
+            {loading ? "Checking..." : "Check Status"}
           </button>
         </form>
+
+        {/* Success Banner */}
+        {successMsg && (
+          <div className="flex items-start gap-2.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-4 text-sm font-medium">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+            <span>{successMsg}</span>
+          </div>
+        )}
 
         {/* Error */}
         {error && (
@@ -189,9 +307,9 @@ export default function TrackOrderClient() {
         {orders && orders.length === 0 && (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
             <Package className="w-8 h-8 text-slate-400 mx-auto" />
-            <h2 className="text-base font-bold text-slate-900">No orders found</h2>
+            <h2 className="text-base font-bold text-slate-900">No matching orders found</h2>
             <p className="text-sm text-slate-600 max-w-md mx-auto">
-              We couldn&apos;t find an order matching <span className="font-semibold text-slate-800">{contact}</span>. Double-check the email or phone number used during checkout.
+              No orders matched <span className="font-semibold text-slate-800">{contact}</span>. Please check the email or mobile number you entered at checkout.
             </p>
           </div>
         )}
@@ -205,20 +323,21 @@ export default function TrackOrderClient() {
                 order.tracking.estimated_delivery_fallback
               const isCanceled = order.milestone.step === 0
               const isDelivered = order.milestone.step === 5
+              const offer = order.prepaid_offer
 
               return (
                 <div
                   key={order.id}
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden"
                 >
-                  {/* Top Summary Bar */}
-                  <div className="px-5 sm:px-6 py-4 bg-[#FAF8F5]/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                  {/* Top Header */}
+                  <div className="px-5 sm:px-6 py-4 bg-[#FAF8F5]/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-sm font-bold text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
-                        Order #{order.display_id}
+                        #{order.display_id}
                       </span>
                       <span className="text-xs text-slate-500">
-                        Placed {formatDate(order.created_at)}
+                        Ordered {formatDate(order.created_at)}
                       </span>
                     </div>
                     <span
@@ -227,7 +346,7 @@ export default function TrackOrderClient() {
                           ? "bg-red-50 text-red-700 border border-red-200"
                           : isDelivered
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-amber-50 text-amber-800 border border-amber-200"
+                          : "bg-amber-50 text-amber-900 border border-amber-200"
                       }`}
                     >
                       {isDelivered ? (
@@ -247,9 +366,9 @@ export default function TrackOrderClient() {
                           const done = order.milestone.step >= s.step
                           const current = order.milestone.step === s.step
                           return (
-                            <div key={s.step} className="space-y-2">
+                            <div key={s.step} className="space-y-1.5">
                               <div
-                                className={`h-1.5 rounded-full transition-colors ${
+                                className={`h-1.5 rounded-full ${
                                   done ? "bg-emerald-600" : "bg-slate-200"
                                 }`}
                               />
@@ -271,16 +390,16 @@ export default function TrackOrderClient() {
                     )}
 
                     {/* Key Details Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           <Clock className="w-3.5 h-3.5" />
-                          <span>{isDelivered ? "Status" : "Est. Delivery"}</span>
+                          <span>{isDelivered ? "Delivered" : "Estimated Delivery"}</span>
                         </div>
                         <div className="text-sm font-bold text-slate-900">
                           {isDelivered
                             ? "Delivered"
-                            : eddDisplay || "3–5 Business Days"}
+                            : eddDisplay || "3–6 Business Days"}
                         </div>
                       </div>
 
@@ -295,7 +414,7 @@ export default function TrackOrderClient() {
                           </div>
                         ) : (
                           <div className="text-xs font-medium text-slate-600">
-                            Preparing in Agra — AWB emailed on dispatch
+                            Freshly packing in Agra. AWB will be emailed on dispatch.
                           </div>
                         )}
                       </div>
@@ -303,7 +422,7 @@ export default function TrackOrderClient() {
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           <MapPin className="w-3.5 h-3.5" />
-                          <span>Destination</span>
+                          <span>Delivering To</span>
                         </div>
                         <div className="text-sm font-bold text-slate-900 truncate">
                           {order.destination || "India"}
@@ -311,20 +430,118 @@ export default function TrackOrderClient() {
                       </div>
                     </div>
 
-                    {/* Direct Courier Link + Payment */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <div className="text-xs text-slate-600">
-                        Total:{" "}
+                    {/* Items List with Product Images */}
+                    {order.items.length > 0 && (
+                      <div className="border-t border-slate-100 pt-4 space-y-3">
+                        <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                          Items in Your Box
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {order.items.map((item) => (
+                            <div
+                              key={item.id}
+                              className="py-2.5 flex items-center justify-between gap-3"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {item.thumbnail ? (
+                                  <img
+                                    src={item.thumbnail}
+                                    alt={item.title}
+                                    className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-[#FAF8F5]"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-xl border border-slate-200 bg-[#FAF8F5] flex items-center justify-center shrink-0">
+                                    <Package className="w-5 h-5 text-slate-400" />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-slate-900 truncate">
+                                    {item.title}
+                                  </div>
+                                  <div className="text-xs text-slate-500">
+                                    Qty {item.quantity}
+                                    {item.variant_title &&
+                                    item.variant_title !== "Default variant"
+                                      ? ` · ${item.variant_title}`
+                                      : ""}
+                                  </div>
+                                </div>
+                              </div>
+                              {Number(item.unit_price || 0) > 0 && (
+                                <div className="text-sm font-semibold text-slate-800 font-mono shrink-0">
+                                  &#8377;
+                                  {Math.round(
+                                    Number(item.unit_price) * Number(item.quantity || 1)
+                                  ).toLocaleString("en-IN")}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Pay Online Before Dispatch & Save Offer */}
+                    {offer?.eligible && (
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5 space-y-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 uppercase tracking-wider">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>Switch to Prepaid Before Dispatch</span>
+                            </div>
+                            <p className="text-sm font-bold text-slate-900">
+                              Pay online now for &#8377;
+                              {offer.payable_now.toLocaleString("en-IN")} and save &#8377;
+                              {offer.total_savings.toLocaleString("en-IN")}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              {offer.cod_fee_saved > 0 && (
+                                <span>
+                                  &#8377;{offer.cod_fee_saved} COD fee waived
+                                </span>
+                              )}
+                              {offer.cod_fee_saved > 0 && offer.prepaid_discount > 0 && " + "}
+                              {offer.prepaid_discount > 0 && (
+                                <span>
+                                  {offer.discount_percent}% prepaid discount (&#8377;
+                                  {offer.prepaid_discount} off)
+                                </span>
+                              )}
+                              . Priority dispatch today.
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handlePayOnlineNow(order)}
+                            disabled={payingOrderId === order.id}
+                            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
+                          >
+                            <ShieldCheck className="w-4 h-4" />
+                            <span>
+                              {payingOrderId === order.id
+                                ? "Opening Payment..."
+                                : `Pay ₹${offer.payable_now.toLocaleString("en-IN")} & Save ₹${offer.total_savings}`}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Total & Courier Tracking Button */}
+                    <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-sm text-slate-700">
+                        Order Total:{" "}
                         <span className="font-bold text-slate-900 font-mono">
                           &#8377;{Math.round(order.total).toLocaleString("en-IN")}
                         </span>
                         {order.cod_balance_due > 0 ? (
-                          <span className="ml-2 text-amber-800 font-semibold">
-                            (COD due on delivery: &#8377;
-                            {Math.round(order.cod_balance_due).toLocaleString("en-IN")})
+                          <span className="ml-2 text-xs text-amber-800 font-semibold">
+                            (&#8377;{Math.round(order.cod_balance_due).toLocaleString("en-IN")} payable on delivery)
                           </span>
                         ) : (
-                          <span className="ml-2 text-emerald-700 font-semibold">
+                          <span className="ml-2 text-xs text-emerald-700 font-semibold">
                             (Paid Online)
                           </span>
                         )}
@@ -347,7 +564,7 @@ export default function TrackOrderClient() {
                     {order.tracking.scans.length > 0 && (
                       <div className="border-t border-slate-100 pt-4 space-y-2.5">
                         <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                          Recent Courier Updates
+                          Courier Updates
                         </div>
                         <div className="space-y-2">
                           {order.tracking.scans.slice(0, 4).map((scan, idx) => (
@@ -368,7 +585,7 @@ export default function TrackOrderClient() {
                                   {scan.location && (
                                     <span className="text-slate-500">
                                       {" "}
-                                      — {scan.location}
+                                      ({scan.location})
                                     </span>
                                   )}
                                 </div>
@@ -379,29 +596,6 @@ export default function TrackOrderClient() {
                             </div>
                           ))}
                         </div>
-                      </div>
-                    )}
-
-                    {/* Items */}
-                    {order.items.length > 0 && (
-                      <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-2">
-                        {order.items.map((item) => (
-                          <span
-                            key={item.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FAF8F5] border border-amber-200/60 text-xs text-slate-700"
-                          >
-                            <span className="font-bold text-slate-900">
-                              {item.quantity}×
-                            </span>
-                            <span>{item.title}</span>
-                            {item.variant_title &&
-                              item.variant_title !== "Default variant" && (
-                                <span className="text-slate-500">
-                                  ({item.variant_title})
-                                </span>
-                              )}
-                          </span>
-                        ))}
                       </div>
                     )}
                   </div>

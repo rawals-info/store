@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 import { trackDelhiveryShipment } from "../../../util/delhivery"
 import { trackShiprocketShipment } from "../../../util/shiprocket"
+import { computePrepaidConversionOffer } from "../../../util/cod-prepaid"
 
 const SYNC_TTL_MS = 15 * 60 * 1000 // 15 minutes
 
@@ -103,8 +104,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         "fulfillment_status",
         "currency_code",
         "total",
+        "summary",
         "created_at",
         "metadata",
+        "payment_collections.amount",
         "shipping_address.city",
         "shipping_address.province",
         "shipping_address.postal_code",
@@ -112,6 +115,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         "items.title",
         "items.variant_title",
         "items.quantity",
+        "items.unit_price",
         "items.thumbnail",
         "items.metadata",
         "fulfillments.id",
@@ -243,8 +247,23 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
             title: i.title,
             variant_title: i.variant_title,
             quantity: i.quantity,
+            unit_price: Number(i.unit_price || 0),
             thumbnail: i.thumbnail,
           }))
+
+        const rawSummaryTotal = Number(order?.summary?.current_order_total ?? 0)
+        const rawPaymentTotal = Number(order?.payment_collections?.[0]?.amount ?? 0)
+        const rawOrderTotal = Number(order.total || 0)
+        let resolvedTotal = Math.max(rawSummaryTotal, rawPaymentTotal, rawOrderTotal)
+        if (meta.converted_to_prepaid_at && Number(meta.online_paid_now || 0) > 0) {
+          resolvedTotal = Number(meta.online_paid_now)
+        }
+
+        const prepaidOffer = await computePrepaidConversionOffer(
+          req.scope,
+          order,
+          milestone.step
+        )
 
         return {
           id: order.id,
@@ -260,9 +279,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           ]
             .filter(Boolean)
             .join(", "),
-          payment_mode: meta.payment_mode || "prepaid",
+          payment_mode: meta.payment_split_mode || meta.payment_mode || "prepaid",
           cod_balance_due: Number(meta.cod_balance_due || 0),
-          total: Number(order.total || 0),
+          total: resolvedTotal,
+          prepaid_offer: prepaidOffer,
+          converted_to_prepaid: Boolean(meta.converted_to_prepaid_at),
           currency_code: order.currency_code || "inr",
           items: productItems,
           tracking: {
