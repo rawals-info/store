@@ -19,10 +19,15 @@ export interface CheckoutSettings {
 export interface AuditLogEntry {
   id: string
   timestamp: string
-  category: "delhivery" | "shiprocket" | "cod_risk" | "settings" | "webhook" | "shiprocket_webhook"
+  category: "delhivery" | "shiprocket" | "cod_risk" | "settings" | "webhook" | "shiprocket_webhook" | "whatsapp"
   action: string
   status: "success" | "warning" | "error"
   order_id?: string
+  cart_id?: string
+  display_id?: string | number
+  customer_name?: string
+  phone?: string
+  message?: string
   waybill?: string
   detail: string
 }

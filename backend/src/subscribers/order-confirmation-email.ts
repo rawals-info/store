@@ -13,7 +13,9 @@ import {
   buildSignOff,
   buildButton,
 } from "../util/email"
-import { buildTrackOrderUrl } from "../util/order-notifications"
+import { buildTrackOrderUrl, enqueueOrderWhatsAppMessage } from "../util/order-notifications"
+import { computePrepaidConversionOffer } from "../util/cod-prepaid"
+import { buildOrderPlacedWhatsAppMessage } from "../util/whatsapp"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -401,6 +403,32 @@ export default async function orderConfirmationEmail({
     subject: `Your Taj Petha Order #${displayId} is Confirmed`,
     html: buildLuxuryTemplate("Order Confirmed", body),
   })
+
+  if (order.shipping_address?.phone) {
+    const orderMeta = (order.metadata || {}) as Record<string, any>
+    const orderTotalAmt = asNumber(order.total)
+    const splitMode = (orderMeta.payment_split_mode || "prepaid") as "full_cod" | "partial_50" | "prepaid"
+    const codDueAmt = asNumber(orderMeta.cod_balance_due ?? 0)
+    const advPaidAmt = asNumber(orderMeta.advance_paid ?? (splitMode === "prepaid" ? orderTotalAmt : 0))
+    const offer = await computePrepaidConversionOffer(container, order, 1).catch(() => null)
+    await enqueueOrderWhatsAppMessage(container, {
+      orderId: order.id,
+      phone: order.shipping_address.phone,
+      type: `order_placed_${splitMode}`,
+      text: buildOrderPlacedWhatsAppMessage({
+        customerName,
+        displayId,
+        paymentSplitMode: splitMode,
+        total: orderTotalAmt,
+        codDue: codDueAmt,
+        advancePaid: advPaidAmt,
+        prepaidSavings: offer?.total_savings,
+        codFeeSaved: offer?.cod_fee_saved,
+        discountPercent: offer?.discount_percent,
+        trackUrl: buildTrackOrderUrl(order.shipping_address.phone),
+      }),
+    })
+  }
 }
 
 export const config: SubscriberConfig = {

@@ -352,6 +352,15 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
           {meta.converted_to_prepaid_at && (
             <StatusBadge color="blue">Converted from COD</StatusBadge>
           )}
+          {meta.whatsapp_verified_phone && (
+            <StatusBadge color="green">WA OTP Verified</StatusBadge>
+          )}
+          {meta.cod_confirmed_whatsapp && (
+            <StatusBadge color="green">COD Confirmed (WA)</StatusBadge>
+          )}
+          {meta.cancel_requested_whatsapp && (
+            <StatusBadge color="red">Cancel Requested (WA)</StatusBadge>
+          )}
           <StatusBadge color={paymentSplitMode === "prepaid" ? "green" : paymentSplitMode === "partial_50" ? "orange" : "red"}>
             {paymentSplitMode === "prepaid"
               ? "Prepaid"
@@ -688,6 +697,24 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {Array.isArray(meta.whatsapp_logs) && meta.whatsapp_logs.length > 0 && (
+          <div className="px-6 py-4 space-y-2">
+            <Text weight="plus" size="small">WhatsApp Activity Log</Text>
+            <div className="rounded-lg bg-ui-bg-subtle p-3 space-y-1.5">
+              {meta.whatsapp_logs.slice(0, 8).map((log: any, idx: number) => (
+                <div key={idx} className="text-xs flex flex-wrap items-center justify-between gap-2 border-t first:border-t-0 pt-1 first:pt-0">
+                  <span>
+                    <strong className="uppercase">{log.type}</strong> · {log.detail}
+                  </span>
+                  <span className="text-ui-fg-subtle">
+                    {log.status} · {log.at ? new Date(log.at).toLocaleString("en-IN") : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

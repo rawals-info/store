@@ -91,6 +91,13 @@ export default function UnifiedCheckoutForm({
     Boolean((cart?.metadata as any)?.transit_protection)
   )
   const [isUpdatingOptions, setIsUpdatingOptions] = useState(false)
+  const [waOtpRequired, setWaOtpRequired] = useState(false)
+  const [waOtpInput, setWaOtpInput] = useState("")
+  const [waOtpSending, setWaOtpSending] = useState(false)
+  const [waOtpVerifying, setWaOtpVerifying] = useState(false)
+  const [waOtpCooldown, setWaOtpCooldown] = useState(0)
+  const [waOtpVerified, setWaOtpVerified] = useState(false)
+  const [waOtpMessage, setWaOtpMessage] = useState<string | null>(null)
   const [checkoutSettings, setCheckoutSettings] = useState({
     prepaid_enabled: true,
     prepaid_discount_percent: 5,
@@ -124,12 +131,18 @@ export default function UnifiedCheckoutForm({
         })
         if (res?.cart) {
           setCartUpdated(res.cart)
+          setWaOtpRequired(false)
           if (typeof window !== "undefined") {
             window.dispatchEvent(new CustomEvent("cartUpdated", { detail: { cart: res.cart } }))
           }
         }
       } catch (err: any) {
         const rawMsg = err?.message || err?.toString?.() || "Unable to apply selected payment option."
+        if (mode === "full_cod" && rawMsg.toLowerCase().includes("whatsapp otp")) {
+          setWaOtpRequired(true)
+          setWaOtpMessage("Verify your mobile number via WhatsApp OTP to enable 100% Cash on Delivery.")
+          return
+        }
         const friendlyMsg =
           err?.status === 403 || rawMsg.toLowerCase().includes("forbidden")
             ? "Full Cash on Delivery is unavailable for this phone/address. Please select 50% Advance or 100% Online Prepaid."
@@ -146,6 +159,86 @@ export default function UnifiedCheckoutForm({
     },
     [cart?.id]
   )
+
+  useEffect(() => {
+    if (waOtpCooldown <= 0) return
+    const t = setTimeout(() => setWaOtpCooldown((c) => Math.max(0, c - 1)), 1000)
+    return () => clearTimeout(t)
+  }, [waOtpCooldown])
+
+  const handleSendWaOtp = async () => {
+    const phone = autoFields.phone || cart?.shipping_address?.phone || ""
+    if (!cart?.id || !phone) {
+      setError("Please enter your mobile number in the delivery address first.")
+      return
+    }
+    setWaOtpSending(true)
+    setError(null)
+    setWaOtpMessage(null)
+    try {
+      const baseUrl = (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/+$/, "")
+      const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
+      const res = await fetch(`${baseUrl}/store/carts/${cart.id}/whatsapp-otp/send`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(pubKey ? { "x-publishable-api-key": pubKey } : {}),
+        },
+        body: JSON.stringify({ phone }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setWaOtpMessage(data?.error || "Could not send WhatsApp OTP.")
+        if (data?.cooldownSeconds) setWaOtpCooldown(Number(data.cooldownSeconds))
+        if (data?.fallbackRequired) {
+          setPaymentSplitMode("partial_50")
+          syncCheckoutOptions("partial_50", transitProtection)
+        }
+      } else {
+        setWaOtpCooldown(Number(data?.cooldownSeconds || 60))
+        setWaOtpMessage("6-digit OTP sent to your WhatsApp. Valid for 10 minutes.")
+      }
+    } catch {
+      setWaOtpMessage("WhatsApp verification unavailable. Please use 50% Advance or Prepaid.")
+    } finally {
+      setWaOtpSending(false)
+    }
+  }
+
+  const handleVerifyWaOtp = async () => {
+    const phone = autoFields.phone || cart?.shipping_address?.phone || ""
+    if (!cart?.id || !phone || waOtpInput.trim().length !== 6) {
+      setWaOtpMessage("Enter the 6-digit OTP from WhatsApp.")
+      return
+    }
+    setWaOtpVerifying(true)
+    setError(null)
+    try {
+      const baseUrl = (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/+$/, "")
+      const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
+      const res = await fetch(`${baseUrl}/store/carts/${cart.id}/whatsapp-otp/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(pubKey ? { "x-publishable-api-key": pubKey } : {}),
+        },
+        body: JSON.stringify({ phone, otp: waOtpInput.trim() }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setWaOtpMessage(data?.error || "Invalid OTP.")
+      } else {
+        setWaOtpVerified(true)
+        setWaOtpRequired(false)
+        setWaOtpMessage("Mobile verified via WhatsApp.")
+        await syncCheckoutOptions("full_cod", transitProtection)
+      }
+    } catch {
+      setWaOtpMessage("Verification failed. Please try again.")
+    } finally {
+      setWaOtpVerifying(false)
+    }
+  }
 
   useEffect(() => {
     getCheckoutSettings()
@@ -1054,6 +1147,48 @@ export default function UnifiedCheckoutForm({
                     </p>
                   </div>
                 </div>
+
+                {waOtpRequired && !waOtpVerified && paymentSplitMode === "full_cod" && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-3 pt-3 border-t border-slate-200 space-y-2.5"
+                  >
+                    <p className="text-xs font-semibold text-slate-800">
+                      {waOtpMessage || "Verify your mobile number via WhatsApp OTP for Full COD."}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSendWaOtp}
+                        disabled={waOtpSending || waOtpCooldown > 0}
+                        className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {waOtpSending
+                          ? "Sending..."
+                          : waOtpCooldown > 0
+                          ? `Resend in ${waOtpCooldown}s`
+                          : "Send WhatsApp OTP"}
+                      </button>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={waOtpInput}
+                        onChange={(e) => setWaOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="6-digit OTP"
+                        className="w-28 px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleVerifyWaOtp}
+                        disabled={waOtpVerifying || waOtpInput.length !== 6}
+                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {waOtpVerifying ? "Verifying..." : "Verify"}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
               )}
 

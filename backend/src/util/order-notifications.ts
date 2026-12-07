@@ -1,5 +1,12 @@
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
+import { appendAuditLog } from "./checkout-settings"
+import { createRedisQueueBackend } from "./redis-kv"
+import {
+  buildOutForDeliveryWhatsAppMessage,
+  getWhatsAppConfig,
+} from "./whatsapp"
+import { enqueueWhatsAppNotification } from "./whatsapp-queue"
 import {
   buildButton,
   buildHeroStatusCard,
@@ -138,6 +145,21 @@ export async function sendOutForDeliveryEmail(
       },
     })
 
+    if (order.shipping_address?.phone) {
+      await enqueueOrderWhatsAppMessage(container, {
+        orderId: order.id,
+        phone: order.shipping_address.phone,
+        type: "out_for_delivery",
+        text: buildOutForDeliveryWhatsAppMessage({
+          customerName,
+          displayId,
+          courierName: info.courierName,
+          codDue,
+          trackingUrl: directUrl,
+        }),
+      })
+    }
+
     return true
   } catch (err) {
     console.warn("[OFD Email] Failed:", err)
@@ -255,5 +277,68 @@ export async function sendPrepaidConvertedNotifications(
     })
   } catch {
     // Slack optional
+  }
+}
+
+/**
+ * Enqueues a transactional WhatsApp message onto the anti-ban Redis queue
+ * when ENABLE_WHATSAPP_AUTOMATION=true and records it on the order & audit log.
+ */
+export async function enqueueOrderWhatsAppMessage(
+  container: any,
+  params: {
+    orderId: string
+    phone?: string | null
+    type: string
+    text: string
+  }
+): Promise<boolean> {
+  const cfg = getWhatsAppConfig()
+  if (!cfg.automationEnabled || !params.phone) return false
+
+  try {
+    const queue = createRedisQueueBackend()
+    const res = await enqueueWhatsAppNotification({
+      queue,
+      phone: params.phone,
+      text: params.text,
+      type: params.type,
+      orderId: params.orderId,
+    })
+    if (!res.queued) return false
+
+    const orderService = container.resolve(Modules.ORDER) as IOrderModuleService
+    const order: any = await orderService.retrieveOrder(params.orderId)
+    const meta = (order?.metadata || {}) as Record<string, any>
+    const logs = Array.isArray(meta.whatsapp_logs) ? meta.whatsapp_logs : []
+    await orderService.updateOrders(params.orderId, {
+      metadata: {
+        ...meta,
+        whatsapp_logs: [
+          {
+            at: new Date().toISOString(),
+            type: params.type,
+            status: "queued",
+            detail: `Scheduled for ${new Date(res.deliverAfter || Date.now()).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} IST`,
+          },
+          ...logs,
+        ].slice(0, 20),
+      },
+    })
+
+    await appendAuditLog(container, {
+      category: "whatsapp",
+      action: `WhatsApp ${params.type}: Queued`,
+      status: "success",
+      order_id: params.orderId,
+      display_id: order?.display_id,
+      phone: params.phone,
+      message: params.text,
+      detail: `Queued for anti-ban delivery`,
+    })
+    return true
+  } catch (err) {
+    console.warn("[enqueueOrderWhatsAppMessage] Failed:", err)
+    return false
   }
 }

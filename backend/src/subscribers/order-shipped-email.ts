@@ -1,7 +1,8 @@
 // @ts-ignore
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { sendLuxuryEmail, buildLuxuryTemplate } from "../util/email"
-import { buildTrackOrderUrl } from "../util/order-notifications"
+import { buildTrackOrderUrl, enqueueOrderWhatsAppMessage } from "../util/order-notifications"
+import { buildOrderDispatchedWhatsAppMessage } from "../util/whatsapp"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -492,6 +493,22 @@ export default async function orderShippedEmail({
   })
 
   console.log(`[ShippingEmail] Shipping notification sent successfully to ${order.email}`)
+
+  if (order.shipping_address?.phone) {
+    await enqueueOrderWhatsAppMessage(container, {
+      orderId: order.id,
+      phone: order.shipping_address.phone,
+      type: "order_dispatched",
+      text: buildOrderDispatchedWhatsAppMessage({
+        customerName,
+        displayId,
+        courierName: tracking.courierName,
+        waybill: tracking.trackingNumber,
+        trackingUrl: tracking.trackingUrl,
+        trackPageUrl: buildTrackOrderUrl(order.email || order.shipping_address.phone),
+      }),
+    })
+  }
 }
 
 export const config: SubscriberConfig = {

@@ -8,6 +8,7 @@ import {
   getCheckoutSettings,
 } from "../../../../../util/checkout-settings"
 import { computeCheckoutPricing } from "../../../../../util/checkout-pricing"
+import { getWhatsAppConfig, normalizeIndianPhone } from "../../../../../util/whatsapp"
 
 const SYSTEM_FEE_TYPES = ["cod_fee", "transit_protection"]
 const PREPAID_DISCOUNT_CODE = "PREPAID5"
@@ -69,6 +70,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       pin: cart.shipping_address?.postal_code,
       orderTotal: toNumber(cart.total),
     })
+
+    if (payment_mode === "full_cod" && getWhatsAppConfig().codOtpEnabled) {
+      const phoneNorm = normalizeIndianPhone(cart.shipping_address?.phone)
+      if (!phoneNorm || cart.metadata?.whatsapp_verified_phone !== phoneNorm.phone10) {
+        return res.status(403).json({
+          error: "Please verify your mobile number via WhatsApp OTP to use 100% Cash on Delivery.",
+          require_whatsapp_otp: true,
+        })
+      }
+    }
 
     if (payment_mode === "full_cod" && !risk.allowFullCod) {
       await appendAuditLog(req.scope, {

@@ -1,6 +1,8 @@
 // @ts-ignore
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { sendLuxuryEmail, buildLuxuryTemplate } from "../util/email"
+import { enqueueOrderWhatsAppMessage } from "../util/order-notifications"
+import { buildDeliveredWhatsAppMessage } from "../util/whatsapp"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -155,6 +157,18 @@ export default async function orderDeliveredEmail({
   })
 
   console.log(`[DeliveredEmail] Delivered notification sent successfully to ${order.email}`)
+
+  if ((order as any)?.shipping_address?.phone) {
+    await enqueueOrderWhatsAppMessage(container, {
+      orderId: order.id,
+      phone: (order as any).shipping_address.phone,
+      type: "order_delivered",
+      text: buildDeliveredWhatsAppMessage({
+        customerName,
+        displayId,
+      }),
+    })
+  }
 }
 
 export const config: SubscriberConfig = {

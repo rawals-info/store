@@ -40,6 +40,7 @@ export default async function orderCanceledEmail({
           "discount_total",
           "currency_code",
           "created_at",
+          "metadata",
           "shipping_address.*",
           "items.*",
           "payment_collections.*",
@@ -64,7 +65,7 @@ export default async function orderCanceledEmail({
     try {
       const orderService = container.resolve<IOrderModuleService>(Modules.ORDER)
       order = await orderService.retrieveOrder(orderId, {
-        select: ["id", "display_id", "email", "total", "currency_code", "created_at"],
+        select: ["id", "display_id", "email", "total", "currency_code", "created_at", "metadata"],
         relations: ["shipping_address", "items", "payment_collections", "payment_collections.payments"],
       })
     } catch (orderErr) {
@@ -109,20 +110,26 @@ export default async function orderCanceledEmail({
 
   const orderTotal = asNumber(order.total)
   
-  // Calculate total captured/authorized payments
+  // Calculate ONLY actually captured online payments (never count COD "authorized" or taj-cod)
   let capturedTotal = 0
-  if (order.summary && order.summary.paid_total != null) {
-    capturedTotal = asNumber(order.summary.paid_total)
-  } else if (order.payment_collections && Array.isArray(order.payment_collections)) {
+  if (order.payment_collections && Array.isArray(order.payment_collections)) {
     for (const pCol of order.payment_collections) {
       if (pCol.payments && Array.isArray(pCol.payments)) {
         for (const p of pCol.payments) {
-          if (p.status === "captured" || p.status === "authorized") {
+          const isCodProvider = String(p.provider_id || "").includes("taj-cod")
+          if (!isCodProvider && p.status === "captured") {
             capturedTotal += asNumber(p.amount)
           }
         }
       }
     }
+  }
+  const meta = (order.metadata || {}) as Record<string, any>
+  if (capturedTotal === 0 && meta.converted_to_prepaid_at && Number(meta.online_paid_now || 0) > 0) {
+    capturedTotal = asNumber(meta.online_paid_now)
+  }
+  if (capturedTotal === 0 && meta.payment_split_mode !== "full_cod" && order.summary?.paid_total != null) {
+    capturedTotal = asNumber(order.summary.paid_total)
   }
 
   // Determine Payment & Refund Case
@@ -173,13 +180,13 @@ export default async function orderCanceledEmail({
         <tr>
           <td style="padding: 18px 20px;">
             <div style="display: inline-block; background-color: #475569; color: #FFFFFF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">
-              No Payment Charged
+              Cash on Delivery Cancelled
             </div>
             <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 800; color: #0F172A; margin-bottom: 6px;">
-              ₹0.00 Deducted &bull; No Refund Needed
+              No Payment Was Charged (&#8377;0.00)
             </div>
             <div style="font-size: 13px; color: #64748B; line-height: 1.6;">
-              No payment was captured or charged for this order. You have not been billed, and no deduction was made from your account.
+              Since this was a Cash on Delivery order, no amount was charged online. Your order has been cancelled and no payment will be collected.
             </div>
           </td>
         </tr>
@@ -253,7 +260,11 @@ export default async function orderCanceledEmail({
             Was this a mistake or do you need assistance?
           </div>
           <div style="font-size: 12.5px; color: #64748B; line-height: 1.5; margin-bottom: 14px; max-width: 440px; margin-left: auto; margin-right: auto;">
-            If you cancelled by mistake or have any questions regarding your refund status, our Agra customer desk is ready to help.
+            ${
+              capturedTotal > 0
+                ? "If you cancelled by mistake or have any questions regarding your refund status, our Agra customer desk is ready to help."
+                : "If you cancelled by mistake or would like to place a fresh order, our Agra customer desk is ready to help."
+            }
           </div>
           <a href="https://wa.me/919259418994?text=Hello%20Taj%20Petha,%20I%20have%20an%20inquiry%20regarding%20my%20cancelled%20order%20%23${displayId}:" target="_blank" style="display: inline-block; background-color: #059669; color: #FFFFFF !important; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; padding: 10px 24px; border-radius: 6px; text-decoration: none;">
             WhatsApp Customer Desk (+91 92594 18994)
