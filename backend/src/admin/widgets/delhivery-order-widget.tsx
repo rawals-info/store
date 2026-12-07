@@ -349,6 +349,9 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
           {hasProtection && (
             <StatusBadge color="green">Protected</StatusBadge>
           )}
+          {meta.converted_to_prepaid_at && (
+            <StatusBadge color="blue">Converted from COD</StatusBadge>
+          )}
           <StatusBadge color={paymentSplitMode === "prepaid" ? "green" : paymentSplitMode === "partial_50" ? "orange" : "red"}>
             {paymentSplitMode === "prepaid"
               ? "Prepaid"

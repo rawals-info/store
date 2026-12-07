@@ -104,6 +104,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         "fulfillment_status",
         "currency_code",
         "total",
+        "subtotal",
+        "item_total",
+        "shipping_total",
+        "discount_total",
         "summary",
         "created_at",
         "metadata",
@@ -115,6 +119,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         "items.title",
         "items.variant_title",
         "items.quantity",
+        "items.detail.quantity",
         "items.unit_price",
         "items.thumbnail",
         "items.metadata",
@@ -246,7 +251,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
             id: i.id,
             title: i.title,
             variant_title: i.variant_title,
-            quantity: i.quantity,
+            quantity: Number(i.quantity ?? i.detail?.quantity ?? 1) || 1,
             unit_price: Number(i.unit_price || 0),
             thumbnail: i.thumbnail,
           }))
@@ -259,9 +264,22 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           resolvedTotal = Number(meta.online_paid_now)
         }
 
+        const itemsSubtotal = productItems.reduce(
+          (sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1),
+          0
+        )
+        const shippingTotal = Math.max(0, Number(order.shipping_total || 0))
+        const codFeeAmount = meta.converted_to_prepaid_at
+          ? 0
+          : Math.max(0, Number(meta.cod_fee || 0))
+        const discountTotal = Math.max(
+          0,
+          Math.round(itemsSubtotal + shippingTotal + codFeeAmount - resolvedTotal)
+        )
+
         const prepaidOffer = await computePrepaidConversionOffer(
           req.scope,
-          order,
+          { ...order, items: productItems },
           milestone.step
         )
 
@@ -282,6 +300,17 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           payment_mode: meta.payment_split_mode || meta.payment_mode || "prepaid",
           cod_balance_due: Number(meta.cod_balance_due || 0),
           total: resolvedTotal,
+          pricing: {
+            subtotal: Math.round(itemsSubtotal),
+            shipping_total: Math.round(shippingTotal),
+            cod_fee: Math.round(codFeeAmount),
+            discount_total: discountTotal,
+            total: Math.round(resolvedTotal),
+            online_paid: meta.converted_to_prepaid_at
+              ? Math.round(resolvedTotal)
+              : Math.max(0, Math.round(resolvedTotal - Number(meta.cod_balance_due || 0))),
+            cod_due: Math.round(Number(meta.cod_balance_due || 0)),
+          },
           prepaid_offer: prepaidOffer,
           converted_to_prepaid: Boolean(meta.converted_to_prepaid_at),
           currency_code: order.currency_code || "inr",

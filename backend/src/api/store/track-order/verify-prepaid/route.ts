@@ -8,6 +8,7 @@ import {
   getRazorpayCredentials,
   orderMatchesContact,
 } from "../../../../util/cod-prepaid"
+import { sendPrepaidConvertedNotifications } from "../../../../util/order-notifications"
 
 /**
  * POST /store/track-order/verify-prepaid
@@ -64,6 +65,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         payment_split_mode: "prepaid",
         cod_balance_due: 0,
         cod_fee: 0,
+        advance_paid: Number(meta.advance_paid || 0) + paidAmount,
         online_paid_now: Number(meta.online_paid_now || 0) + paidAmount,
         converted_to_prepaid_at: new Date().toISOString(),
         converted_razorpay_order_id: razorpay_order_id,
@@ -71,6 +73,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         cod_fee_waived: offer?.cod_fee_saved || 0,
         prepaid_discount_applied: offer?.prepaid_discount || 0,
       },
+    })
+
+    await sendPrepaidConvertedNotifications(req.scope, order, {
+      paidAmount,
+      totalSavings: offer?.total_savings || 0,
+      razorpayPaymentId: razorpay_payment_id,
     })
 
     await appendAuditLog(req.scope, {

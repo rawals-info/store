@@ -1,6 +1,4 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { Modules } from "@medusajs/framework/utils"
-import type { IOrderModuleService } from "@medusajs/framework/types"
 import axios from "axios"
 import {
   computePrepaidConversionOffer,
@@ -28,10 +26,31 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   try {
-    const orderService = req.scope.resolve<IOrderModuleService>(Modules.ORDER)
-    const order: any = await orderService.retrieveOrder(order_id, {
-      relations: ["items", "shipping_address", "fulfillments"],
+    const query = req.scope.resolve("query")
+    const { data: orders } = await query.graph({
+      entity: "order",
+      fields: [
+        "id",
+        "display_id",
+        "email",
+        "status",
+        "fulfillment_status",
+        "metadata",
+        "shipping_address.phone",
+        "items.id",
+        "items.unit_price",
+        "items.quantity",
+        "items.detail.quantity",
+        "items.metadata",
+        "fulfillments.id",
+        "fulfillments.shipped_at",
+        "fulfillments.delivered_at",
+        "fulfillments.canceled_at",
+      ],
+      filters: { id: order_id },
+      pagination: { take: 1 },
     })
+    const order: any = orders?.[0]
 
     if (!order || !orderMatchesContact(order, contact)) {
       return res.status(403).json({ error: "Order verification failed." })
@@ -42,9 +61,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     const fStatus = String(order.fulfillment_status || "").toLowerCase()
     const isUnshipped = !hasWaybill && fStatus !== "shipped" && fStatus !== "delivered"
 
+    const normalizedItems = (order.items || []).map((i: any) => ({
+      ...i,
+      quantity: Number(i.quantity ?? i.detail?.quantity ?? 1) || 1,
+    }))
+
     const offer = await computePrepaidConversionOffer(
       req.scope,
-      order,
+      { ...order, items: normalizedItems },
       isUnshipped ? 1 : 2
     )
     if (!offer) {

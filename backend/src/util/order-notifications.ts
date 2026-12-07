@@ -144,3 +144,116 @@ export async function sendOutForDeliveryEmail(
     return false
   }
 }
+
+/**
+ * Sends customer confirmation email + admin email/Slack alert when a COD order
+ * is converted to Prepaid online before dispatch.
+ */
+export async function sendPrepaidConvertedNotifications(
+  container: any,
+  order: any,
+  info: {
+    paidAmount: number
+    totalSavings: number
+    razorpayPaymentId: string
+  }
+): Promise<void> {
+  const displayId = order.display_id ? `${order.display_id}` : order.id
+  const customerName =
+    order.shipping_address?.first_name ||
+    order.email?.split("@")[0] ||
+    "Valued Customer"
+  const trackPageUrl = buildTrackOrderUrl(order.email || "")
+
+  // 1. Customer confirmation email
+  if (order.email && order.no_notification !== true) {
+    try {
+      const detailsRows = `
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" style="font-size:13px;color:#334155;">
+          <tr>
+            <td style="padding:4px 0;color:#64748B;">Order Number</td>
+            <td align="right" style="padding:4px 0;font-weight:700;color:#0F172A;font-family:monospace;">#${displayId}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#64748B;">Paid Online Now</td>
+            <td align="right" style="padding:4px 0;font-weight:700;color:#059669;font-family:monospace;">&#8377;${Math.round(info.paidAmount).toLocaleString("en-IN")}</td>
+          </tr>
+          ${
+            info.totalSavings > 0
+              ? `<tr><td style="padding:4px 0;color:#64748B;">Total Savings</td><td align="right" style="padding:4px 0;font-weight:700;color:#059669;font-family:monospace;">&#8377;${Math.round(info.totalSavings).toLocaleString("en-IN")}</td></tr>`
+              : ""
+          }
+          <tr>
+            <td style="padding:4px 0;color:#64748B;">Balance Due on Delivery</td>
+            <td align="right" style="padding:4px 0;font-weight:700;color:#0F172A;font-family:monospace;">&#8377;0 (Prepaid)</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#64748B;">Razorpay Reference</td>
+            <td align="right" style="padding:4px 0;font-family:monospace;color:#475569;">${info.razorpayPaymentId}</td>
+          </tr>
+        </table>
+      `
+      const body = `
+        ${buildHeroStatusCard({
+          icon: "✅",
+          badgeText: "Payment Confirmed · Prepaid",
+          orderId: displayId,
+          title: `Thank you, ${customerName}! Your order is now 100% Prepaid.`,
+          subtitle: `We received your online payment of ₹${Math.round(info.paidAmount).toLocaleString("en-IN")}. Nothing is due on delivery.`,
+        })}
+        ${buildParagraph("Your order has been marked for priority dispatch from our Agra kitchen. You will receive your tracking link as soon as the courier picks up your box.")}
+        ${buildOrderDetailsBox(detailsRows)}
+        ${buildButton(trackPageUrl, "Track Your Order")}
+        ${buildSignOff()}
+      `
+      await sendLuxuryEmail({
+        to: order.email,
+        name: customerName,
+        subject: `Payment Confirmed: Taj Petha Order #${displayId} is Now Prepaid`,
+        html: buildLuxuryTemplate(`Order #${displayId} Paid Online`, body, "₹0 Due on Delivery"),
+      })
+    } catch (err) {
+      console.warn("[PrepaidConverted] Customer email failed:", err)
+    }
+  }
+
+  // 2. Admin email notification
+  const adminEmail = process.env.ADMIN_EMAIL
+  if (adminEmail) {
+    try {
+      const body = `
+        ${buildHeroStatusCard({
+          icon: "💳",
+          badgeText: "COD Converted to Prepaid",
+          orderId: displayId,
+          title: `Order #${displayId} was paid online before dispatch`,
+          subtitle: `Customer ${customerName} (${order.email || "N/A"}) paid ₹${Math.round(info.paidAmount)} via Razorpay (${info.razorpayPaymentId}).`,
+        })}
+        ${buildParagraph("Ship this order as <strong>PREPAID (₹0 COD)</strong>. Admin Shipping & Payment widget has been updated automatically.")}
+      `
+      await sendLuxuryEmail({
+        to: adminEmail,
+        name: "Taj Petha Admin",
+        subject: `[Admin] Order #${displayId} Converted COD → Prepaid (₹${Math.round(info.paidAmount)} Paid)`,
+        html: buildLuxuryTemplate(`COD → Prepaid: #${displayId}`, body, "Ship as Prepaid (₹0 COD)"),
+      })
+    } catch (err) {
+      console.warn("[PrepaidConverted] Admin email failed:", err)
+    }
+  }
+
+  // 3. Slack notification (if configured)
+  try {
+    const notificationService = container.resolve(Modules.NOTIFICATION) as any
+    await notificationService.createNotifications({
+      to: "slack",
+      channel: "slack",
+      template: "order-prepaid-converted",
+      data: {
+        message: `💳 Order #${displayId} converted COD → Prepaid! ₹${Math.round(info.paidAmount)} paid online (Saved ₹${Math.round(info.totalSavings)}). Ship as PREPAID (₹0 COD).`,
+      },
+    })
+  } catch {
+    // Slack optional
+  }
+}

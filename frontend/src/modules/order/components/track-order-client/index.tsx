@@ -31,6 +31,16 @@ interface PrepaidOffer {
   discount_percent: number
 }
 
+interface OrderPricing {
+  subtotal: number
+  shipping_total: number
+  cod_fee: number
+  discount_total: number
+  total: number
+  online_paid: number
+  cod_due: number
+}
+
 interface TrackedOrder {
   id: string
   display_id: number
@@ -42,6 +52,7 @@ interface TrackedOrder {
   payment_mode: string
   cod_balance_due: number
   total: number
+  pricing?: OrderPricing
   prepaid_offer?: PrepaidOffer | null
   converted_to_prepaid?: boolean
   currency_code: string
@@ -481,73 +492,125 @@ export default function TrackOrderClient() {
                       </div>
                     )}
 
-                    {/* Pay Online Before Dispatch & Save Offer */}
-                    {offer?.eligible && (
-                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5 space-y-3">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="space-y-1">
-                            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                              <Sparkles className="w-3.5 h-3.5" />
-                              <span>Switch to Prepaid Before Dispatch</span>
-                            </div>
-                            <p className="text-sm font-bold text-slate-900">
-                              Pay online now for &#8377;
-                              {offer.payable_now.toLocaleString("en-IN")} and save &#8377;
-                              {offer.total_savings.toLocaleString("en-IN")}
-                            </p>
-                            <p className="text-xs text-slate-600">
-                              {offer.cod_fee_saved > 0 && (
-                                <span>
-                                  &#8377;{offer.cod_fee_saved} COD fee waived
-                                </span>
-                              )}
-                              {offer.cod_fee_saved > 0 && offer.prepaid_discount > 0 && " + "}
-                              {offer.prepaid_discount > 0 && (
-                                <span>
-                                  {offer.discount_percent}% prepaid discount (&#8377;
-                                  {offer.prepaid_discount} off)
-                                </span>
-                              )}
-                              . Priority dispatch today.
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handlePayOnlineNow(order)}
-                            disabled={payingOrderId === order.id}
-                            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
-                          >
-                            <ShieldCheck className="w-4 h-4" />
-                            <span>
-                              {payingOrderId === order.id
-                                ? "Opening Payment..."
-                                : `Pay ₹${offer.payable_now.toLocaleString("en-IN")} & Save ₹${offer.total_savings}`}
+                    {/* Order Billing Summary Table */}
+                    {order.pricing && (
+                      <div className="border-t border-slate-100 pt-4">
+                        <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                          Payment Summary
+                        </div>
+                        <div className="rounded-xl border border-slate-200/80 bg-[#FAF8F5]/50 divide-y divide-slate-200/70 text-xs">
+                          <div className="px-4 py-2.5 flex items-center justify-between text-slate-600">
+                            <span>Items Subtotal</span>
+                            <span className="font-mono font-semibold text-slate-900">
+                              &#8377;{order.pricing.subtotal.toLocaleString("en-IN")}
                             </span>
-                          </button>
+                          </div>
+                          <div className="px-4 py-2.5 flex items-center justify-between text-slate-600">
+                            <span>Shipping</span>
+                            <span className="font-mono font-semibold text-emerald-700">
+                              {order.pricing.shipping_total > 0
+                                ? `₹${order.pricing.shipping_total.toLocaleString("en-IN")}`
+                                : "FREE"}
+                            </span>
+                          </div>
+                          {order.pricing.cod_fee > 0 && (
+                            <div className="px-4 py-2.5 flex items-center justify-between text-amber-800">
+                              <span>COD Handling Fee</span>
+                              <span className="font-mono font-semibold">
+                                +&#8377;{order.pricing.cod_fee.toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          )}
+                          {order.pricing.discount_total > 0 && (
+                            <div className="px-4 py-2.5 flex items-center justify-between text-emerald-700">
+                              <span>Discount Applied</span>
+                              <span className="font-mono font-semibold">
+                                -&#8377;{order.pricing.discount_total.toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          )}
+                          <div className="px-4 py-3 flex items-center justify-between bg-white font-bold text-sm text-slate-900">
+                            <span>Order Total</span>
+                            <span className="font-mono">
+                              &#8377;{order.pricing.total.toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                          <div className="px-4 py-2.5 flex items-center justify-between bg-white/60">
+                            <span className="text-slate-600">
+                              {order.pricing.cod_due > 0 ? "Payable on Delivery (COD)" : "Payment Status"}
+                            </span>
+                            {order.pricing.cod_due > 0 ? (
+                              <span className="font-mono font-bold text-amber-800">
+                                &#8377;{order.pricing.cod_due.toLocaleString("en-IN")}
+                              </span>
+                            ) : (
+                              <span className="font-bold text-emerald-700">
+                                Paid Online (&#8377;0 Due)
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}
 
-                    {/* Total & Courier Tracking Button */}
-                    <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-sm text-slate-700">
-                        Order Total:{" "}
-                        <span className="font-bold text-slate-900 font-mono">
-                          &#8377;{Math.round(order.total).toLocaleString("en-IN")}
-                        </span>
-                        {order.cod_balance_due > 0 ? (
-                          <span className="ml-2 text-xs text-amber-800 font-semibold">
-                            (&#8377;{Math.round(order.cod_balance_due).toLocaleString("en-IN")} payable on delivery)
-                          </span>
-                        ) : (
-                          <span className="ml-2 text-xs text-emerald-700 font-semibold">
-                            (Paid Online)
-                          </span>
-                        )}
-                      </div>
+                    {/* Pay Online Before Dispatch & Save Comparison Table */}
+                    {offer?.eligible && (
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 space-y-4">
+                        <div className="space-y-1">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 uppercase tracking-wider">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Save &#8377;{offer.total_savings.toLocaleString("en-IN")} by Paying Online Before Dispatch</span>
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            Switch from Cash on Delivery to Prepaid right now for priority dispatch and instant savings.
+                          </p>
+                        </div>
 
-                      {order.tracking.tracking_url && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                          <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex items-center justify-between">
+                            <div>
+                              <div className="text-slate-500 font-medium">Current COD</div>
+                              <div className="text-[11px] text-amber-800">Includes COD fee</div>
+                            </div>
+                            <div className="text-base font-bold font-mono text-slate-700 line-through">
+                              &#8377;{Math.round(order.cod_balance_due).toLocaleString("en-IN")}
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl bg-white border-2 border-emerald-500 p-3.5 flex items-center justify-between">
+                            <div>
+                              <div className="text-emerald-800 font-bold">Pay Online Now</div>
+                              <div className="text-[11px] text-emerald-700">
+                                {offer.cod_fee_saved > 0 ? `₹${offer.cod_fee_saved} fee waived` : ""}
+                                {offer.cod_fee_saved > 0 && offer.prepaid_discount > 0 ? " + " : ""}
+                                {offer.prepaid_discount > 0 ? `${offer.discount_percent}% off` : ""}
+                              </div>
+                            </div>
+                            <div className="text-base font-bold font-mono text-emerald-700">
+                              &#8377;{offer.payable_now.toLocaleString("en-IN")}
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePayOnlineNow(order)}
+                          disabled={payingOrderId === order.id}
+                          className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>
+                            {payingOrderId === order.id
+                              ? "Opening Payment..."
+                              : `Pay ₹${offer.payable_now.toLocaleString("en-IN")} Online & Save ₹${offer.total_savings}`}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Direct Courier Tracking Link */}
+                    {order.tracking.tracking_url && (
+                      <div className="border-t border-slate-100 pt-4 flex justify-end">
                         <a
                           href={order.tracking.tracking_url}
                           target="_blank"
@@ -557,8 +620,8 @@ export default function TrackOrderClient() {
                           <span>Track on {order.tracking.provider || "Courier"}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     {/* Courier Scan History */}
                     {order.tracking.scans.length > 0 && (
