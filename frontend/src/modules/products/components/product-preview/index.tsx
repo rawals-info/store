@@ -122,7 +122,7 @@ const ProductPreview = ({
             <div className="flex items-center justify-between mb-1.5 sm:mb-2">
               <ProductPreviewRating productId={product.id} />
               <span className="text-[9px] sm:text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded font-jakarta flex items-center gap-1">
-                ⚡ 24h Air Ship
+                ⚡ 24h Dispatch
               </span>
             </div>
             

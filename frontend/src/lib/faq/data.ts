@@ -68,7 +68,7 @@ export const CATEGORY_FAQS: Record<string, QA[]> = {
     {
       question: "How fast is shipping to my city?",
       answer:
-        "Orders are dispatched within 24 hours using express air delivery, reaching most cities across India in 24 to 48 hours.",
+        "Orders are packed fresh and dispatched within 24 hours from Agra, typically reaching most cities across India in 3 to 6 business days. Check your exact delivery estimate using the pincode checker on any product page or on our Track Order page.",
     },
     {
       question: "What if my Dalmoth box gets damaged during transit?",

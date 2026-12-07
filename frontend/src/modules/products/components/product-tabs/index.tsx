@@ -192,9 +192,9 @@ const ProductTabs = ({ product, activeTab, setActiveTab }: ProductTabsProps) => 
     // Fallback to default shipping info
     return [
       "All our petha sweets are carefully packaged to maintain freshness during transit.",
-      "Standard shipping: 2-3 business days",
-      "Express shipping: 1-2 business days",
-      "We ship across India with temperature-controlled packaging.",
+      "Orders are freshly packed and dispatched within 24 hours from Agra.",
+      "Estimated delivery: 3–6 business days across India (check your pincode above for live courier ETA).",
+      "We ship across India with vacuum-sealed freshness packaging.",
       "For bulk orders or international shipping inquiries, please contact our customer service team."
     ]
   }

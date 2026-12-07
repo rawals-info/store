@@ -49,9 +49,9 @@ export default function ShippingPage() {
             </div>
 
             <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-1">
-              <span className="font-bold text-xs uppercase tracking-wider text-amber-900 block">Express Delivery</span>
-              <p className="font-bold text-base text-slate-900">24–48 Hours</p>
-              <p className="text-xs text-slate-500">Via premium air cargo couriers</p>
+              <span className="font-bold text-xs uppercase tracking-wider text-amber-900 block">Estimated Delivery</span>
+              <p className="font-bold text-base text-slate-900">3–6 Business Days</p>
+              <p className="text-xs text-slate-500">Check pincode on product page for live ETA</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-1">
@@ -84,9 +84,9 @@ export default function ShippingPage() {
               3. Estimated Delivery Timelines by Region
             </h2>
             <ul className="list-disc pl-5 space-y-2 text-slate-700">
-              <li><strong>Delhi NCR, Uttar Pradesh &amp; North India:</strong> 1–2 business days.</li>
-              <li><strong>Major Metros (Mumbai, Bengaluru, Hyderabad, Chennai, Kolkata, Pune):</strong> 2–3 business days.</li>
-              <li><strong>Rest of India (Tier 2/3 Cities &amp; States):</strong> 3–5 business days.</li>
+              <li><strong>Delhi NCR, Uttar Pradesh &amp; North India:</strong> 2–4 business days.</li>
+              <li><strong>Major Metros (Mumbai, Bengaluru, Hyderabad, Chennai, Kolkata, Pune):</strong> 3–5 business days.</li>
+              <li><strong>Rest of India (Tier 2/3 Cities &amp; States):</strong> 4–6 business days.</li>
               <li><strong>Remote &amp; North-East Locations:</strong> 5–7 business days.</li>
             </ul>
             <p className="text-xs text-slate-500 pt-1">
