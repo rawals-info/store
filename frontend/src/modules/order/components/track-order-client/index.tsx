@@ -33,9 +33,11 @@ interface PrepaidOffer {
 
 interface OrderPricing {
   subtotal: number
+  shipping_label?: string
   shipping_total: number
   cod_fee: number
   discount_total: number
+  discounts?: Array<{ code: string; amount: number }>
   total: number
   online_paid: number
   cod_due: number
@@ -384,7 +386,7 @@ export default function TrackOrderClient() {
                                 }`}
                               />
                               <div
-                                className={`text-[11px] leading-tight font-semibold ${
+                                className={`text-[10px] sm:text-[11px] leading-tight font-semibold ${
                                   current
                                     ? "text-slate-900"
                                     : done
@@ -506,7 +508,7 @@ export default function TrackOrderClient() {
                             </span>
                           </div>
                           <div className="px-4 py-2.5 flex items-center justify-between text-slate-600">
-                            <span>Shipping</span>
+                            <span>{order.pricing.shipping_label || "Shipping"}</span>
                             <span className="font-mono font-semibold text-emerald-700">
                               {order.pricing.shipping_total > 0
                                 ? `₹${order.pricing.shipping_total.toLocaleString("en-IN")}`
@@ -521,13 +523,33 @@ export default function TrackOrderClient() {
                               </span>
                             </div>
                           )}
-                          {order.pricing.discount_total > 0 && (
-                            <div className="px-4 py-2.5 flex items-center justify-between text-emerald-700">
-                              <span>Discount Applied</span>
-                              <span className="font-mono font-semibold">
-                                -&#8377;{order.pricing.discount_total.toLocaleString("en-IN")}
-                              </span>
-                            </div>
+                          {order.pricing.discounts && order.pricing.discounts.length > 0 ? (
+                            order.pricing.discounts.map((d) => (
+                              <div
+                                key={d.code}
+                                className="px-4 py-2.5 flex items-center justify-between text-emerald-700"
+                              >
+                                <span>
+                                  {d.code === "ROUND_OFF"
+                                    ? "Round-Off Adjustment"
+                                    : d.code === "PREPAID5"
+                                    ? "5% Prepaid Discount (PREPAID5)"
+                                    : `Coupon (${d.code})`}
+                                </span>
+                                <span className="font-mono font-semibold">
+                                  -&#8377;{d.amount.toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                            ))
+                          ) : (
+                            order.pricing.discount_total > 0 && (
+                              <div className="px-4 py-2.5 flex items-center justify-between text-emerald-700">
+                                <span>Discount Applied</span>
+                                <span className="font-mono font-semibold">
+                                  -&#8377;{order.pricing.discount_total.toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                            )
                           )}
                           <div className="px-4 py-3 flex items-center justify-between bg-white font-bold text-sm text-slate-900">
                             <span>Order Total</span>

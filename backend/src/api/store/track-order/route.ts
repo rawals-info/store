@@ -122,6 +122,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         "items.detail.quantity",
         "items.unit_price",
         "items.thumbnail",
+        "items.adjustments.code",
+        "items.adjustments.amount",
+        "shipping_methods.name",
+        "shipping_methods.amount",
+        "shipping_methods.data",
         "items.metadata",
         "fulfillments.id",
         "fulfillments.shipped_at",
@@ -268,14 +273,42 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           (sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1),
           0
         )
-        const shippingTotal = Math.max(0, Number(order.shipping_total || 0))
         const codFeeAmount = meta.converted_to_prepaid_at
           ? 0
           : Math.max(0, Number(meta.cod_fee || 0))
+        const systemFeeSmTotal = (order.shipping_methods || [])
+          .filter((sm: any) => ["cod_fee", "transit_protection"].includes(sm?.data?.type))
+          .reduce((sum: number, sm: any) => sum + Number(sm.amount || 0), 0)
+        const shippingTotal = Math.max(
+          0,
+          Number(order.shipping_total || 0) - (systemFeeSmTotal || codFeeAmount)
+        )
+        const shippingMethodsList = (order.shipping_methods || []).filter(
+          (sm: any) => !["cod_fee", "transit_protection"].includes(sm?.data?.type)
+        )
+        const shippingLabel =
+          shippingMethodsList[0]?.name || "Standard Shipping"
+
+        const discountMap = new Map<string, number>()
+        for (const it of order.items || []) {
+          if (["cod_fee", "transit_protection"].includes(it?.metadata?.type)) continue
+          for (const adj of it.adjustments || []) {
+            const code = String(adj.code || "DISCOUNT")
+            discountMap.set(code, (discountMap.get(code) || 0) + Number(adj.amount || 0))
+          }
+        }
+        const discounts: { code: string; amount: number }[] = []
+        for (const [code, amt] of discountMap.entries()) {
+          const rounded = Math.round(amt)
+          if (rounded > 0) discounts.push({ code, amount: rounded })
+        }
         const discountTotal = Math.max(
           0,
           Math.round(itemsSubtotal + shippingTotal + codFeeAmount - resolvedTotal)
         )
+        if (discounts.length === 0 && discountTotal > 0) {
+          discounts.push({ code: "PROMO", amount: discountTotal })
+        }
 
         const prepaidOffer = await computePrepaidConversionOffer(
           req.scope,
@@ -302,9 +335,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           total: resolvedTotal,
           pricing: {
             subtotal: Math.round(itemsSubtotal),
+            shipping_label: shippingLabel,
             shipping_total: Math.round(shippingTotal),
             cod_fee: Math.round(codFeeAmount),
             discount_total: discountTotal,
+            discounts,
             total: Math.round(resolvedTotal),
             online_paid: meta.converted_to_prepaid_at
               ? Math.round(resolvedTotal)
