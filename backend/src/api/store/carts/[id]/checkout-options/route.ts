@@ -229,10 +229,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         "item_subtotal",
         "discount_total",
         "shipping_total",
+        "shipping_subtotal",
         "metadata",
         "region_id",
+        "currency_code",
         "items.*",
         "items.adjustments.*",
+        "shipping_methods.*",
+        "promotions.*",
       ],
     })
 

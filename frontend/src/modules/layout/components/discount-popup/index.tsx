@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Sparkles, CheckCircle2, Copy, ArrowRight, ShieldCheck, Gift } from "lucide-react"
 import { usePromotion } from "@lib/context/promotion-context"
@@ -8,6 +9,7 @@ import { usePromotion } from "@lib/context/promotion-context"
 const PILL_DISMISS_KEY = "taj_gift_pill_dismissed"
 
 export default function DiscountPopup() {
+  const pathname = usePathname()
   const { activePromo } = usePromotion()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isPillVisible, setIsPillVisible] = useState(true)
@@ -17,6 +19,11 @@ export default function DiscountPopup() {
 
   const promoCode = activePromo?.code || "TAJ10"
   const discountPercent = activePromo?.discountPercent || 10
+
+  // Never cover checkout form fields on /checkout
+  if (pathname?.includes("/checkout")) {
+    return null
+  }
 
   // Check if user previously dismissed the floating pill permanently
   useEffect(() => {

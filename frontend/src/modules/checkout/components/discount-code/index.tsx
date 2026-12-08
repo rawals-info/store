@@ -33,6 +33,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const removePromotionCode = async (code: string) => {
     await removePromotion(code)
     router.refresh()
+    if (typeof window !== "undefined") {
+      setTimeout(() => window.dispatchEvent(new CustomEvent("resyncCheckoutOptions")), 250)
+    }
   }
 
   const addPromotionCode = async (formData: FormData) => {
@@ -51,6 +54,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     existingCodes.push(normalizedCode)
 
     await applyPromotions(existingCodes)
+    if (typeof window !== "undefined") {
+      setTimeout(() => window.dispatchEvent(new CustomEvent("resyncCheckoutOptions")), 250)
+    }
 
     if (input) {
       input.value = ""

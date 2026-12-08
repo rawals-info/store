@@ -294,6 +294,22 @@ export default function UnifiedCheckoutForm({
     return () => window.removeEventListener("cartUpdated" as any, handleCartUpdate)
   }, [])
 
+  // Listen for resyncCheckoutOptions from DiscountCode / item updates
+  useEffect(() => {
+    const onResync = () => {
+      syncCheckoutOptions(paymentSplitMode, transitProtection)
+    }
+    window.addEventListener("resyncCheckoutOptions", onResync)
+    return () => window.removeEventListener("resyncCheckoutOptions", onResync)
+  }, [paymentSplitMode, transitProtection, syncCheckoutOptions])
+
+  // Keep cartUpdated in sync when server revalidates cart prop (e.g. coupon or item change)
+  useEffect(() => {
+    if (cart) {
+      setCartUpdated(cart)
+    }
+  }, [cart])
+
   const productItemsSubtotal = (cartUpdated?.items || [])
     .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
     .reduce((sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1), 0)
@@ -302,18 +318,25 @@ export default function UnifiedCheckoutForm({
   const currentNetItemsTotal = Math.max(0, currentItemsSubtotal - currentDiscount)
   const isFreeShippingUnlocked = isThresholdMet(currentNetItemsTotal)
 
-  // Live shipping calculation
+  // Live shipping calculation (preserving system fee shipping methods like cod_fee & transit_protection)
   const handleShippingMethodChange = (methodId: string) => {
     setSelectedShippingMethod(methodId)
     const activeShippingOption = shippingMethods?.find((m: any) => m.id === methodId)
     const defaultRate = Number(activeShippingOption?.amount ?? 59)
     const shippingAmount = isFreeShippingUnlocked ? 0 : defaultRate
-    const netTotal = currentNetItemsTotal + shippingAmount
+    const existingSystemFees = (cartUpdated?.shipping_methods || []).filter((m: any) =>
+      ["cod_fee", "transit_protection"].includes(m?.data?.type)
+    )
+    const systemFeeSum = existingSystemFees.reduce(
+      (sum: number, m: any) => sum + Number(m.amount || 0),
+      0
+    )
+    const netTotal = currentNetItemsTotal + shippingAmount + systemFeeSum
 
     const liveUpdatedCart: HttpTypes.StoreCart = {
       ...cartUpdated,
-      shipping_subtotal: shippingAmount,
-      shipping_total: shippingAmount,
+      shipping_subtotal: shippingAmount + systemFeeSum,
+      shipping_total: shippingAmount + systemFeeSum,
       total: netTotal,
       shipping_methods: [
         {
@@ -322,6 +345,7 @@ export default function UnifiedCheckoutForm({
           amount: shippingAmount,
           name: activeShippingOption?.name || "Standard Shipping",
         } as any,
+        ...existingSystemFees,
       ],
     }
     setCartUpdated(liveUpdatedCart)
@@ -677,7 +701,21 @@ export default function UnifiedCheckoutForm({
   const feeShippingAmount = (cartUpdated?.shipping_methods || [])
     .filter((m: any) => ["cod_fee", "transit_protection"].includes(m?.data?.type))
     .reduce((sum: number, m: any) => sum + Number(m.amount || 0), 0)
+  const hasCodFeeMethod = (cartUpdated?.shipping_methods || []).some(
+    (m: any) => m?.data?.type === "cod_fee"
+  )
   const finalPayAmount = currentNetItemsTotal + currentShippingPrice + feeShippingAmount
+  const backendSplitMatches = (cartUpdated?.metadata as any)?.payment_split_mode === paymentSplitMode
+  const partialAdvanceDisplay = backendSplitMatches
+    ? Number((cartUpdated?.metadata as any)?.advance_paid ?? Math.floor(finalPayAmount / 2))
+    : Math.floor(finalPayAmount / 2)
+  const partialCodDisplay = backendSplitMatches
+    ? Number((cartUpdated?.metadata as any)?.cod_balance_due ?? Math.ceil(finalPayAmount / 2))
+    : Math.ceil(finalPayAmount / 2)
+  const fullCodDisplay =
+    paymentSplitMode === "full_cod" && !hasCodFeeMethod
+      ? finalPayAmount + Number(checkoutSettings.cod_fee_amount || 0)
+      : finalPayAmount
 
   return (
     <div className="w-full font-jakarta text-slate-800 space-y-6" id="checkout-form-top">
@@ -1333,8 +1371,12 @@ export default function UnifiedCheckoutForm({
           <div className="pt-2 space-y-3">
             <button
               type="submit"
-              disabled={isSubmitting || isUpdatingOptions}
-              className={`w-full h-14 sm:h-15 rounded-2xl text-white font-jakarta font-bold text-base sm:text-lg shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-75 ${
+              disabled={
+                isSubmitting ||
+                isUpdatingOptions ||
+                (paymentSplitMode === "full_cod" && waOtpRequired && !waOtpVerified)
+              }
+              className={`w-full h-14 sm:h-15 rounded-2xl text-white font-jakarta font-bold text-base sm:text-lg shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed ${
                 selectedPaymentMethod === "pp_system_default"
                   ? "bg-amber-600 hover:bg-amber-700 active:bg-amber-800"
                   : paymentSplitMode === "full_cod"
@@ -1356,14 +1398,21 @@ export default function UnifiedCheckoutForm({
                 <>
                   <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>
-                    Pay ₹{formatIndianPrice(Number((cartUpdated?.metadata as any)?.advance_paid ?? Math.floor(finalPayAmount / 2)))} Now (₹{formatIndianPrice(Number((cartUpdated?.metadata as any)?.cod_balance_due ?? Math.ceil(finalPayAmount / 2)))} on Delivery) →
+                    Pay ₹{formatIndianPrice(partialAdvanceDisplay)} Now (₹{formatIndianPrice(partialCodDisplay)} on Delivery) →
                   </span>
                 </>
               ) : paymentSplitMode === "full_cod" ? (
-                <>
-                  <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>Place COD Order (₹{formatIndianPrice(finalPayAmount)} on Delivery) →</span>
-                </>
+                waOtpRequired && !waOtpVerified ? (
+                  <>
+                    <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>Verify WhatsApp OTP Above to Place COD Order (₹{formatIndianPrice(fullCodDisplay)})</span>
+                  </>
+                ) : (
+                  <>
+                    <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>Place COD Order (₹{formatIndianPrice(fullCodDisplay)} on Delivery) →</span>
+                  </>
+                )
               ) : (
                 <>
                   <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
