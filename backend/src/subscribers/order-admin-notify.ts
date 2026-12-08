@@ -196,7 +196,7 @@ export default async function orderAdminNotify({
         </div>
 
         <div style="text-align: center; margin: 24px 0;">
-          <a href="${process.env.ADMIN_URL ?? "http://localhost:9000"}/app/orders" class="cta-button">
+          <a href="${(process.env.ADMIN_URL || process.env.MEDUSA_BACKEND_URL || "https://taj-medusa-server.aws.ramason.in").replace(/\/+$/, "")}/app/orders/${order.id}" class="cta-button">
             Open Order in Medusa Admin &rarr;
           </a>
         </div>

@@ -875,46 +875,53 @@ export async function updateCheckoutOptions({
   }
 
   try {
-    const res = await sdk.client.fetch<{
-      cart: HttpTypes.StoreCart
-      summary: {
-        payment_mode: "prepaid" | "partial_50" | "full_cod"
-        transit_protection: boolean
-        prepaid_discount: number
-        cod_fee: number
-        protection_fee: number
-        final_total: number
-        advance_paid: number
-        cod_balance_due: number
-      }
-    }>(`/store/carts/${cartId}/checkout-options`, {
+    const baseUrl = (
+      process.env.MEDUSA_BACKEND_URL ||
+      process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
+      "http://localhost:9000"
+    ).replace(/\/+$/, "")
+    const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
+    const resp = await fetch(`${baseUrl}/store/carts/${cartId}/checkout-options`, {
       method: "POST",
-      body: {
+      headers: {
+        "Content-Type": "application/json",
+        ...(pubKey ? { "x-publishable-api-key": pubKey } : {}),
+        ...headers,
+      },
+      body: JSON.stringify({
         payment_mode: paymentMode,
         transit_protection: transitProtection,
-      },
-      headers,
+      }),
       cache: "no-store",
     })
+    const data = await resp.json().catch(() => ({}))
+    if (!resp.ok) {
+      const msg = data?.error || data?.message || "Unable to apply selected payment option."
+      return {
+        cart: null as any,
+        summary: null as any,
+        error: String(msg),
+        status: resp.status,
+        require_whatsapp_otp: Boolean(data?.require_whatsapp_otp),
+      }
+    }
 
     const cartCacheTag = await getCacheTag("carts")
     scheduleRevalidates([cartCacheTag])
-    return { ...res, error: null as string | null, status: 200, require_whatsapp_otp: false }
+    return {
+      cart: data.cart as HttpTypes.StoreCart,
+      summary: data.summary,
+      error: null as string | null,
+      status: 200,
+      require_whatsapp_otp: false,
+    }
   } catch (err: any) {
-    const status = err?.status || err?.response?.status || 400
-    const msg =
-      err?.message ||
-      err?.response?.data?.error ||
-      "Unable to apply selected payment option."
-    const requireOtp =
-      Boolean(err?.response?.data?.require_whatsapp_otp) ||
-      String(msg).toLowerCase().includes("whatsapp otp")
     return {
       cart: null as any,
       summary: null as any,
-      error: String(msg),
-      status,
-      require_whatsapp_otp: requireOtp,
+      error: String(err?.message || "Unable to apply selected payment option."),
+      status: 500,
+      require_whatsapp_otp: false,
     }
   }
 }
