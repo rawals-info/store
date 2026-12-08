@@ -1,5 +1,6 @@
 import crypto from "crypto"
 import { buildCodOtpMessage, normalizeIndianPhone } from "./whatsapp"
+import { getIstDateParts } from "./whatsapp-queue"
 
 export interface KeyValueStore {
   get(key: string): Promise<string | null>
@@ -49,8 +50,8 @@ export async function sendCodWhatsappOtp(deps: SendOtpDeps): Promise<{
   if (!norm) {
     return {
       ok: false,
-      fallbackRequired: true,
-      error: "Please enter a valid 10-digit Indian mobile number.",
+      fallbackRequired: false,
+      error: "Please enter a valid 10-digit Indian mobile number in Contact Details above.",
     }
   }
 
@@ -115,7 +116,7 @@ export async function sendCodWhatsappOtp(deps: SendOtpDeps): Promise<{
     }
   }
 
-  const otp = String(crypto.randomInt(100000, 1000000))
+  const otp = String(crypto.randomInt(1000, 10000))
   const sendRes = await deps.sendText(norm.waNumber, buildCodOtpMessage(otp))
   if (!sendRes.ok) {
     return {
@@ -137,6 +138,8 @@ export async function sendCodWhatsappOtp(deps: SendOtpDeps): Promise<{
     OTP_TTL_SEC
   )
   await deps.store.incrWithTtl(dayKey, 86400)
+  const istDayKey = `wa_daily_sent:${getIstDateParts(now).dateStr}`
+  await deps.store.incrWithTtl(istDayKey, 172800)
 
   return {
     ok: true,
@@ -158,8 +161,8 @@ export async function verifyCodWhatsappOtp(deps: {
   }
 
   const cleanOtp = String(deps.otp || "").replace(/\D/g, "")
-  if (cleanOtp.length !== 6) {
-    return { ok: false, error: "Please enter the 6-digit OTP from WhatsApp." }
+  if (cleanOtp.length !== 4) {
+    return { ok: false, error: "Please enter the 4-digit OTP from WhatsApp." }
   }
 
   const otpKey = `wa_otp:${deps.cartId}:${norm.phone10}`

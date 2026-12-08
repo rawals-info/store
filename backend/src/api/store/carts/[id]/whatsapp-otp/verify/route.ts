@@ -11,7 +11,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const { phone, otp } = (req.body || {}) as { phone?: string; otp?: string }
 
   if (!cartId || !phone || !otp) {
-    return res.status(400).json({ error: "cartId, phone, and 6-digit otp are required." })
+    return res.status(400).json({ error: "cartId, phone, and 4-digit otp are required." })
   }
 
   const cfg = getWhatsAppConfig()

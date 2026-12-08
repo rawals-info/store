@@ -120,14 +120,14 @@ describe("WhatsApp Normalization, OTP, Queue, Templates & Webhook", () => {
       store,
       cartId: "cart_1",
       phone: "9876543210",
-      otp: "000000",
+      otp: "0000",
       otpSecret: "test_secret",
     })
     expect(badVerify.ok).toBe(false)
     expect(badVerify.error).toContain("4 attempt")
 
-    // Extract real OTP from WhatsApp text and verify
-    const otpMatch = lastSentText.match(/\*(\d{6})\*/)
+    // Extract real 4-digit OTP from WhatsApp text and verify
+    const otpMatch = lastSentText.match(/\*(\d{4})\*/)
     expect(otpMatch).not.toBeNull()
     const goodVerify = await verifyCodWhatsappOtp({
       store,
@@ -138,6 +138,21 @@ describe("WhatsApp Normalization, OTP, Queue, Templates & Webhook", () => {
     })
     expect(goodVerify).toEqual({ ok: true, phone10: "9876543210" })
     expect(await store.get("wa_verified:cart_1")).toBe("9876543210")
+    expect(await store.get(`wa_daily_sent:${getIstDateParts(baseNow).dateStr}`)).toBe("1")
+
+    // Missing/invalid phone should NOT trigger fallbackRequired
+    const missingPhone = await sendCodWhatsappOtp({
+      store,
+      cartId: "cart_empty",
+      phone: "+91",
+      otpSecret: "test_secret",
+      checkReady: async () => true,
+      checkOnWhatsApp: async () => true,
+      sendText: async () => ({ ok: true }),
+      nowMs: baseNow,
+    })
+    expect(missingPhone.ok).toBe(false)
+    expect(missingPhone.fallbackRequired).toBe(false)
   })
 
   test("3. COD OTP enforces 60s cooldown, max 3 cart sends, and graceful fallback", async () => {

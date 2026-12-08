@@ -98,6 +98,7 @@ export default function UnifiedCheckoutForm({
   const [waOtpCooldown, setWaOtpCooldown] = useState(0)
   const [waOtpVerified, setWaOtpVerified] = useState(false)
   const [waOtpMessage, setWaOtpMessage] = useState<string | null>(null)
+  const [waOtpError, setWaOtpError] = useState<string | null>(null)
   const [checkoutSettings, setCheckoutSettings] = useState({
     prepaid_enabled: true,
     prepaid_discount_percent: 5,
@@ -180,6 +181,7 @@ export default function UnifiedCheckoutForm({
   useEffect(() => {
     setWaOtpVerified(false)
     setWaOtpInput("")
+    setWaOtpError(null)
   }, [autoFields.phone])
 
   useEffect(() => {
@@ -189,13 +191,16 @@ export default function UnifiedCheckoutForm({
   }, [waOtpCooldown])
 
   const handleSendWaOtp = async () => {
-    const phone = autoFields.phone || cart?.shipping_address?.phone || ""
-    if (!cart?.id || !phone) {
-      setError("Please enter your mobile number in the delivery address first.")
+    const rawPhone = autoFields.phone || cart?.shipping_address?.phone || ""
+    const digits = rawPhone.replace(/\D/g, "")
+    const phone10 = digits.length >= 10 ? digits.slice(-10) : ""
+    if (!cart?.id || phone10.length !== 10 || !/^[6-9]\d{9}$/.test(phone10)) {
+      setWaOtpError("Please enter a valid 10-digit mobile number in Contact Details above first.")
       return
     }
     setWaOtpSending(true)
     setError(null)
+    setWaOtpError(null)
     setWaOtpMessage(null)
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/+$/, "")
@@ -206,22 +211,23 @@ export default function UnifiedCheckoutForm({
           "Content-Type": "application/json",
           ...(pubKey ? { "x-publishable-api-key": pubKey } : {}),
         },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone: rawPhone }),
       })
       const data = await res.json()
       if (!res.ok) {
-        setWaOtpMessage(data?.error || "Could not send WhatsApp OTP.")
+        setWaOtpError(data?.error || "Could not send WhatsApp OTP.")
         if (data?.cooldownSeconds) setWaOtpCooldown(Number(data.cooldownSeconds))
         if (data?.fallbackRequired) {
+          setError(data?.error || "WhatsApp OTP unavailable. Switched to 50% Advance.")
           setPaymentSplitMode("partial_50")
           syncCheckoutOptions("partial_50", transitProtection)
         }
       } else {
         setWaOtpCooldown(Number(data?.cooldownSeconds || 60))
-        setWaOtpMessage("6-digit OTP sent to your WhatsApp. Valid for 10 minutes.")
+        setWaOtpMessage("4-digit OTP sent to your WhatsApp. Valid for 10 minutes.")
       }
     } catch {
-      setWaOtpMessage("WhatsApp verification unavailable. Please use 50% Advance or Prepaid.")
+      setWaOtpError("WhatsApp verification unavailable. Please use 50% Advance or Prepaid.")
     } finally {
       setWaOtpSending(false)
     }
@@ -229,12 +235,13 @@ export default function UnifiedCheckoutForm({
 
   const handleVerifyWaOtp = async () => {
     const phone = autoFields.phone || cart?.shipping_address?.phone || ""
-    if (!cart?.id || !phone || waOtpInput.trim().length !== 6) {
-      setWaOtpMessage("Enter the 6-digit OTP from WhatsApp.")
+    if (!cart?.id || !phone || waOtpInput.trim().length !== 4) {
+      setWaOtpError("Enter the 4-digit OTP from WhatsApp.")
       return
     }
     setWaOtpVerifying(true)
     setError(null)
+    setWaOtpError(null)
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/+$/, "")
       const pubKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
@@ -248,15 +255,16 @@ export default function UnifiedCheckoutForm({
       })
       const data = await res.json()
       if (!res.ok) {
-        setWaOtpMessage(data?.error || "Invalid OTP.")
+        setWaOtpError(data?.error || "Invalid OTP.")
       } else {
         setWaOtpVerified(true)
         setWaOtpRequired(false)
+        setWaOtpError(null)
         setWaOtpMessage("Mobile verified via WhatsApp.")
         await syncCheckoutOptions("full_cod", transitProtection)
       }
     } catch {
-      setWaOtpMessage("Verification failed. Please try again.")
+      setWaOtpError("Verification failed. Please try again.")
     } finally {
       setWaOtpVerifying(false)
     }
@@ -1208,21 +1216,26 @@ export default function UnifiedCheckoutForm({
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        maxLength={6}
+                        maxLength={4}
                         value={waOtpInput}
-                        onChange={(e) => setWaOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="6-digit OTP"
+                        onChange={(e) => setWaOtpInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                        placeholder="4-digit OTP"
                         className="w-28 px-3 py-2 text-xs font-mono tracking-widest border border-slate-300 rounded-lg bg-[#FAF8F5] focus:bg-white focus:outline-none focus:border-slate-700"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyWaOtp}
-                        disabled={waOtpVerifying || waOtpInput.length !== 6}
+                        disabled={waOtpVerifying || waOtpInput.length !== 4}
                         className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
                         {waOtpVerifying ? "Verifying..." : "Verify"}
                       </button>
                     </div>
+                    {waOtpError && (
+                      <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                        {waOtpError}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

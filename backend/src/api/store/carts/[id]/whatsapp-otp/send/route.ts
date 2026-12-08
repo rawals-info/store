@@ -44,7 +44,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     })
 
     if (!result.ok) {
-      return res.status(result.fallbackRequired ? 422 : 429).json(result)
+      const status = result.fallbackRequired
+        ? 422
+        : result.cooldownSeconds
+        ? 429
+        : 400
+      return res.status(status).json(result)
     }
     return res.status(200).json(result)
   } catch (err: any) {
