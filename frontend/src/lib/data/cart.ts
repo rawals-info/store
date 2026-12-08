@@ -874,31 +874,49 @@ export async function updateCheckoutOptions({
     ...(await getAuthHeaders()),
   }
 
-  const res = await sdk.client.fetch<{
-    cart: HttpTypes.StoreCart
-    summary: {
-      payment_mode: "prepaid" | "partial_50" | "full_cod"
-      transit_protection: boolean
-      prepaid_discount: number
-      cod_fee: number
-      protection_fee: number
-      final_total: number
-      advance_paid: number
-      cod_balance_due: number
-    }
-  }>(`/store/carts/${cartId}/checkout-options`, {
-    method: "POST",
-    body: {
-      payment_mode: paymentMode,
-      transit_protection: transitProtection,
-    },
-    headers,
-    cache: "no-store",
-  })
+  try {
+    const res = await sdk.client.fetch<{
+      cart: HttpTypes.StoreCart
+      summary: {
+        payment_mode: "prepaid" | "partial_50" | "full_cod"
+        transit_protection: boolean
+        prepaid_discount: number
+        cod_fee: number
+        protection_fee: number
+        final_total: number
+        advance_paid: number
+        cod_balance_due: number
+      }
+    }>(`/store/carts/${cartId}/checkout-options`, {
+      method: "POST",
+      body: {
+        payment_mode: paymentMode,
+        transit_protection: transitProtection,
+      },
+      headers,
+      cache: "no-store",
+    })
 
-  const cartCacheTag = await getCacheTag("carts")
-  scheduleRevalidates([cartCacheTag])
-  return res
+    const cartCacheTag = await getCacheTag("carts")
+    scheduleRevalidates([cartCacheTag])
+    return { ...res, error: null as string | null, status: 200, require_whatsapp_otp: false }
+  } catch (err: any) {
+    const status = err?.status || err?.response?.status || 400
+    const msg =
+      err?.message ||
+      err?.response?.data?.error ||
+      "Unable to apply selected payment option."
+    const requireOtp =
+      Boolean(err?.response?.data?.require_whatsapp_otp) ||
+      String(msg).toLowerCase().includes("whatsapp otp")
+    return {
+      cart: null as any,
+      summary: null as any,
+      error: String(msg),
+      status,
+      require_whatsapp_otp: requireOtp,
+    }
+  }
 }
 
 export async function getCheckoutSettings() {

@@ -129,6 +129,23 @@ export default function UnifiedCheckoutForm({
           paymentMode: mode,
           transitProtection: protection,
         })
+        if (res?.error) {
+          if (mode === "full_cod" && res.require_whatsapp_otp) {
+            setWaOtpRequired(true)
+            setWaOtpMessage("Verify your mobile number via WhatsApp OTP to enable 100% Cash on Delivery.")
+            return
+          }
+          const friendlyMsg =
+            res.status === 403 || res.error.toLowerCase().includes("forbidden")
+              ? "Full Cash on Delivery is unavailable for this phone/address. Please select 50% Advance or 100% Online Prepaid."
+              : res.error
+          if (mode === "full_cod") {
+            setError(friendlyMsg)
+            setPaymentSplitMode("partial_50")
+            setSelectedPaymentMethod("pp_taj-cod_taj-cod")
+          }
+          return
+        }
         if (res?.cart) {
           setCartUpdated(res.cart)
           setWaOtpRequired(false)
@@ -159,6 +176,11 @@ export default function UnifiedCheckoutForm({
     },
     [cart?.id]
   )
+
+  useEffect(() => {
+    setWaOtpVerified(false)
+    setWaOtpInput("")
+  }, [autoFields.phone])
 
   useEffect(() => {
     if (waOtpCooldown <= 0) return
@@ -1148,20 +1170,33 @@ export default function UnifiedCheckoutForm({
                   </div>
                 </div>
 
+                {paymentSplitMode === "full_cod" && waOtpVerified && (
+                  <div className="mt-2 pt-2 border-t border-slate-200/80 flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                    <span>✓ Mobile number verified on WhatsApp</span>
+                  </div>
+                )}
+
                 {waOtpRequired && !waOtpVerified && paymentSplitMode === "full_cod" && (
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-3 pt-3 border-t border-slate-200 space-y-2.5"
+                    className="mt-3 rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5"
                   >
-                    <p className="text-xs font-semibold text-slate-800">
-                      {waOtpMessage || "Verify your mobile number via WhatsApp OTP for Full COD."}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-slate-800">
+                        {waOtpMessage || "Confirm your mobile number via WhatsApp OTP"}
+                      </p>
+                      {(autoFields.phone || cart?.shipping_address?.phone) && (
+                        <span className="text-[11px] font-mono text-slate-500">
+                          {autoFields.phone || cart?.shipping_address?.phone}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={handleSendWaOtp}
                         disabled={waOtpSending || waOtpCooldown > 0}
-                        className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
                         {waOtpSending
                           ? "Sending..."
@@ -1172,17 +1207,18 @@ export default function UnifiedCheckoutForm({
                       <input
                         type="text"
                         inputMode="numeric"
+                        autoComplete="one-time-code"
                         maxLength={6}
                         value={waOtpInput}
                         onChange={(e) => setWaOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
                         placeholder="6-digit OTP"
-                        className="w-28 px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                        className="w-28 px-3 py-2 text-xs font-mono tracking-widest border border-slate-300 rounded-lg bg-[#FAF8F5] focus:bg-white focus:outline-none focus:border-slate-700"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyWaOtp}
                         disabled={waOtpVerifying || waOtpInput.length !== 6}
-                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
                         {waOtpVerifying ? "Verifying..." : "Verify"}
                       </button>
