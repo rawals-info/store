@@ -1,5 +1,6 @@
 // @ts-ignore – types provided by Medusa at runtime
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { toEmailSafeThumbnail } from "../util/tracking-and-email-helpers"
 import {
   sendLuxuryEmail,
   buildLuxuryTemplate,
@@ -129,8 +130,9 @@ export default async function orderConfirmationEmail({
           : ""
       const isLast = index === items.length - 1
 
-      const thumbnailHtml = it.thumbnail
-        ? `<img src="${it.thumbnail}" alt="${it.title}" width="48" height="48" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; border: 1px solid #E2E8F0;" />`
+      const safeThumb = toEmailSafeThumbnail(it.thumbnail)
+      const thumbnailHtml = safeThumb
+        ? `<img src="${safeThumb}" alt="${it.title}" width="48" height="48" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; border: 1px solid #E2E8F0;" />`
         : `<table width="48" height="48" cellpadding="0" cellspacing="0" border="0" style="width: 48px; height: 48px; border-radius: 8px; background-color: #F8FAFC; border: 1px solid #E2E8F0; text-align: center;"><tr><td align="center" valign="middle" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 700; color: #94A3B8; text-transform: uppercase;">BOX</td></tr></table>`
 
       return `

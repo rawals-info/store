@@ -30,6 +30,16 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   const [pickupDate, setPickupDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [pickupTime, setPickupTime] = useState("14:00:00")
   const [pickupId, setPickupId] = useState<string>(meta.delhivery_pickup_id || "")
+  const [manualCourier, setManualCourier] = useState<string>(meta.manual_courier || "dtdc")
+  const [manualAwb, setManualAwb] = useState<string>(meta.manual_waybill || "")
+  const [manualUrl, setManualUrl] = useState<string>(meta.manual_tracking_url || "")
+  const [manualNotify, setManualNotify] = useState<boolean>(true)
+  const [refundAmount, setRefundAmount] = useState<string>("")
+  const [refundReason, setRefundReason] = useState<string>("")
+  const [refundNotify, setRefundNotify] = useState<boolean>(true)
+  const [manualRefunds, setManualRefunds] = useState<any[]>(
+    Array.isArray(meta.manual_refunds) ? meta.manual_refunds : []
+  )
 
   const paymentSplitMode = meta.payment_split_mode || "prepaid"
   const advancePaid = Number(meta.advance_paid ?? (paymentSplitMode === "prepaid" ? order?.total : 0))
@@ -332,6 +342,80 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
       toast.success(`AWB ${waybill} cancelled`)
     } catch (err: any) {
       toast.error(err.message || "Error cancelling shipment")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleManualShip = async () => {
+    const cleanAwb = manualAwb.trim()
+    if (!cleanAwb || cleanAwb === "#") {
+      toast.error("Please enter a valid AWB / Tracking Number")
+      return
+    }
+    setLoading(true)
+    try {
+      const resp = await fetch(`/admin/orders/${order.id}/manual-ship`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courier_code: manualCourier,
+          tracking_number: cleanAwb,
+          tracking_url: manualUrl.trim() || undefined,
+          notify_customer: manualNotify,
+        }),
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Failed to mark shipped")
+      setManualUrl(json.tracking_url || "")
+      toast.success(`Marked shipped via ${json.courier_name} (${json.tracking_number})`)
+      window.location.reload()
+    } catch (err: any) {
+      toast.error(err.message || "Manual dispatch failed")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleRazorpayRefund = async () => {
+    const amt = Number(refundAmount)
+    if (!Number.isFinite(amt) || amt <= 0) {
+      toast.error("Enter a valid refund amount in ₹")
+      return
+    }
+    if (!window.confirm(`Issue ₹${amt.toFixed(2)} refund via Razorpay now?`)) {
+      return
+    }
+    setLoading(true)
+    try {
+      const resp = await fetch(`/admin/orders/${order.id}/razorpay-refund`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount_inr: amt,
+          reason: refundReason.trim() || "Admin partial/goodwill refund",
+          notify_customer: refundNotify,
+        }),
+      })
+      const json = await resp.json()
+      if (!resp.ok) throw new Error(json.error || "Razorpay refund failed")
+      setManualRefunds((prev) => [
+        ...prev,
+        {
+          refund_id: json.refund_id,
+          payment_id: json.payment_id,
+          amount_inr: json.amount_inr,
+          reason: refundReason.trim() || "Admin partial/goodwill refund",
+          created_at: new Date().toISOString(),
+        },
+      ])
+      setRefundAmount("")
+      setRefundReason("")
+      toast.success(`Refunded ₹${json.amount_inr} (${json.refund_id})`)
+    } catch (err: any) {
+      toast.error(err.message || "Razorpay refund failed")
     } finally {
       setLoading(false)
     }
@@ -699,6 +783,146 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
             )}
           </div>
         )}
+
+        {/* Manual Courier Dispatch (DTDC / BlueDart / Other) */}
+        <div className="px-6 py-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <Text weight="plus" size="small">Manual Courier Dispatch (DTDC / Other)</Text>
+              <Text size="xsmall" className="text-ui-fg-subtle">
+                Sets the real courier name &amp; tracking link in customer email &amp; WhatsApp
+              </Text>
+            </div>
+            {meta.manual_courier_name && (
+              <StatusBadge color="blue">
+                {meta.manual_courier_name} · {meta.manual_waybill}
+              </StatusBadge>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div>
+              <Text size="xsmall" className="text-ui-fg-subtle mb-1">Courier Partner</Text>
+              <Select value={manualCourier} onValueChange={setManualCourier}>
+                <Select.Trigger>
+                  <Select.Value placeholder="Select courier" />
+                </Select.Trigger>
+                <Select.Content>
+                  <Select.Item value="dtdc">DTDC Express Air</Select.Item>
+                  <Select.Item value="delhivery">Delhivery Air</Select.Item>
+                  <Select.Item value="bluedart">BlueDart Express</Select.Item>
+                  <Select.Item value="indiapost">India Post Speed Post</Select.Item>
+                  <Select.Item value="shiprocket">Shiprocket Express</Select.Item>
+                  <Select.Item value="xpressbees">Xpressbees</Select.Item>
+                  <Select.Item value="other">Other Courier</Select.Item>
+                </Select.Content>
+              </Select>
+            </div>
+            <div>
+              <Text size="xsmall" className="text-ui-fg-subtle mb-1">AWB / Tracking Number</Text>
+              <Input
+                placeholder="e.g. 7D146342958"
+                value={manualAwb}
+                onChange={(e) => setManualAwb(e.target.value)}
+              />
+            </div>
+            <div>
+              <Text size="xsmall" className="text-ui-fg-subtle mb-1">Tracking URL (Optional)</Text>
+              <Input
+                placeholder="Auto AfterShip link if blank"
+                value={manualUrl}
+                onChange={(e) => setManualUrl(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="primary"
+                size="small"
+                onClick={handleManualShip}
+                disabled={loading || isDelivered}
+              >
+                Mark Shipped &amp; Notify
+              </Button>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-ui-fg-subtle cursor-pointer">
+            <input
+              type="checkbox"
+              checked={manualNotify}
+              onChange={(e) => setManualNotify(e.target.checked)}
+            />
+            Send dispatch email &amp; WhatsApp notification to customer
+          </label>
+        </div>
+
+        {/* Direct Razorpay Partial / Goodwill Refund */}
+        <div className="px-6 py-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <Text weight="plus" size="small">Razorpay Partial / Goodwill Refund</Text>
+              <Text size="xsmall" className="text-ui-fg-subtle">
+                Refunds directly via Razorpay API (works even when Medusa pending balance is ≥ 0)
+              </Text>
+            </div>
+            {manualRefunds.length > 0 && (
+              <StatusBadge color="orange">
+                {manualRefunds.length} Refund(s) · ₹{manualRefunds.reduce((s, r) => s + Number(r.amount_inr || 0), 0).toFixed(2)}
+              </StatusBadge>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+            <div>
+              <Text size="xsmall" className="text-ui-fg-subtle mb-1">Refund Amount (₹ INR)</Text>
+              <Input
+                type="number"
+                min="1"
+                step="0.01"
+                placeholder="e.g. 700"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+              />
+            </div>
+            <div>
+              <Text size="xsmall" className="text-ui-fg-subtle mb-1">Reason / Note</Text>
+              <Input
+                placeholder="e.g. Partial goodwill refund"
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
+              />
+            </div>
+            <div>
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={handleRazorpayRefund}
+                disabled={loading}
+              >
+                Issue Razorpay Refund
+              </Button>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-ui-fg-subtle cursor-pointer">
+            <input
+              type="checkbox"
+              checked={refundNotify}
+              onChange={(e) => setRefundNotify(e.target.checked)}
+            />
+            Send refund confirmation email to customer
+          </label>
+          {manualRefunds.length > 0 && (
+            <div className="rounded-lg bg-ui-bg-subtle p-3 space-y-1">
+              {manualRefunds.map((r: any, idx: number) => (
+                <div key={idx} className="text-xs flex flex-wrap justify-between gap-2 border-t first:border-t-0 pt-1 first:pt-0">
+                  <span>
+                    <strong>₹{Number(r.amount_inr || 0).toFixed(2)}</strong> · {r.refund_id} · {r.reason}
+                  </span>
+                  <span className="text-ui-fg-subtle">
+                    {r.created_at ? new Date(r.created_at).toLocaleString("en-IN") : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {Array.isArray(meta.whatsapp_logs) && meta.whatsapp_logs.length > 0 && (
           <div className="px-6 py-4 space-y-2">

@@ -5,108 +5,12 @@ import { buildTrackOrderUrl, enqueueOrderWhatsAppMessage } from "../util/order-n
 import { buildOrderDispatchedWhatsAppMessage } from "../util/whatsapp"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
-
-interface TrackingInfo {
-  courierName: string
-  trackingNumber: string
-  trackingUrl: string
-  hasTracking: boolean
-}
-
-function parseTracking(rawTracking: string | undefined): TrackingInfo {
-  if (!rawTracking || !rawTracking.trim()) {
-    return {
-      courierName: "Express Air Cargo",
-      trackingNumber: "Dispatched & Handed Over",
-      trackingUrl: "",
-      hasTracking: false,
-    }
-  }
-
-  const trimmed = rawTracking.trim()
-
-  const courierMap: Record<string, string> = {
-    dtdc: "DTDC Express Air",
-    delhivery: "Delhivery Air",
-    bluedart: "BlueDart Express",
-    shiprocket: "Shiprocket Express",
-    xpressbees: "Xpressbees",
-    ecom: "Ecom Express",
-    indiapost: "India Post Speed Post",
-    shadowfax: "Shadowfax",
-  }
-
-  // 1. AfterShip URL:
-  // e.g. https://www.aftership.com/track/dtdc/D4000936801?
-  // or   https://www.aftership.com/track?c=dtdc&t=D4000936801
-  if (trimmed.includes("aftership.com/track")) {
-    try {
-      const url = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`)
-      let courierCode = url.searchParams.get("c") || ""
-      let trackingNum = url.searchParams.get("t") || ""
-
-      if (!trackingNum) {
-        // Path format: /track/:courier/:trackingNumber
-        const segments = url.pathname.split("/").filter(Boolean)
-        const trackIdx = segments.indexOf("track")
-        if (trackIdx !== -1 && segments.length > trackIdx + 2) {
-          courierCode = segments[trackIdx + 1]
-          trackingNum = segments[trackIdx + 2]
-        } else if (trackIdx !== -1 && segments.length > trackIdx + 1) {
-          trackingNum = segments[trackIdx + 1]
-        }
-      }
-
-      const formattedCourier = courierCode
-        ? (courierMap[courierCode.toLowerCase()] || `${courierCode.toUpperCase()} Express`)
-        : "Express Air Courier"
-
-      const cleanTrackingNum = trackingNum ? trackingNum.replace(/[?&#/].*$/, "") : "Live Tracking"
-      const cleanUrl = courierCode && cleanTrackingNum !== "Live Tracking"
-        ? `https://www.aftership.com/track/${courierCode.toLowerCase()}/${cleanTrackingNum}`
-        : (trimmed.startsWith("http") ? trimmed.replace(/\?+$/, "") : `https://${trimmed}`.replace(/\?+$/, ""))
-
-      return {
-        courierName: formattedCourier,
-        trackingNumber: cleanTrackingNum,
-        trackingUrl: cleanUrl,
-        hasTracking: true,
-      }
-    } catch {
-      // fallback
-    }
-  }
-
-  // 2. Direct courier tracking URL (Delhivery, BlueDart, Shiprocket, DTDC, etc.)
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    try {
-      const url = new URL(trimmed)
-      let courier = "Express Air Courier"
-      if (url.hostname.includes("delhivery")) courier = "Delhivery Air"
-      else if (url.hostname.includes("bluedart")) courier = "BlueDart Express"
-      else if (url.hostname.includes("dtdc")) courier = "DTDC Express Air"
-      else if (url.hostname.includes("shiprocket")) courier = "Shiprocket Express"
-      else if (url.hostname.includes("indiapost")) courier = "India Post Speed Post"
-
-      const lastSegment = url.pathname.split("/").filter(Boolean).pop() || url.searchParams.get("t") || "Live Tracking"
-
-      return {
-        courierName: courier,
-        trackingNumber: lastSegment.replace(/[?&#/].*$/, ""),
-        trackingUrl: trimmed.replace(/\?+$/, ""),
-        hasTracking: true,
-      }
-    } catch {}
-  }
-
-  // 3. Raw AWB / Tracking code (e.g. D4000936801)
-  return {
-    courierName: "Express Air Courier",
-    trackingNumber: trimmed,
-    trackingUrl: `https://www.aftership.com/track?t=${encodeURIComponent(trimmed)}`,
-    hasTracking: true,
-  }
-}
+import {
+  extractTrackingFromLabels,
+  parseTracking,
+  sanitizeTrackingCandidate,
+  toEmailSafeThumbnail,
+} from "../util/tracking-and-email-helpers"
 
 export default async function orderShippedEmail({
   event,
@@ -153,9 +57,7 @@ export default async function orderShippedEmail({
 
       if (fulfillments && fulfillments.length > 0) {
         const matchedFulfillment = fulfillments[0]
-        if (matchedFulfillment?.labels && Array.isArray(matchedFulfillment.labels) && matchedFulfillment.labels.length > 0) {
-          rawTracking = matchedFulfillment.labels[0].tracking_url || matchedFulfillment.labels[0].tracking_number || ""
-        }
+        rawTracking = extractTrackingFromLabels(matchedFulfillment?.labels)
         if (matchedFulfillment?.order) {
           order = matchedFulfillment.order
         }
@@ -171,10 +73,9 @@ export default async function orderShippedEmail({
         const fulfillment = await fulfillmentService.retrieveFulfillment(fulfillmentId, {
           relations: ["labels"],
         })
-        if (fulfillment?.labels && Array.isArray(fulfillment.labels) && fulfillment.labels.length > 0) {
-          rawTracking = fulfillment.labels[0].tracking_url || fulfillment.labels[0].tracking_number || ""
-        } else if (fulfillment?.data?.tracking_number) {
-          rawTracking = String(fulfillment.data.tracking_number)
+        rawTracking = extractTrackingFromLabels(fulfillment?.labels)
+        if (!rawTracking && fulfillment?.data?.tracking_number) {
+          rawTracking = sanitizeTrackingCandidate(fulfillment.data.tracking_number)
         }
       } catch (fErr) {
         console.warn(`[ShippingEmail] Could not retrieve fulfillment labels via service:`, fErr)
@@ -192,9 +93,12 @@ export default async function orderShippedEmail({
         relations: ["shipping_address", "items"],
       })
       const metaTrackUrl =
-        order?.metadata?.shiprocket_tracking_url || order?.metadata?.delhivery_tracking_url
+        order?.metadata?.shiprocket_tracking_url ||
+        order?.metadata?.delhivery_tracking_url ||
+        order?.metadata?.manual_tracking_url ||
+        order?.metadata?.manual_waybill
       if (metaTrackUrl && (!rawTracking || !rawTracking.startsWith("http"))) {
-        rawTracking = String(metaTrackUrl)
+        rawTracking = sanitizeTrackingCandidate(metaTrackUrl) || rawTracking
       }
     } catch (orderErr) {
       console.warn(`[ShippingEmail] Could not retrieve order by ID:`, orderErr)
@@ -221,7 +125,7 @@ export default async function orderShippedEmail({
     "Valued Customer"
   const displayId = order.display_id ? `${order.display_id}` : orderId
 
-  const tracking = parseTracking(rawTracking)
+  const tracking = parseTracking(rawTracking, order?.metadata?.manual_courier)
 
   const items: any[] = Array.isArray(order.items) ? order.items : []
   const itemsHtml = items
@@ -233,8 +137,9 @@ export default async function orderShippedEmail({
           : ""
       const isLast = index === items.length - 1
 
-      const thumbnailHtml = it.thumbnail
-        ? `<img src="${it.thumbnail}" alt="${it.title}" width="52" height="52" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover; display: block; border: 1px solid #E2E8F0;" />`
+      const safeThumb = toEmailSafeThumbnail(it.thumbnail)
+      const thumbnailHtml = safeThumb
+        ? `<img src="${safeThumb}" alt="${it.title}" width="52" height="52" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover; display: block; border: 1px solid #E2E8F0;" />`
         : `<table width="52" height="52" cellpadding="0" cellspacing="0" border="0" style="width: 52px; height: 52px; border-radius: 8px; background-color: #F8FAFC; border: 1px solid #E2E8F0; text-align: center;"><tr><td align="center" valign="middle" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px;">BOX</td></tr></table>`
 
       return `

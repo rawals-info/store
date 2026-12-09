@@ -132,10 +132,11 @@ export default async function orderCanceledEmail({
     capturedTotal = asNumber(order.summary.paid_total)
   }
 
+  const isPartialCod = meta.payment_split_mode === "partial_cod" && !meta.converted_to_prepaid_at
   // Determine Payment & Refund Case
   let paymentCardHtml = ""
-  if (capturedTotal >= orderTotal && capturedTotal > 0) {
-    // CASE 1: FULLY PAID
+  if (capturedTotal > 0 && (capturedTotal >= orderTotal || !isPartialCod)) {
+    // CASE 1: FULLY PAID ONLINE (including pre-fix orders where order.total > capturedTotal)
     paymentCardHtml = `
       <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ECFDF5; border: 1.5px solid #A7F3D0; border-radius: 10px; margin-bottom: 24px;">
         <tr>
