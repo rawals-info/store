@@ -6,8 +6,11 @@ import {
   parseTracking,
   toEmailSafeThumbnail,
 } from "../src/util/tracking-and-email-helpers"
+import fs from "node:fs"
+import path from "node:path"
 import {
   computeRemainingRefundable,
+  extractOrderPaymentAndRefundTotals,
   resolveCancelPaymentSummary,
   validateRefundRequest,
 } from "../src/util/refund-helpers"
@@ -178,4 +181,90 @@ assert.equal(
   "B2: skip BCC when recipient is already rawals.info@gmail.com"
 )
 
-console.log("ALL 23 DISPATCH, SHIPMENT, REFUND, CANCEL & BCC TEST CASES PASSED")
+// E1: Order with p.status === "refunded" & partial ₹700 refund MUST STILL extract ₹700!
+const e1 = extractOrderPaymentAndRefundTotals({
+  payment_collections: [
+    {
+      payments: [
+        {
+          provider_id: "pp_razorpay_razorpay",
+          status: "refunded",
+          amount: 1275,
+          refunds: [{ amount: 700 }],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(e1.capturedTotal, 1275, "E1a: capturedTotal 1275 when status is refunded")
+assert.equal(e1.medusaRefundedTotal, 700, "E1b: medusaRefundedTotal 700 when status is refunded")
+const e1Summary = resolveCancelPaymentSummary({ ...e1, orderTotal: 1677.99, isPartialCod: false })
+assert.equal(e1Summary.kind, "partial_refunded", "E1c: summary is partial_refunded")
+
+// E2: Order with p.status === "captured" & partial ₹700 refund
+const e2 = extractOrderPaymentAndRefundTotals({
+  payment_collections: [
+    {
+      payments: [
+        {
+          provider_id: "pp_razorpay_razorpay",
+          status: "captured",
+          amount: 1275,
+          refunds: [{ amount: 700 }],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(e2.capturedTotal, 1275, "E2a: capturedTotal 1275")
+assert.equal(e2.medusaRefundedTotal, 700, "E2b: medusaRefundedTotal 700")
+
+// E3: Order with p.status === "refunded" & two partial refunds totaling ₹1275
+const e3 = extractOrderPaymentAndRefundTotals({
+  payment_collections: [
+    {
+      payments: [
+        {
+          provider_id: "pp_razorpay_razorpay",
+          status: "refunded",
+          amount: 1275,
+          refunds: [{ amount: 700 }, { amount: 575 }],
+        },
+      ],
+    },
+  ],
+})
+const e3Summary = resolveCancelPaymentSummary({ ...e3, orderTotal: 1275, isPartialCod: false })
+assert.equal(e3Summary.kind, "full_refunded", "E3: full_refunded")
+assert.equal(e3Summary.refundedAmount, 1275, "E3b: ₹1275 refunded")
+
+// E4: Full COD (taj-cod authorized) must report 0 captured & 0 refunded
+const e4 = extractOrderPaymentAndRefundTotals({
+  payment_collections: [
+    {
+      payments: [
+        {
+          provider_id: "pp_taj-cod_taj-cod",
+          status: "authorized",
+          amount: 1000,
+          refunds: [],
+        },
+      ],
+    },
+  ],
+})
+assert.equal(e4.capturedTotal, 0, "E4a: COD not counted as captured")
+assert.equal(e4.medusaRefundedTotal, 0, "E4b: COD 0 refunded")
+
+// E5: Cancelled items template must NOT render per-item unit_price
+const cancelEmailSrc = fs.readFileSync(
+  path.join(__dirname, "../src/subscribers/order-canceled-email.ts"),
+  "utf8"
+)
+assert.equal(
+  cancelEmailSrc.includes("it.unit_price"),
+  false,
+  "E5: Cancelled items must not display un-discounted per-item prices"
+)
+
+console.log("ALL 30 DISPATCH, SHIPMENT, REFUND, CANCEL, EXTRACTOR & BCC TEST CASES PASSED")

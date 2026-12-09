@@ -1,7 +1,10 @@
 // @ts-ignore
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { sendLuxuryEmail, buildLuxuryTemplate, STATUS_EMAIL_BCC } from "../util/email"
-import { resolveCancelPaymentSummary } from "../util/refund-helpers"
+import {
+  extractOrderPaymentAndRefundTotals,
+  resolveCancelPaymentSummary,
+} from "../util/refund-helpers"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -46,6 +49,7 @@ export default async function orderCanceledEmail({
           "items.*",
           "payment_collections.*",
           "payment_collections.payments.*",
+          "payment_collections.payments.captures.*",
           "payment_collections.payments.refunds.*",
           "summary.*",
         ],
@@ -112,33 +116,9 @@ export default async function orderCanceledEmail({
 
   const orderTotal = asNumber(order.total)
   
-  // Calculate ONLY actually captured online payments & actual refunds (never count COD "authorized" or taj-cod)
-  let capturedTotal = 0
-  let medusaRefundedTotal = 0
-  if (order.payment_collections && Array.isArray(order.payment_collections)) {
-    for (const pCol of order.payment_collections) {
-      if (pCol.payments && Array.isArray(pCol.payments)) {
-        for (const p of pCol.payments) {
-          const isCodProvider = String(p.provider_id || "").includes("taj-cod")
-          if (!isCodProvider && p.status === "captured") {
-            capturedTotal += asNumber(p.amount)
-            if (Array.isArray(p.refunds)) {
-              for (const r of p.refunds) {
-                medusaRefundedTotal += asNumber(r?.amount)
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+  // Calculate ONLY actually captured online payments & actual refunds (works for captured, refunded, partially_refunded)
   const meta = (order.metadata || {}) as Record<string, any>
-  if (capturedTotal === 0 && meta.converted_to_prepaid_at && Number(meta.online_paid_now || 0) > 0) {
-    capturedTotal = asNumber(meta.online_paid_now)
-  }
-  if (capturedTotal === 0 && meta.payment_split_mode !== "full_cod" && order.summary?.paid_total != null) {
-    capturedTotal = asNumber(order.summary.paid_total)
-  }
+  const { capturedTotal, medusaRefundedTotal } = extractOrderPaymentAndRefundTotals(order)
 
   const isPartialCod = meta.payment_split_mode === "partial_cod" && !meta.converted_to_prepaid_at
   const cancelSummary = resolveCancelPaymentSummary({
@@ -260,7 +240,7 @@ export default async function orderCanceledEmail({
           <td style="padding: 14px 16px; ${isLast ? "" : "border-bottom: 1px solid #F1F5F9;"}">
             <div style="font-size: 13.5px; font-weight: 700; color: #0F172A;">${it.title}</div>
             ${variantDisplay}
-            <div style="font-size: 12px; color: #94A3B8; margin-top: 3px;">Qty: ${it.quantity} &bull; ${fmt(asNumber(it.unit_price) * it.quantity)}</div>
+            <div style="font-size: 12px; color: #94A3B8; margin-top: 3px;">Qty: ${it.quantity}</div>
           </td>
         </tr>
       `

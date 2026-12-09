@@ -118,3 +118,67 @@ export function resolveCancelPaymentSummary(input: {
     unpaidBalance: 0,
   }
 }
+
+function toFiniteNumber(val: unknown): number {
+  if (val == null) return 0
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0
+  if (typeof val === "string") {
+    const n = parseFloat(val)
+    return Number.isFinite(n) ? n : 0
+  }
+  if (typeof (val as any).toNumber === "function") return Number((val as any).toNumber()) || 0
+  if (typeof (val as any).value !== "undefined") return Number((val as any).value) || 0
+  const n = Number(val)
+  return Number.isFinite(n) ? n : 0
+}
+
+export function extractOrderPaymentAndRefundTotals(order: any): {
+  capturedTotal: number
+  medusaRefundedTotal: number
+} {
+  let capturedTotal = 0
+  let medusaRefundedTotal = 0
+
+  const pCols = Array.isArray(order?.payment_collections) ? order.payment_collections : []
+  for (const pCol of pCols) {
+    const payments = Array.isArray(pCol?.payments) ? pCol.payments : []
+    for (const p of payments) {
+      const isCodProvider = String(p?.provider_id || "").includes("taj-cod")
+      if (isCodProvider) continue
+
+      const status = String(p?.status || "").toLowerCase()
+      const hasRefunds = Array.isArray(p?.refunds) && p.refunds.length > 0
+      const hasCaptures = Array.isArray(p?.captures) && p.captures.length > 0
+      const capturedAmt = toFiniteNumber(p?.captured_amount)
+      const isPaidOrRefunded =
+        status === "captured" ||
+        status === "refunded" ||
+        status === "partially_refunded" ||
+        hasRefunds ||
+        hasCaptures ||
+        capturedAmt > 0
+
+      if (!isPaidOrRefunded) continue
+
+      capturedTotal += capturedAmt > 0 ? capturedAmt : toFiniteNumber(p?.amount)
+      if (Array.isArray(p?.refunds)) {
+        for (const r of p.refunds) {
+          medusaRefundedTotal += toFiniteNumber(r?.amount)
+        }
+      }
+    }
+  }
+
+  const meta = (order?.metadata || {}) as Record<string, any>
+  if (capturedTotal === 0 && meta.converted_to_prepaid_at && Number(meta.online_paid_now || 0) > 0) {
+    capturedTotal = toFiniteNumber(meta.online_paid_now)
+  }
+  if (capturedTotal === 0 && meta.payment_split_mode !== "full_cod" && order?.summary?.paid_total != null) {
+    capturedTotal = toFiniteNumber(order.summary.paid_total)
+  }
+
+  return {
+    capturedTotal: Number(capturedTotal.toFixed(2)),
+    medusaRefundedTotal: Number(medusaRefundedTotal.toFixed(2)),
+  }
+}
