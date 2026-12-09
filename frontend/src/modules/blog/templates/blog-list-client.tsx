@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { BlogPost, BlogCategory } from "@lib/blog/types"
@@ -35,6 +35,12 @@ export default function BlogListClient({
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [sortBy, setSortBy] = useState<"latest" | "popular">("popular")
+  const [currentPage, setCurrentPage] = useState<number>(1)
+  const POSTS_PER_PAGE = 9
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [selectedCategory, searchQuery, sortBy])
 
   const filteredPosts = useMemo(() => {
     let result = posts.filter((post) => {
@@ -231,53 +237,102 @@ export default function BlogListClient({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {filteredPosts.map((post) => (
-            <Link
-              key={post.id}
-              href={`/${countryCode}/blog/${post.id}`}
-              className="group bg-white rounded-3xl border border-amber-200/60 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between hover:border-amber-400"
-            >
-              <div>
-                <div className="relative aspect-[16/10] overflow-hidden bg-amber-50">
-                  <Image
-                    src={post.image}
-                    alt={post.title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3.5 left-3.5">
-                    <span className="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-amber-950 font-bold text-[10px] uppercase tracking-wider border border-amber-200/80 shadow-xs">
-                      {post.category}
-                    </span>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {filteredPosts
+              .slice((currentPage - 1) * POSTS_PER_PAGE, currentPage * POSTS_PER_PAGE)
+              .map((post) => (
+              <Link
+                key={post.id}
+                href={`/${countryCode}/blog/${post.id}`}
+                className="group bg-white rounded-3xl border border-amber-200/60 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between hover:border-amber-400"
+              >
+                <div>
+                  <div className="relative aspect-[16/10] overflow-hidden bg-amber-50">
+                    <Image
+                      src={post.image}
+                      alt={post.title}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute top-3.5 left-3.5">
+                      <span className="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-amber-950 font-bold text-[10px] uppercase tracking-wider border border-amber-200/80 shadow-xs">
+                        {post.category}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-7 space-y-3">
+                    <h3 className="font-cormorant text-xl sm:text-2xl font-bold text-slate-900 group-hover:text-amber-800 transition-colors leading-snug line-clamp-2">
+                      {post.title}
+                    </h3>
+
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3 font-normal">
+                      {post.excerpt}
+                    </p>
                   </div>
                 </div>
 
-                <div className="p-6 sm:p-7 space-y-3">
-                  <h3 className="font-cormorant text-xl sm:text-2xl font-bold text-slate-900 group-hover:text-amber-800 transition-colors leading-snug line-clamp-2">
-                    {post.title}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3 font-normal">
-                    {post.excerpt}
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-6 sm:p-7 pt-0 border-t border-slate-100 mt-2 flex items-center justify-between text-xs text-slate-400 font-medium">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[10px]">
-                    TP
+                <div className="p-6 sm:p-7 pt-0 border-t border-slate-100 mt-2 flex items-center justify-between text-xs text-slate-400 font-medium">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[10px]">
+                      TP
+                    </span>
+                    <span className="text-slate-600 font-medium">{post.readTime}</span>
+                  </div>
+                  <span className="text-amber-700 font-bold group-hover:translate-x-1 transition-transform flex items-center gap-0.5">
+                    Read Article →
                   </span>
-                  <span className="text-slate-600 font-medium">{post.readTime}</span>
                 </div>
-                <span className="text-amber-700 font-bold group-hover:translate-x-1 transition-transform flex items-center gap-0.5">
-                  Read Article →
-                </span>
+              </Link>
+            ))}
+          </div>
+
+          {Math.ceil(filteredPosts.length / POSTS_PER_PAGE) > 1 && (() => {
+            const totalPages = Math.ceil(filteredPosts.length / POSTS_PER_PAGE)
+            const safePage = Math.min(currentPage, totalPages)
+            const goToPage = (p: number) => {
+              setCurrentPage(p)
+              if (typeof window !== "undefined") {
+                window.scrollTo({ top: 240, behavior: "smooth" })
+              }
+            }
+            return (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+                <button
+                  type="button"
+                  onClick={() => goToPage(Math.max(1, safePage - 1))}
+                  disabled={safePage <= 1}
+                  className="px-4 py-2 rounded-xl border border-amber-200 bg-white text-xs font-bold text-slate-700 hover:border-amber-400 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => goToPage(p)}
+                    className={`w-9 h-9 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      p === safePage
+                        ? "bg-slate-900 text-white"
+                        : "bg-white border border-amber-200 text-slate-700 hover:border-amber-400"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => goToPage(Math.min(totalPages, safePage + 1))}
+                  disabled={safePage >= totalPages}
+                  className="px-4 py-2 rounded-xl border border-amber-200 bg-white text-xs font-bold text-slate-700 hover:border-amber-400 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
               </div>
-            </Link>
-          ))}
-        </div>
+            )
+          })()}
+        </>
       )}
 
       {/* Taj Petha Trust Ribbon */}
