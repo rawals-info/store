@@ -9,6 +9,7 @@ import {
   buildLink,
   buildList,
   buildSignOff,
+  STATUS_EMAIL_BCC,
 } from "../util/email"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
@@ -81,6 +82,7 @@ export async function sendRefundConfirmationEmail(params: RefundEmailParams): Pr
     name: customerName,
     subject: `${refundTypeLabel}${hasAmount ? ` (${fmtInr(refundAmountInr)})` : ""} - Order #${displayId} - Taj Petha`,
     html: buildLuxuryTemplate(refundTypeLabel, body),
+    bcc: STATUS_EMAIL_BCC,
   })
 }
 

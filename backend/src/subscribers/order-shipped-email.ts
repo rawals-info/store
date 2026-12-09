@@ -1,6 +1,6 @@
 // @ts-ignore
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { sendLuxuryEmail, buildLuxuryTemplate } from "../util/email"
+import { sendLuxuryEmail, buildLuxuryTemplate, STATUS_EMAIL_BCC } from "../util/email"
 import { buildTrackOrderUrl, enqueueOrderWhatsAppMessage } from "../util/order-notifications"
 import { buildOrderDispatchedWhatsAppMessage } from "../util/whatsapp"
 import { Modules } from "@medusajs/framework/utils"
@@ -395,6 +395,7 @@ export default async function orderShippedEmail({
     name: customerName,
     subject: `Your Taj Petha Order #${displayId} Has Been Dispatched`,
     html: emailHtml,
+    bcc: STATUS_EMAIL_BCC,
   })
 
   console.log(`[ShippingEmail] Shipping notification sent successfully to ${order.email}`)

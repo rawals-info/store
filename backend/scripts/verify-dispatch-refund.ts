@@ -8,8 +8,10 @@ import {
 } from "../src/util/tracking-and-email-helpers"
 import {
   computeRemainingRefundable,
+  resolveCancelPaymentSummary,
   validateRefundRequest,
 } from "../src/util/refund-helpers"
+import { buildBccList, STATUS_EMAIL_BCC } from "../src/util/email"
 
 // T1: Medusa placeholder "#" in tracking_url must NOT hide tracking_number
 const raw1 = extractTrackingFromLabels([{ tracking_url: "#", tracking_number: "7D146342958" }])
@@ -107,4 +109,73 @@ const balExhausted = computeRemainingRefundable({
 })
 assert.equal(validateRefundRequest(1, balExhausted).valid, false, "T9f: reject when fully refunded")
 
-console.log("ALL 15 DISPATCH, SHIPMENT & REFUND TEST CASES PASSED")
+// C1: #115347 partial refund via metadata (₹700 out of ₹1275) -> MUST NOT claim ₹1275 full refund!
+const c1 = resolveCancelPaymentSummary({
+  capturedTotal: 1275,
+  manualRefundTotalInr: 700,
+  orderTotal: 1677.99,
+  isPartialCod: false,
+})
+assert.equal(c1.kind, "partial_refunded", "C1a: partial_refunded")
+assert.equal(c1.refundedAmount, 700, "C1b: exact ₹700 refunded")
+assert.equal(c1.capturedAmount, 1275, "C1c: ₹1275 captured")
+
+// C2: Medusa partial refund (₹700 out of ₹1275)
+const c2 = resolveCancelPaymentSummary({
+  capturedTotal: 1275,
+  medusaRefundedTotal: 700,
+  orderTotal: 1275,
+  isPartialCod: false,
+})
+assert.equal(c2.kind, "partial_refunded", "C2a: medusa partial_refunded")
+assert.equal(c2.refundedAmount, 700, "C2b: exact ₹700")
+
+// C3: Full refund processed
+const c3 = resolveCancelPaymentSummary({
+  capturedTotal: 1275,
+  medusaRefundedTotal: 1275,
+  orderTotal: 1275,
+  isPartialCod: false,
+})
+assert.equal(c3.kind, "full_refunded", "C3a: full_refunded")
+assert.equal(c3.refundedAmount, 1275, "C3b: full ₹1275")
+
+// C4: Prepaid cancelled before any refund issued -> policy review (never blindly promise full refund)
+const c4 = resolveCancelPaymentSummary({
+  capturedTotal: 1275,
+  orderTotal: 1275,
+  isPartialCod: false,
+})
+assert.equal(c4.kind, "prepaid_pending_review", "C4: prepaid_pending_review")
+
+// C5: 50% Advance + 50% COD cancelled before refund
+const c5 = resolveCancelPaymentSummary({
+  capturedTotal: 500,
+  orderTotal: 1000,
+  isPartialCod: true,
+})
+assert.equal(c5.kind, "partial_cod_pending_review", "C5a: partial_cod_pending_review")
+assert.equal(c5.unpaidBalance, 500, "C5b: unpaid COD ₹500")
+
+// C6: 100% COD cancelled
+const c6 = resolveCancelPaymentSummary({
+  capturedTotal: 0,
+  orderTotal: 1000,
+  isPartialCod: false,
+})
+assert.equal(c6.kind, "cod_unpaid", "C6: cod_unpaid")
+
+// B1 & B2: Status email BCC ("rawals.info@gmail.com") & deduplication when testing with same email
+assert.equal(STATUS_EMAIL_BCC, "rawals.info@gmail.com", "B1a: exact BCC address")
+assert.deepEqual(
+  buildBccList("customer@example.com", STATUS_EMAIL_BCC),
+  [{ email: "rawals.info@gmail.com" }],
+  "B1b: BCC added for customer email"
+)
+assert.equal(
+  buildBccList("RAWALS.INFO@gmail.com", STATUS_EMAIL_BCC),
+  undefined,
+  "B2: skip BCC when recipient is already rawals.info@gmail.com"
+)
+
+console.log("ALL 23 DISPATCH, SHIPMENT, REFUND, CANCEL & BCC TEST CASES PASSED")

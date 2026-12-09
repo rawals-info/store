@@ -1,6 +1,7 @@
 // @ts-ignore
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { sendLuxuryEmail, buildLuxuryTemplate } from "../util/email"
+import { sendLuxuryEmail, buildLuxuryTemplate, STATUS_EMAIL_BCC } from "../util/email"
+import { resolveCancelPaymentSummary } from "../util/refund-helpers"
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
 
@@ -45,6 +46,7 @@ export default async function orderCanceledEmail({
           "items.*",
           "payment_collections.*",
           "payment_collections.payments.*",
+          "payment_collections.payments.refunds.*",
           "summary.*",
         ],
         filters: {
@@ -110,8 +112,9 @@ export default async function orderCanceledEmail({
 
   const orderTotal = asNumber(order.total)
   
-  // Calculate ONLY actually captured online payments (never count COD "authorized" or taj-cod)
+  // Calculate ONLY actually captured online payments & actual refunds (never count COD "authorized" or taj-cod)
   let capturedTotal = 0
+  let medusaRefundedTotal = 0
   if (order.payment_collections && Array.isArray(order.payment_collections)) {
     for (const pCol of order.payment_collections) {
       if (pCol.payments && Array.isArray(pCol.payments)) {
@@ -119,6 +122,11 @@ export default async function orderCanceledEmail({
           const isCodProvider = String(p.provider_id || "").includes("taj-cod")
           if (!isCodProvider && p.status === "captured") {
             capturedTotal += asNumber(p.amount)
+            if (Array.isArray(p.refunds)) {
+              for (const r of p.refunds) {
+                medusaRefundedTotal += asNumber(r?.amount)
+              }
+            }
           }
         }
       }
@@ -133,49 +141,90 @@ export default async function orderCanceledEmail({
   }
 
   const isPartialCod = meta.payment_split_mode === "partial_cod" && !meta.converted_to_prepaid_at
-  // Determine Payment & Refund Case
+  const cancelSummary = resolveCancelPaymentSummary({
+    capturedTotal,
+    medusaRefundedTotal,
+    manualRefundTotalInr: meta.manual_refund_total_inr,
+    orderTotal,
+    isPartialCod,
+  })
+
+  // Determine Payment & Refund Case (chargeback-safe: never promise full refund when partial or unreviewed)
   let paymentCardHtml = ""
-  if (capturedTotal > 0 && (capturedTotal >= orderTotal || !isPartialCod)) {
-    // CASE 1: FULLY PAID ONLINE (including pre-fix orders where order.total > capturedTotal)
+  if (cancelSummary.kind === "full_refunded") {
     paymentCardHtml = `
       <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ECFDF5; border: 1.5px solid #A7F3D0; border-radius: 10px; margin-bottom: 24px;">
         <tr>
           <td style="padding: 18px 20px;">
             <div style="display: inline-block; background-color: #059669; color: #FFFFFF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">
-              Full Refund Initiated
+              Full Refund Processed
             </div>
             <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 800; color: #065F46; margin-bottom: 6px;">
-              ${fmt(capturedTotal)} will be refunded to your account
+              ${fmt(cancelSummary.refundedAmount)} has been refunded to your account
             </div>
             <div style="font-size: 13px; color: #047857; line-height: 1.6;">
-              Because your order was paid online, we have initiated a full refund of <strong>${fmt(capturedTotal)}</strong> back to your original payment source (UPI / Card / NetBanking). Depending on your bank&apos;s settlement schedule, funds will reflect within <strong>3–5 business days</strong>.
+              Your full refund of <strong>${fmt(cancelSummary.refundedAmount)}</strong> has been processed back to your original payment source (UPI / Card / NetBanking). Depending on your bank&apos;s settlement schedule, funds will reflect within <strong>3–5 business days</strong>.
             </div>
           </td>
         </tr>
       </table>
     `
-  } else if (capturedTotal > 0 && capturedTotal < orderTotal) {
-    // CASE 2: PARTIALLY PAID
-    const remainingAmount = Math.max(0, orderTotal - capturedTotal)
+  } else if (cancelSummary.kind === "partial_refunded") {
     paymentCardHtml = `
       <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFBEB; border: 1.5px solid #FDE68A; border-radius: 10px; margin-bottom: 24px;">
         <tr>
           <td style="padding: 18px 20px;">
             <div style="display: inline-block; background-color: #D97706; color: #FFFFFF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">
-              Partial Refund Initiated
+              Partial Refund Processed
             </div>
             <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 800; color: #92400E; margin-bottom: 6px;">
-              ${fmt(capturedTotal)} will be refunded to your account
+              ${fmt(cancelSummary.refundedAmount)} has been refunded to your account
             </div>
             <div style="font-size: 13px; color: #B45309; line-height: 1.6;">
-              A refund for the paid portion of <strong>${fmt(capturedTotal)}</strong> has been initiated back to your original payment method (3–5 business days). The unpaid balance of <strong>${fmt(remainingAmount)}</strong> has been cancelled. No further charges will occur.
+              A partial refund of <strong>${fmt(cancelSummary.refundedAmount)}</strong> (out of <strong>${fmt(cancelSummary.capturedAmount)}</strong> paid online) has been processed back to your original payment method as per our cancellation &amp; perishable goods policy. Funds will reflect within <strong>3–5 business days</strong>.${cancelSummary.unpaidBalance > 0 && isPartialCod ? ` The unpaid balance of <strong>${fmt(cancelSummary.unpaidBalance)}</strong> has been cancelled.` : ""}
+            </div>
+          </td>
+        </tr>
+      </table>
+    `
+  } else if (cancelSummary.kind === "partial_cod_pending_review") {
+    paymentCardHtml = `
+      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFBEB; border: 1.5px solid #FDE68A; border-radius: 10px; margin-bottom: 24px;">
+        <tr>
+          <td style="padding: 18px 20px;">
+            <div style="display: inline-block; background-color: #D97706; color: #FFFFFF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">
+              Cancellation Recorded &bull; Policy Review
+            </div>
+            <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 800; color: #92400E; margin-bottom: 6px;">
+              Paid Advance: ${fmt(cancelSummary.capturedAmount)}
+            </div>
+            <div style="font-size: 13px; color: #B45309; line-height: 1.6;">
+              Your order has been cancelled and the unpaid COD balance of <strong>${fmt(cancelSummary.unpaidBalance)}</strong> has been cancelled. Any eligible refund on your paid advance of <strong>${fmt(cancelSummary.capturedAmount)}</strong> under our cancellation &amp; perishable goods policy will be processed within <strong>3–5 business days</strong>.
+            </div>
+          </td>
+        </tr>
+      </table>
+    `
+  } else if (cancelSummary.kind === "prepaid_pending_review") {
+    paymentCardHtml = `
+      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFBEB; border: 1.5px solid #FDE68A; border-radius: 10px; margin-bottom: 24px;">
+        <tr>
+          <td style="padding: 18px 20px;">
+            <div style="display: inline-block; background-color: #D97706; color: #FFFFFF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 10px; border-radius: 9999px; margin-bottom: 8px;">
+              Cancellation Recorded &bull; Refund Review
+            </div>
+            <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 800; color: #92400E; margin-bottom: 6px;">
+              Order Cancelled &bull; Paid Online: ${fmt(cancelSummary.capturedAmount)}
+            </div>
+            <div style="font-size: 13px; color: #B45309; line-height: 1.6;">
+              Your cancellation has been recorded. Any eligible refund under our cancellation &amp; perishable goods policy will be processed back to your original payment source (UPI / Card / NetBanking) within <strong>3–5 business days</strong>.
             </div>
           </td>
         </tr>
       </table>
     `
   } else {
-    // CASE 3: UNPAID / ZERO PAYMENT CHARGED
+    // CASE: UNPAID / COD
     paymentCardHtml = `
       <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 10px; margin-bottom: 24px;">
         <tr>
@@ -280,6 +329,7 @@ export default async function orderCanceledEmail({
     name: customerName,
     subject: `Your Taj Petha Order #${displayId} Has Been Cancelled`,
     html: buildLuxuryTemplate("Order Cancelled", body),
+    bcc: STATUS_EMAIL_BCC,
   })
 
   console.log(`[CanceledEmail] Cancellation email successfully sent to ${order.email}`)

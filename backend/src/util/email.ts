@@ -310,6 +310,27 @@ export function buildSignOff(name: string = "The Taj Petha Family") {
   `
 }
 
+export const STATUS_EMAIL_BCC = "rawals.info@gmail.com"
+
+export function buildBccList(
+  to: string,
+  bcc?: string | string[]
+): Array<{ email: string }> | undefined {
+  if (!bcc) return undefined
+  const rawList = Array.isArray(bcc) ? bcc : [bcc]
+  const toNorm = String(to || "").trim().toLowerCase()
+  const seen = new Set<string>()
+  const result: Array<{ email: string }> = []
+  for (const item of rawList) {
+    const clean = String(item || "").trim()
+    const norm = clean.toLowerCase()
+    if (!clean || norm === toNorm || seen.has(norm)) continue
+    seen.add(norm)
+    result.push({ email: clean })
+  }
+  return result.length > 0 ? result : undefined
+}
+
 /**
  * Core Brevo Email Sender
  */
@@ -318,11 +339,13 @@ export async function sendLuxuryEmail({
   name,
   subject,
   html,
+  bcc,
 }: {
   to: string
   name?: string
   subject: string
   html: string
+  bcc?: string | string[]
 }) {
   const email = new Brevo.SendSmtpEmail()
   email.sender = {
@@ -335,6 +358,10 @@ export async function sendLuxuryEmail({
       name: name ?? to,
     },
   ]
+  const bccList = buildBccList(to, bcc)
+  if (bccList) {
+    email.bcc = bccList
+  }
   email.subject = subject
   email.htmlContent = html
 

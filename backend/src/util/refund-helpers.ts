@@ -45,3 +45,76 @@ export function validateRefundRequest(
   }
   return { valid: true, amount: rounded }
 }
+
+export type CancelPaymentSummaryKind =
+  | "partial_refunded"
+  | "full_refunded"
+  | "prepaid_pending_review"
+  | "partial_cod_pending_review"
+  | "cod_unpaid"
+
+export interface CancelPaymentSummary {
+  kind: CancelPaymentSummaryKind
+  capturedAmount: number
+  refundedAmount: number
+  unpaidBalance: number
+}
+
+export function resolveCancelPaymentSummary(input: {
+  capturedTotal: number
+  medusaRefundedTotal?: number
+  manualRefundTotalInr?: number | string | null
+  orderTotal: number
+  isPartialCod: boolean
+}): CancelPaymentSummary {
+  const captured = Math.max(0, Number(input.capturedTotal || 0))
+  const orderTotal = Math.max(0, Number(input.orderTotal || 0))
+  const refunded = Number(
+    (
+      Math.max(0, Number(input.medusaRefundedTotal || 0)) +
+      Math.max(0, Number(input.manualRefundTotalInr || 0))
+    ).toFixed(2)
+  )
+
+  if (captured <= 0) {
+    return {
+      kind: "cod_unpaid",
+      capturedAmount: 0,
+      refundedAmount: 0,
+      unpaidBalance: orderTotal,
+    }
+  }
+
+  if (refunded > 0) {
+    if (refunded >= captured - 0.5) {
+      return {
+        kind: "full_refunded",
+        capturedAmount: captured,
+        refundedAmount: captured,
+        unpaidBalance: 0,
+      }
+    }
+    return {
+      kind: "partial_refunded",
+      capturedAmount: captured,
+      refundedAmount: refunded,
+      unpaidBalance: Math.max(0, Number((orderTotal - captured).toFixed(2))),
+    }
+  }
+
+  if (input.isPartialCod) {
+    return {
+      kind: "partial_cod_pending_review",
+      capturedAmount: captured,
+      refundedAmount: 0,
+      unpaidBalance: Math.max(0, Number((orderTotal - captured).toFixed(2))),
+    }
+  }
+
+  return {
+    kind: "prepaid_pending_review",
+    capturedAmount: captured,
+    refundedAmount: 0,
+    unpaidBalance: 0,
+  }
+}

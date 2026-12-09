@@ -16,6 +16,7 @@ import {
   buildParagraph,
   buildSignOff,
   sendLuxuryEmail,
+  STATUS_EMAIL_BCC,
 } from "./email"
 
 export function getStorefrontBaseUrl(): string {
@@ -135,6 +136,7 @@ export async function sendOutForDeliveryEmail(
       name: customerName,
       subject: `Out for Delivery Today: Taj Petha Order #${displayId}`,
       html,
+      bcc: STATUS_EMAIL_BCC,
     })
 
     await orderService.updateOrders(order.id, {
