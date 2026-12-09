@@ -236,4 +236,73 @@ Unlike heavy cream desserts that leave you sluggish, one piece of Paan Petha ref
       },
     ],
   },
+  {
+    id: "how-to-store-agra-petha-in-summer-and-monsoon",
+    title: "How to Store Agra Petha in Summer & Monsoon Without Losing Freshness",
+    excerpt:
+      "Should you refrigerate petha or keep it on the counter? Follow these simple storage rules for humid coastal cities, monsoon weather, and summer heat.",
+    quickAnswer:
+      "Keep Dry White Petha in an airtight container at cool room temperature (or refrigerate in humid coastal weather). Always refrigerate syrup-based Angoori and Paan Petha after opening.",
+    content: `India's climate varies wildly—from dry 42°C summers in Delhi to 90% monsoon humidity in Mumbai and Kerala. Storing your petha correctly keeps every piece as fresh as the day it left Agra.
+
+### Storage Rules by Variety
+- **[Dry White Petha](/in/products/taj-famous-white-petha):** Store in an airtight jar away from direct sunlight. In coastal or monsoon humidity, refrigerating prevents moisture from softening the crisp sugar glaze.
+- **[Kesar Angoori](/in/products/kesar-angoori-petha) & [Paan Petha](/in/products/paan-petha):** Once you break the inner vacuum pouch, transfer to a clean, dry container in the refrigerator and use a dry spoon each time.
+- **[Agra Dalmoth](/in/products/dalmoth):** Keep tightly sealed at room temperature so the lentils and cashews stay crisp for 45–60 days.
+
+### Pro Tip Before Serving
+If refrigerated, let petha sit at room temperature for **10 minutes** before serving—the texture softens slightly and the saffron/cardamom aroma opens up.`,
+    author: "Taj Petha Quality Team",
+    publishDate: "2026-12-08",
+    readTime: "3 min read",
+    category: "Traditional Recipes",
+    tags: ["Storage Guide", "Freshness", "Summer Tips"],
+    image: "/images/blogs/petha-summer-monsoon-storage.webp",
+    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha", "dalmoth"],
+    targetKeywords: [
+      "how to store agra petha",
+      "does petha need fridge",
+      "petha shelf life in summer",
+    ],
+    faqs: [
+      {
+        question: "Should I put Agra Petha in the fridge?",
+        answer:
+          "In cool/dry weather, Dry Petha stays fresh at room temperature. In humid cities or after opening Angoori/Paan Petha, refrigeration keeps it fresher longer.",
+      },
+    ],
+  },
+  {
+    id: "satvik-sweets-for-housewarming-pooja-and-prasad",
+    title: "Pure-Veg Satvik Sweets for Housewarming, Pooja & Temple Prasad Boxes",
+    excerpt:
+      "Need 100% pure vegetarian, onion-and-garlic-free sweets for Griha Pravesh, Satyanarayan Katha, or temple prasad? Why Agra Petha is the purest choice.",
+    quickAnswer:
+      "Agra Petha is 100% pure veg, dairy-free, and prepared without onion, garlic, or preservatives—making it ideal for pooja bhog, fasting prasad, and housewarming gift boxes.",
+    content: `When hosting a **Griha Pravesh (housewarming)**, **Satyanarayan Pooja**, or festive *katha*, families look for *Satvik* sweets that are pure, easy to distribute, and stay fresh even when guests arrive over several days.
+
+### Why Families Choose Agra Petha for Pooja & Gifting
+- **Pure Ash Gourd & Cane Sugar:** Considered *Satvik* and suitable even for *Vrat* / fasting days.
+- **Easy Portioning:** [Kesar Angoori Petha](/in/products/kesar-angoori-petha) and [Dry White Petha](/in/products/taj-famous-white-petha) are neat to plate for *bhog* and prasad distribution without messy drips.
+- **Pairs With Tea-Time Namkeen:** Serve guests [Agra Dalmoth](/in/products/dalmoth) alongside petha for a balanced hospitality tray.`,
+    author: "Taj Petha Agra",
+    publishDate: "2026-12-08",
+    readTime: "3 min read",
+    category: "Gifting & Festivals",
+    tags: ["Satvik Sweets", "Housewarming", "Pooja Prasad"],
+    image: "/images/blogs/satvik-pooja-prasad-petha.webp",
+    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha", "dalmoth"],
+    targetKeywords: [
+      "sweets for housewarming gift india",
+      "pooja prasad sweets online",
+      "satvik sweets online",
+    ],
+    faqs: [
+      {
+        question: "Is Taj Petha suitable for pooja bhog and vrat?",
+        answer:
+          "Yes, our classic White and Kesar Petha are 100% pure vegetarian and made with ash gourd, cane sugar, and saffron.",
+      },
+    ],
+  },
 ]
