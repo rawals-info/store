@@ -2,10 +2,14 @@ import assert from "node:assert/strict"
 import {
   buildManualTrackingUrl,
   extractTrackingFromLabels,
+  normalizeShipmentLabels,
   parseTracking,
   toEmailSafeThumbnail,
 } from "../src/util/tracking-and-email-helpers"
-import { validateRefundAmountInr } from "../src/api/admin/orders/[id]/razorpay-refund/route"
+import {
+  computeRemainingRefundable,
+  validateRefundRequest,
+} from "../src/util/refund-helpers"
 
 // T1: Medusa placeholder "#" in tracking_url must NOT hide tracking_number
 const raw1 = extractTrackingFromLabels([{ tracking_url: "#", tracking_number: "7D146342958" }])
@@ -24,17 +28,28 @@ assert.equal(t2.hasTracking, false, "T2b: hasTracking false")
 assert.equal(t2.trackingNumber, "Dispatched & Handed Over", "T2c: safe fallback text")
 assert.equal(t2.trackingUrl, "", "T2d: no broken # URL")
 
-// T3: Prefix syntax in core Medusa modal ("DTDC:7D146342958")
-const t3 = parseTracking("DTDC:7D146342958")
-assert.equal(t3.courierName, "DTDC Express Air", "T3a: DTDC prefix")
-assert.equal(t3.trackingNumber, "7D146342958", "T3b: AWB extracted")
-assert.equal(t3.trackingUrl, "https://www.aftership.com/track/dtdc/7D146342958", "T3c: AfterShip DTDC URL")
+// T3: Prefix syntax in built-in Medusa modal ("DTDC:7D146342958")
+const norm3 = normalizeShipmentLabels([{ tracking_number: "DTDC:7D146342958", tracking_url: "#" }])
+assert.equal(norm3.detectedCourierCode, "dtdc", "T3a: detectedCourierCode")
+assert.equal(norm3.labels.length, 1, "T3b: 1 normalized label")
+assert.equal(norm3.labels[0].tracking_number, "7D146342958", "T3c: clean AWB")
+assert.equal(
+  norm3.labels[0].tracking_url,
+  "https://www.aftership.com/track/dtdc/7D146342958",
+  "T3d: replaced '#' with AfterShip DTDC URL"
+)
 
 // T4: AfterShip URL path format
-const t4 = parseTracking("http://aftership.com/track/dtdc/7D146342958?")
-assert.equal(t4.courierName, "DTDC Express Air", "T4a: AfterShip courier")
-assert.equal(t4.trackingNumber, "7D146342958", "T4b: AfterShip AWB")
-assert.equal(t4.trackingUrl, "https://www.aftership.com/track/dtdc/7D146342958", "T4c: Normalized HTTPS URL")
+const norm4 = normalizeShipmentLabels([
+  { tracking_number: "http://aftership.com/track/dtdc/7D146342958?", tracking_url: "#" },
+])
+assert.equal(norm4.detectedCourierCode, "dtdc", "T4a: AfterShip courier")
+assert.equal(norm4.labels[0].tracking_number, "7D146342958", "T4b: AfterShip AWB")
+assert.equal(
+  norm4.labels[0].tracking_url,
+  "https://www.aftership.com/track/dtdc/7D146342958",
+  "T4c: Normalized HTTPS URL"
+)
 
 // T5: Manual tracking URL builder
 assert.equal(
@@ -62,14 +77,34 @@ assert.equal(
   "T7: Relative path made absolute"
 )
 
-// T8 & T9: Refund amount validation & exact paise conversion
-assert.equal(validateRefundAmountInr(0).valid, false, "T8a: reject 0")
-assert.equal(validateRefundAmountInr(-50).valid, false, "T8b: reject negative")
-assert.equal(validateRefundAmountInr("abc").valid, false, "T8c: reject NaN")
-assert.equal(validateRefundAmountInr(0.5).valid, false, "T8d: reject < ₹1")
-const t9 = validateRefundAmountInr(700)
-assert.equal(t9.valid, true, "T9a: valid ₹700")
-assert.equal(t9.amountInr, 700, "T9b: exact INR")
-assert.equal(t9.paise, 70000, "T9c: exact paise")
+// T8: Refund balance calculation with prior Medusa & manual refunds
+const balFresh = computeRemainingRefundable({ capturedAmount: 1275 })
+assert.equal(balFresh.remainingRefundable, 1275, "T8a: fresh payment")
 
-console.log("ALL 9 DISPATCH & REFUND TEST CASES PASSED")
+const balAfter700 = computeRemainingRefundable({
+  capturedAmount: 1275,
+  medusaRefunds: [{ amount: 700 }],
+})
+assert.equal(balAfter700.alreadyRefunded, 700, "T8b: medusa refund counted")
+assert.equal(balAfter700.remainingRefundable, 575, "T8c: remaining 575")
+
+const balWithManual = computeRemainingRefundable({
+  capturedAmount: 1275,
+  manualRefundTotalInr: 700,
+})
+assert.equal(balWithManual.remainingRefundable, 575, "T8d: manual refund #115347 counted")
+
+// T9: Over-refund & invalid refund rejection
+assert.equal(validateRefundRequest(0, balFresh).valid, false, "T9a: reject 0")
+assert.equal(validateRefundRequest(-50, balFresh).valid, false, "T9b: reject negative")
+assert.equal(validateRefundRequest("abc", balFresh).valid, false, "T9c: reject NaN")
+assert.equal(validateRefundRequest(600, balAfter700).valid, false, "T9d: reject over remaining 575")
+assert.equal(validateRefundRequest(575, balAfter700).valid, true, "T9e: allow exact remaining 575")
+
+const balExhausted = computeRemainingRefundable({
+  capturedAmount: 1275,
+  medusaRefunds: [{ amount: 700 }, { amount: 575 }],
+})
+assert.equal(validateRefundRequest(1, balExhausted).valid, false, "T9f: reject when fully refunded")
+
+console.log("ALL 15 DISPATCH, SHIPMENT & REFUND TEST CASES PASSED")

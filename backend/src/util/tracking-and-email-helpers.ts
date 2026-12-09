@@ -201,3 +201,52 @@ export function toEmailSafeThumbnail(
 
   return url
 }
+
+export interface ShipmentLabelInput {
+  tracking_number?: string | null
+  tracking_url?: string | null
+  label_url?: string | null
+}
+
+export function normalizeShipmentLabels(
+  labels: ShipmentLabelInput[] | undefined | null
+): {
+  labels: Array<{ tracking_number: string; tracking_url: string; label_url: string }>
+  detectedCourierCode: string | null
+} {
+  if (!Array.isArray(labels) || labels.length === 0) {
+    return { labels: [], detectedCourierCode: null }
+  }
+
+  let detectedCourierCode: string | null = null
+  const normalized = labels
+    .map((lbl) => {
+      const raw = extractTrackingFromLabels([lbl])
+      if (!raw) return null
+      const parsed = parseTracking(raw)
+      if (!parsed.hasTracking) return null
+
+      // Detect courier code from prefix or URL so metadata stays in sync
+      const prefix = raw.match(/^([a-zA-Z]+)\s*[:\-]\s*[A-Za-z0-9_-]{4,}$/)
+      if (prefix && COURIER_MAP[prefix[1].toLowerCase()]) {
+        detectedCourierCode = prefix[1].toLowerCase()
+      } else {
+        for (const code of Object.keys(COURIER_MAP)) {
+          if (parsed.trackingUrl.toLowerCase().includes(`/${code}/`) || parsed.trackingUrl.toLowerCase().includes(`${code}.`)) {
+            detectedCourierCode = code
+            break
+          }
+        }
+      }
+
+      const finalUrl = parsed.trackingUrl || sanitizeTrackingCandidate(lbl?.tracking_url)
+      return {
+        tracking_number: parsed.trackingNumber,
+        tracking_url: finalUrl,
+        label_url: sanitizeTrackingCandidate(lbl?.label_url) || finalUrl,
+      }
+    })
+    .filter((x): x is { tracking_number: string; tracking_url: string; label_url: string } => x !== null)
+
+  return { labels: normalized, detectedCourierCode }
+}

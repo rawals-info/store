@@ -87,10 +87,11 @@ export async function sendRefundConfirmationEmail(params: RefundEmailParams): Pr
 export default async function orderRefundedEmail({
   event,
   container,
-}: SubscriberArgs<{ order_id?: string; id?: string; amount?: number }>) {
+}: SubscriberArgs<{ order_id?: string; id?: string; amount?: number; reason?: string }>) {
   const payload = (event?.data || {}) as Record<string, any>
   let orderId: string | undefined = payload.order_id
   let paymentAmount: number | undefined = typeof payload.amount === "number" ? payload.amount : undefined
+  const reason: string | undefined = typeof payload.reason === "string" ? payload.reason : undefined
 
   // Medusa v2 emits payment.refunded with { id: "pay_..." }, not order_id
   if (!orderId && typeof payload.id === "string") {
@@ -132,6 +133,7 @@ export default async function orderRefundedEmail({
       displayId: order.display_id || order.id,
       refundAmountInr: paymentAmount,
       paidTotalInr: order.total != null ? Number(order.total) : undefined,
+      reason,
     })
   } catch (err) {
     console.warn("[RefundEmail] Failed to send refund email for order:", orderId, err)
