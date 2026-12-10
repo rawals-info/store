@@ -292,8 +292,10 @@ export default function TrackOrderClient({
     }
   }
 
+  const hasResults = Boolean(orders && orders.length > 0)
+
   return (
-    <div className="bg-[#FAF8F5] min-h-[82vh] pt-28 sm:pt-36 pb-16 font-jakarta">
+    <div className="bg-[#FAF8F5] min-h-[82vh] pt-32 sm:pt-40 pb-16 font-jakarta">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-2 max-w-2xl mx-auto">
@@ -308,9 +310,9 @@ export default function TrackOrderClient({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className={hasResults ? "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" : "space-y-10"}>
           {/* Left / Main Column: Lookup + Order Cards */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className={hasResults ? "lg:col-span-7 space-y-6" : "max-w-2xl mx-auto space-y-6"}>
 
         {/* Lookup Form */}
         <form
@@ -459,8 +461,13 @@ export default function TrackOrderClient({
                           <span>Courier &amp; AWB</span>
                         </div>
                         {order.tracking.waybill ? (
-                          <div className="text-sm font-bold text-slate-900 font-mono truncate">
-                            {order.tracking.courier_name} · {order.tracking.waybill}
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-slate-900 leading-tight">
+                              {order.tracking.courier_name}
+                            </div>
+                            <div className="text-xs font-mono text-slate-600 break-all">
+                              {order.tracking.waybill}
+                            </div>
                           </div>
                         ) : (
                           <div className="text-xs font-medium text-slate-600">
@@ -763,18 +770,18 @@ export default function TrackOrderClient({
         )}
           </div>
 
-          {/* Right Sidebar: Cross-Sell Recommendations & Support */}
-          <aside className="lg:col-span-5 space-y-5">
+          {/* Right Sidebar (when results shown) OR Full-Width Showcase (before search) */}
+          <aside className={hasResults ? "lg:col-span-5 space-y-5" : "space-y-6"}>
             {filteredRecommendations.length > 0 && region && (
               <div className="bg-white rounded-2xl border border-amber-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-amber-700">
                       <Sparkles className="w-3 h-3" />
-                      {orders && orders.length > 0 ? "Try Something New Next" : "Fresh From Agra"}
+                      {hasResults ? "Try Something New Next" : "Fresh From Agra"}
                     </span>
                     <h2 className="font-cormorant text-xl font-bold text-slate-900 leading-tight mt-0.5">
-                      {orders && orders.length > 0
+                      {hasResults
                         ? "Other Specialties You Haven't Tried"
                         : "Customer Favourites"}
                     </h2>
@@ -784,7 +791,7 @@ export default function TrackOrderClient({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className={hasResults ? "grid grid-cols-2 gap-2.5 sm:gap-3" : "grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4"}>
                   {filteredRecommendations.map((product) => (
                     <ProductPreview key={product.id} product={product} region={region} />
                   ))}
