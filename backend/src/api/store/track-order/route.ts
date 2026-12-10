@@ -4,6 +4,12 @@ import type { IOrderModuleService } from "@medusajs/framework/types"
 import { trackDelhiveryShipment } from "../../../util/delhivery"
 import { trackShiprocketShipment } from "../../../util/shiprocket"
 import { computePrepaidConversionOffer } from "../../../util/cod-prepaid"
+import { computeMilestone } from "../../../util/track-order-helpers"
+import {
+  extractTrackingFromLabels,
+  parseTracking,
+  sanitizeTrackingCandidate,
+} from "../../../util/tracking-and-email-helpers"
 
 const SYNC_TTL_MS = 15 * 60 * 1000 // 15 minutes
 
@@ -19,37 +25,6 @@ function formatFallbackEdd(createdAt: string | Date): string {
   const fmt = (d: Date) =>
     d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })
   return `${fmt(min)} – ${fmt(max)}`
-}
-
-function computeMilestone(params: {
-  orderStatus: string
-  fulfillmentStatus: string
-  waybill: string
-  courierStatus: string
-}): { step: number; label: string } {
-  const os = params.orderStatus.toLowerCase()
-  const fs = params.fulfillmentStatus.toLowerCase()
-  const cs = params.courierStatus.toLowerCase()
-
-  if (os === "canceled") return { step: 0, label: "Canceled" }
-  if (fs === "delivered" || cs === "delivered") return { step: 5, label: "Delivered" }
-  if (cs.includes("out for delivery") || cs === "ofd" || cs.includes("out_for_delivery")) {
-    return { step: 4, label: "Out for Delivery" }
-  }
-  if (
-    cs.includes("transit") ||
-    cs.includes("dispatched") ||
-    cs.includes("reached") ||
-    cs.includes("picked") ||
-    fs === "shipped" ||
-    fs === "partially_shipped"
-  ) {
-    return { step: 3, label: "In Transit" }
-  }
-  if (params.waybill || fs === "fulfilled") {
-    return { step: 2, label: "Packed & AWB Booked" }
-  }
-  return { step: 1, label: "Order Confirmed" }
 }
 
 /**
@@ -117,6 +92,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         "shipping_address.postal_code",
         "items.id",
         "items.title",
+        "items.product_handle",
         "items.variant_title",
         "items.quantity",
         "items.detail.quantity",
@@ -147,38 +123,38 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       sorted.map(async (order: any) => {
         const meta = (order.metadata || {}) as Record<string, any>
         const activeFulfillment = (order.fulfillments || []).find((f: any) => !f.canceled_at)
-        const label = activeFulfillment?.labels?.[0]
 
         const isShiprocket = meta.shipping_provider === "shiprocket" || Boolean(meta.shiprocket_waybill)
         const isDelhivery = !isShiprocket && Boolean(meta.delhivery_waybill)
+        const rawLabelTracking = extractTrackingFromLabels(activeFulfillment?.labels)
+        const manualParsed =
+          !isShiprocket && !isDelhivery
+            ? parseTracking(
+                sanitizeTrackingCandidate(meta.manual_tracking_url) ||
+                  sanitizeTrackingCandidate(meta.manual_waybill) ||
+                  rawLabelTracking,
+                meta.manual_courier
+              )
+            : null
+
         const waybill = String(
           (isShiprocket ? meta.shiprocket_waybill : meta.delhivery_waybill) ||
             meta.shiprocket_waybill ||
             meta.delhivery_waybill ||
-            label?.tracking_number ||
+            (manualParsed?.hasTracking ? manualParsed.trackingNumber : "") ||
             ""
         )
         let trackingUrl = String(
           (isShiprocket ? meta.shiprocket_tracking_url : meta.delhivery_tracking_url) ||
             meta.shiprocket_tracking_url ||
             meta.delhivery_tracking_url ||
-            label?.tracking_url ||
+            (manualParsed?.hasTracking ? manualParsed.trackingUrl : "") ||
             ""
         )
         if (!trackingUrl && waybill) {
           trackingUrl = waybill.startsWith("http")
             ? waybill
             : `https://www.aftership.com/track?t=${encodeURIComponent(waybill)}`
-        }
-        const detectManualCourier = (urlStr: string): string => {
-          const u = urlStr.toLowerCase()
-          if (u.includes("dtdc")) return "DTDC Express"
-          if (u.includes("bluedart")) return "BlueDart Express"
-          if (u.includes("indiapost")) return "India Post"
-          if (u.includes("xpressbees")) return "Xpressbees"
-          if (u.includes("ecom")) return "Ecom Express"
-          if (u.includes("shadowfax")) return "Shadowfax"
-          return "Express Courier"
         }
         let statusText = String(
           (isShiprocket ? meta.shiprocket_status : meta.delhivery_status) ||
@@ -197,6 +173,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         const lastSyncIso = isShiprocket ? meta.shiprocket_last_sync : meta.delhivery_last_sync
         const isTerminal =
           order.status === "canceled" ||
+          Boolean(activeFulfillment?.delivered_at) ||
           String(order.fulfillment_status).toLowerCase() === "delivered" ||
           statusText.toLowerCase() === "delivered"
 
@@ -248,6 +225,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           fulfillmentStatus: String(order.fulfillment_status || ""),
           waybill,
           courierStatus: statusText,
+          shippedAt: activeFulfillment?.shipped_at,
+          deliveredAt: activeFulfillment?.delivered_at,
         })
 
         const productItems = (order.items || [])
@@ -255,6 +234,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           .map((i: any) => ({
             id: i.id,
             title: i.title,
+            product_handle: i.product_handle || null,
             variant_title: i.variant_title,
             quantity: Number(i.quantity ?? i.detail?.quantity ?? 1) || 1,
             unit_price: Number(i.unit_price || 0),
@@ -356,7 +336,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
               : isDelhivery
               ? "Delhivery"
               : waybill
-              ? detectManualCourier(trackingUrl)
+              ? manualParsed?.courierName || "Express Air Courier"
               : null,
             courier_name:
               meta.shiprocket_courier ||
@@ -365,10 +345,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
                 : isDelhivery
                 ? "Delhivery Air"
                 : waybill
-                ? detectManualCourier(trackingUrl)
+                ? manualParsed?.courierName || "Express Air Courier"
                 : null),
             waybill: waybill || null,
             tracking_url: trackingUrl || null,
+            delivered_at: activeFulfillment?.delivered_at || null,
+            shipped_at: activeFulfillment?.shipped_at || null,
             status_text: statusText || milestone.label,
             last_location: lastLocation || null,
             estimated_delivery: estimatedDelivery,

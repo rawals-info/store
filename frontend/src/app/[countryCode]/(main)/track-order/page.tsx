@@ -1,6 +1,10 @@
 import { Metadata } from "next"
 import { Suspense } from "react"
 import TrackOrderClient from "@modules/order/components/track-order-client"
+import { getIndiaRegion } from "@lib/constants/india-region"
+import { listProducts } from "@lib/data/products"
+
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: "Track Your Taj Petha Order | Live Status & Delivery",
@@ -31,7 +35,19 @@ export const metadata: Metadata = {
   },
 }
 
-export default function TrackOrderPage() {
+export default async function TrackOrderPage() {
+  const region = await getIndiaRegion()
+  let recommendedProducts: any[] = []
+  try {
+    const { response } = await listProducts({
+      regionId: region.id,
+      queryParams: { limit: 12 },
+    })
+    recommendedProducts = response.products || []
+  } catch {
+    recommendedProducts = []
+  }
+
   return (
     <Suspense
       fallback={
@@ -40,7 +56,7 @@ export default function TrackOrderPage() {
         </div>
       }
     >
-      <TrackOrderClient />
+      <TrackOrderClient recommendedProducts={recommendedProducts} region={region as any} />
     </Suspense>
   )
 }

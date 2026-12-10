@@ -1,15 +1,20 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import ProductPreview from "@modules/products/components/product-preview"
+import { HttpTypes } from "@medusajs/types"
 import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Mail,
   MapPin,
   Package,
   Search,
   ShieldCheck,
+  Star,
   Truck,
   AlertCircle,
   Sparkles,
@@ -61,6 +66,7 @@ interface TrackedOrder {
   items: Array<{
     id: string
     title: string
+    product_handle?: string | null
     variant_title?: string
     quantity: number
     unit_price?: number
@@ -71,6 +77,8 @@ interface TrackedOrder {
     courier_name: string | null
     waybill: string | null
     tracking_url: string | null
+    delivered_at?: string | null
+    shipped_at?: string | null
     status_text: string
     last_location: string | null
     estimated_delivery: string | null
@@ -122,7 +130,13 @@ function loadRazorpayScript(): Promise<boolean> {
   })
 }
 
-export default function TrackOrderClient() {
+export default function TrackOrderClient({
+  recommendedProducts = [],
+  region,
+}: {
+  recommendedProducts?: HttpTypes.StoreProduct[]
+  region?: HttpTypes.StoreRegion
+}) {
   const searchParams = useSearchParams()
   const initialContact = searchParams?.get("contact") || ""
 
@@ -132,6 +146,25 @@ export default function TrackOrderClient() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [orders, setOrders] = useState<TrackedOrder[] | null>(null)
+
+  // Exclude items already present in the customer's tracked orders so we showcase new varieties
+  const filteredRecommendations = useMemo(() => {
+    if (!recommendedProducts.length) return []
+    const orderedHandles = new Set<string>()
+    const orderedTitles = new Set<string>()
+    for (const ord of orders || []) {
+      for (const it of ord.items || []) {
+        if (it.product_handle) orderedHandles.add(it.product_handle.toLowerCase())
+        if (it.title) orderedTitles.add(it.title.toLowerCase())
+      }
+    }
+    const fresh = recommendedProducts.filter((p) => {
+      const h = (p.handle || "").toLowerCase()
+      const t = (p.title || "").toLowerCase()
+      return !orderedHandles.has(h) && !orderedTitles.has(t)
+    })
+    return (fresh.length >= 2 ? fresh : recommendedProducts).slice(0, 4)
+  }, [recommendedProducts, orders])
 
   const baseUrl = (
     process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
@@ -261,19 +294,23 @@ export default function TrackOrderClient() {
 
   return (
     <div className="bg-[#FAF8F5] min-h-[82vh] pt-28 sm:pt-36 pb-16 font-jakarta">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-7">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-2 max-w-2xl mx-auto">
           <span className="inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-[#B45309]">
             Order Status &amp; Delivery
           </span>
           <h1 className="font-cormorant text-3xl sm:text-4xl font-bold text-slate-900">
             Track Your Order
           </h1>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
+          <p className="text-sm text-slate-600">
             Enter your email or 10-digit phone number from checkout to view live courier updates.
           </p>
         </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left / Main Column: Lookup + Order Cards */}
+          <div className="lg:col-span-7 space-y-6">
 
         {/* Lookup Form */}
         <form
@@ -411,7 +448,7 @@ export default function TrackOrderClient() {
                         </div>
                         <div className="text-sm font-bold text-slate-900">
                           {isDelivered
-                            ? "Delivered"
+                            ? formatDate(order.tracking.delivered_at) || "Delivered"
                             : eddDisplay || "3–6 Business Days"}
                         </div>
                       </div>
@@ -645,6 +682,41 @@ export default function TrackOrderClient() {
                       </div>
                     )}
 
+                    {/* Delivered Review & Reorder Card */}
+                    {isDelivered && (
+                      <div className="rounded-xl bg-gradient-to-br from-emerald-50 to-amber-50/70 border border-emerald-200/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                            <span>Delivered Fresh from Agra</span>
+                          </div>
+                          <h3 className="font-cormorant text-lg sm:text-xl font-bold text-slate-900">
+                            Enjoyed your sweets? Leave a quick review!
+                          </h3>
+                          <p className="text-xs text-slate-600">
+                            Share your feedback &amp; use <span className="font-mono font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded">SWEET20</span> + 5% extra Prepaid OFF on your next box.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {order.items[0]?.product_handle ? (
+                            <LocalizedClientLink
+                              href={`/products/${order.items[0].product_handle}#reviews`}
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+                            >
+                              <Star className="w-3.5 h-3.5" />
+                              <span>Rate Order</span>
+                            </LocalizedClientLink>
+                          ) : null}
+                          <LocalizedClientLink
+                            href="/products"
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-amber-300 text-slate-800 text-xs font-bold transition-colors"
+                          >
+                            <span>Order More</span>
+                          </LocalizedClientLink>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Courier Scan History */}
                     {order.tracking.scans.length > 0 && (
                       <div className="border-t border-slate-100 pt-4 space-y-2.5">
@@ -689,6 +761,62 @@ export default function TrackOrderClient() {
             })}
           </div>
         )}
+          </div>
+
+          {/* Right Sidebar: Cross-Sell Recommendations & Support */}
+          <aside className="lg:col-span-5 space-y-5">
+            {filteredRecommendations.length > 0 && region && (
+              <div className="bg-white rounded-2xl border border-amber-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-amber-700">
+                      <Sparkles className="w-3 h-3" />
+                      {orders && orders.length > 0 ? "Try Something New Next" : "Fresh From Agra"}
+                    </span>
+                    <h2 className="font-cormorant text-xl font-bold text-slate-900 leading-tight mt-0.5">
+                      {orders && orders.length > 0
+                        ? "Other Specialties You Haven't Tried"
+                        : "Customer Favourites"}
+                    </h2>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-900 shrink-0">
+                    20% OFF · SWEET20
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {filteredRecommendations.map((product) => (
+                    <ProductPreview key={product.id} product={product} region={region} />
+                  ))}
+                </div>
+
+                <LocalizedClientLink
+                  href="/products"
+                  className="block w-full text-center py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                >
+                  Browse All Agra Sweets &amp; Namkeen &rarr;
+                </LocalizedClientLink>
+              </div>
+            )}
+
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
+              <div className="flex items-center gap-2 text-slate-900">
+                <Mail className="w-4 h-4 text-amber-700 shrink-0" />
+                <h3 className="text-sm font-bold">Need Help With This Order?</h3>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                For delivery assistance, address updates, or refund inquiries, email us with your Order ID at{" "}
+                <a href="mailto:support@tajpetha.in" className="font-bold text-amber-800 hover:underline">
+                  support@tajpetha.in
+                </a>
+                .
+              </p>
+              <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                <strong>Storage Tip:</strong> Refrigerate syrup/paan varieties after opening; keep dry white petha in an airtight jar.
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   )

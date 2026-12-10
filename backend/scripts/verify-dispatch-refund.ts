@@ -14,6 +14,7 @@ import {
   resolveCancelPaymentSummary,
   validateRefundRequest,
 } from "../src/util/refund-helpers"
+import { computeMilestone } from "../src/util/track-order-helpers"
 import { buildBccList, STATUS_EMAIL_BCC } from "../src/util/email"
 import {
   DEFAULT_WHATSAPP_NOTIFICATION_PREFS,
@@ -314,4 +315,39 @@ assert.equal(mergedPartial.delivered_cod, true, "W9a: partial override preserved
 assert.equal(mergedPartial.order_placed_full_cod, true, "W9b: missing keys fall back to defaults")
 assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "unknown_type", "prepaid"), false, "W10: unknown type fail-closed")
 
-console.log("ALL 40+ DISPATCH, SHIPMENT, REFUND, CANCEL, BCC & WHATSAPP TOGGLE TEST CASES PASSED")
+// TO1-TO3: Track Order milestone & DTDC AfterShip label extraction (#115343)
+const to1 = computeMilestone({
+  orderStatus: "pending",
+  fulfillmentStatus: "fulfilled",
+  waybill: "7X124120129",
+  courierStatus: "",
+  shippedAt: "2026-12-04T10:00:00Z",
+  deliveredAt: "2026-12-10T09:50:00Z",
+})
+assert.equal(to1.step, 5, "TO1a: deliveredAt forces Step 5 even if order.fulfillment_status is fulfilled")
+assert.equal(to1.label, "Delivered", "TO1b: label Delivered")
+
+const to2 = computeMilestone({
+  orderStatus: "pending",
+  fulfillmentStatus: "fulfilled",
+  waybill: "7X124120129",
+  courierStatus: "",
+  shippedAt: "2026-12-04T10:00:00Z",
+  deliveredAt: null,
+})
+assert.equal(to2.step, 3, "TO2a: shippedAt forces Step 3 In Transit")
+assert.equal(to2.label, "In Transit", "TO2b: label In Transit")
+
+const to3Raw = extractTrackingFromLabels([
+  { tracking_number: "http://aftership.com/track/dtdc/7X124120129", tracking_url: "#" },
+])
+const to3Parsed = parseTracking(to3Raw)
+assert.equal(to3Parsed.courierName, "DTDC Express Air", "TO3a: DTDC Express Air")
+assert.equal(to3Parsed.trackingNumber, "7X124120129", "TO3b: clean AWB 7X124120129")
+assert.equal(
+  to3Parsed.trackingUrl,
+  "https://www.aftership.com/track/dtdc/7X124120129",
+  "TO3c: clean AfterShip HTTPS URL"
+)
+
+console.log("ALL 45+ DISPATCH, SHIPMENT, REFUND, CANCEL, TRACK-ORDER & WHATSAPP TESTS PASSED")
