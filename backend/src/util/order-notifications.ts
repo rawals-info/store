@@ -1,6 +1,7 @@
 import { Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
-import { appendAuditLog } from "./checkout-settings"
+import { appendAuditLog, getCheckoutSettings } from "./checkout-settings"
+import { shouldSendWhatsAppNotification } from "./whatsapp-prefs"
 import { createRedisQueueBackend } from "./redis-kv"
 import {
   buildOutForDeliveryWhatsAppMessage,
@@ -299,6 +300,17 @@ export async function enqueueOrderWhatsAppMessage(
   if (!cfg.automationEnabled || !params.phone) return false
 
   try {
+    const orderService = container.resolve(Modules.ORDER) as IOrderModuleService
+    const order: any = await orderService.retrieveOrder(params.orderId)
+    const meta = (order?.metadata || {}) as Record<string, any>
+    const splitMode = String(meta.payment_split_mode || "prepaid")
+    const checkoutSettings = await getCheckoutSettings(container)
+
+    if (!shouldSendWhatsAppNotification(checkoutSettings.whatsapp_notifications, params.type, splitMode)) {
+      console.log(`[enqueueOrderWhatsAppMessage] Skipped ${params.type} (${splitMode}): disabled in admin settings`)
+      return false
+    }
+
     const queue = createRedisQueueBackend()
     const res = await enqueueWhatsAppNotification({
       queue,
@@ -309,9 +321,6 @@ export async function enqueueOrderWhatsAppMessage(
     })
     if (!res.queued) return false
 
-    const orderService = container.resolve(Modules.ORDER) as IOrderModuleService
-    const order: any = await orderService.retrieveOrder(params.orderId)
-    const meta = (order?.metadata || {}) as Record<string, any>
     const logs = Array.isArray(meta.whatsapp_logs) ? meta.whatsapp_logs : []
     await orderService.updateOrders(params.orderId, {
       metadata: {

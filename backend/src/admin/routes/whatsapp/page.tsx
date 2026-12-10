@@ -5,6 +5,7 @@ import {
   Container,
   Heading,
   StatusBadge,
+  Switch,
   Table,
   Text,
   Toaster,
@@ -26,6 +27,8 @@ const WhatsAppAdminPage = () => {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [flushing, setFlushing] = useState(false)
+  const [savingPrefs, setSavingPrefs] = useState(false)
+  const [prefs, setPrefs] = useState<Record<string, boolean>>({})
   const [tab, setTab] = useState<TabType>("all")
 
   const loadData = async () => {
@@ -35,6 +38,9 @@ const WhatsAppAdminPage = () => {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Failed to load WhatsApp status")
       setData(json)
+      if (json.notification_prefs) {
+        setPrefs(json.notification_prefs)
+      }
     } catch (err: any) {
       toast.error(err.message || "Failed to load WhatsApp status")
     } finally {
@@ -62,6 +68,31 @@ const WhatsAppAdminPage = () => {
     } finally {
       setFlushing(false)
     }
+  }
+
+  const handleSavePrefs = async () => {
+    setSavingPrefs(true)
+    try {
+      const res = await fetch("/admin/whatsapp", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ whatsapp_notifications: prefs }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Failed to save notification settings")
+      if (json.notification_prefs) setPrefs(json.notification_prefs)
+      toast.success("WhatsApp notification controls saved")
+      await loadData()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save settings")
+    } finally {
+      setSavingPrefs(false)
+    }
+  }
+
+  const togglePref = (key: string, checked: boolean) => {
+    setPrefs((prev) => ({ ...prev, [key]: checked }))
   }
 
   const logs: any[] = data?.logs || []
@@ -140,6 +171,107 @@ const WhatsAppAdminPage = () => {
             </div>
           </div>
         )}
+      </Container>
+
+      {/* WhatsApp Notification Controls */}
+      <Container className="divide-y p-0">
+        <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Heading level="h2">WhatsApp Notification Controls</Heading>
+            <Text size="small" className="text-ui-fg-subtle">
+              Choose which automated WhatsApp updates are sent (COD OTP verification is always active).
+            </Text>
+          </div>
+          <Button
+            variant="primary"
+            size="small"
+            onClick={handleSavePrefs}
+            isLoading={savingPrefs}
+            disabled={loading}
+          >
+            Save Controls
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x">
+          <div className="px-6 py-4 space-y-3">
+            <Text weight="plus" size="small">Order Placed</Text>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>Prepaid Orders</span>
+              <Switch
+                checked={Boolean(prefs.order_placed_prepaid)}
+                onCheckedChange={(v) => togglePref("order_placed_prepaid", v)}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>50% Advance + COD</span>
+              <Switch
+                checked={Boolean(prefs.order_placed_partial_50)}
+                onCheckedChange={(v) => togglePref("order_placed_partial_50", v)}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>100% Full COD</span>
+              <Switch
+                checked={Boolean(prefs.order_placed_full_cod)}
+                onCheckedChange={(v) => togglePref("order_placed_full_cod", v)}
+              />
+            </label>
+          </div>
+
+          <div className="px-6 py-4 space-y-3">
+            <Text weight="plus" size="small">Order Shipped</Text>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>Prepaid Orders</span>
+              <Switch
+                checked={Boolean(prefs.dispatched_prepaid)}
+                onCheckedChange={(v) => togglePref("dispatched_prepaid", v)}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>COD / 50% Advance</span>
+              <Switch
+                checked={Boolean(prefs.dispatched_cod)}
+                onCheckedChange={(v) => togglePref("dispatched_cod", v)}
+              />
+            </label>
+          </div>
+
+          <div className="px-6 py-4 space-y-3">
+            <Text weight="plus" size="small">Out for Delivery</Text>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>Prepaid Orders</span>
+              <Switch
+                checked={Boolean(prefs.out_for_delivery_prepaid)}
+                onCheckedChange={(v) => togglePref("out_for_delivery_prepaid", v)}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>COD / 50% Advance</span>
+              <Switch
+                checked={Boolean(prefs.out_for_delivery_cod)}
+                onCheckedChange={(v) => togglePref("out_for_delivery_cod", v)}
+              />
+            </label>
+          </div>
+
+          <div className="px-6 py-4 space-y-3">
+            <Text weight="plus" size="small">Order Delivered</Text>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>Prepaid Orders</span>
+              <Switch
+                checked={Boolean(prefs.delivered_prepaid)}
+                onCheckedChange={(v) => togglePref("delivered_prepaid", v)}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              <span>COD / 50% Advance</span>
+              <Switch
+                checked={Boolean(prefs.delivered_cod)}
+                onCheckedChange={(v) => togglePref("delivered_cod", v)}
+              />
+            </label>
+          </div>
+        </div>
       </Container>
 
       {/* Scheduled Queue */}

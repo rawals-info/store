@@ -1,6 +1,11 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { IStoreModuleService } from "@medusajs/framework/types"
 import { checkDelhiveryPincode } from "./delhivery"
+import {
+  DEFAULT_WHATSAPP_NOTIFICATION_PREFS,
+  mergeWhatsAppNotificationPrefs,
+  type WhatsAppNotificationPrefs,
+} from "./whatsapp-prefs"
 
 export interface CheckoutSettings {
   prepaid_enabled: boolean
@@ -14,6 +19,7 @@ export interface CheckoutSettings {
   blocked_phones: string
   announcement_enabled: boolean
   announcement_text: string
+  whatsapp_notifications: WhatsAppNotificationPrefs
 }
 
 export interface AuditLogEntry {
@@ -45,6 +51,7 @@ export const DEFAULT_CHECKOUT_SETTINGS: CheckoutSettings = {
   announcement_enabled: true,
   announcement_text:
     "NEW: 50% Advance + Cash on Delivery Available · Pay 100% Online for Extra 5% OFF!",
+  whatsapp_notifications: { ...DEFAULT_WHATSAPP_NOTIFICATION_PREFS },
 }
 
 async function getPrimaryStore(container: any): Promise<any | null> {
@@ -60,6 +67,7 @@ export async function getCheckoutSettings(container: any): Promise<CheckoutSetti
     return {
       ...DEFAULT_CHECKOUT_SETTINGS,
       ...saved,
+      whatsapp_notifications: mergeWhatsAppNotificationPrefs(saved.whatsapp_notifications),
     }
   } catch {
     return { ...DEFAULT_CHECKOUT_SETTINGS }
@@ -79,6 +87,10 @@ export async function updateCheckoutSettings(
     ...DEFAULT_CHECKOUT_SETTINGS,
     ...current,
     ...patch,
+    whatsapp_notifications: mergeWhatsAppNotificationPrefs({
+      ...(current.whatsapp_notifications || {}),
+      ...(patch.whatsapp_notifications || {}),
+    }),
   }
 
   await storeService.updateStores(store.id, {

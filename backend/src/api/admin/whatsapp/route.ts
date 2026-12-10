@@ -1,7 +1,16 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { IOrderModuleService } from "@medusajs/framework/types"
-import { appendAuditLog, getAuditLogs } from "../../../util/checkout-settings"
+import {
+  appendAuditLog,
+  getAuditLogs,
+  getCheckoutSettings,
+  updateCheckoutSettings,
+} from "../../../util/checkout-settings"
+import {
+  mergeWhatsAppNotificationPrefs,
+  type WhatsAppNotificationPrefs,
+} from "../../../util/whatsapp-prefs"
 import { createRedisQueueBackend } from "../../../util/redis-kv"
 import {
   checkEvolutionConnection,
@@ -82,6 +91,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
   const allLogs = await getAuditLogs(req.scope)
   const whatsappLogs = allLogs.filter((l) => l.category === "whatsapp")
+  const checkoutSettings = await getCheckoutSettings(req.scope)
 
   return res.status(200).json({
     config: {
@@ -97,6 +107,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       is_quiet_hours: isQuietHours,
       ist_hour: ist.hour,
     },
+    notification_prefs: checkoutSettings.whatsapp_notifications,
     queued: queuedJobs,
     logs: whatsappLogs,
   })
@@ -154,4 +165,45 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   })
 
   return res.status(200).json(result)
+}
+
+/**
+ * PATCH /admin/whatsapp
+ * Updates per-event & per-payment-mode WhatsApp notification toggles.
+ */
+export async function PATCH(req: MedusaRequest, res: MedusaResponse) {
+  const body = (req.body || {}) as {
+    whatsapp_notifications?: Partial<WhatsAppNotificationPrefs>
+  }
+
+  if (!body.whatsapp_notifications || typeof body.whatsapp_notifications !== "object") {
+    return res.status(400).json({ error: "Missing whatsapp_notifications payload" })
+  }
+
+  const current = await getCheckoutSettings(req.scope)
+  const nextPrefs = mergeWhatsAppNotificationPrefs({
+    ...current.whatsapp_notifications,
+    ...body.whatsapp_notifications,
+  })
+
+  const updated = await updateCheckoutSettings(req.scope, {
+    whatsapp_notifications: nextPrefs,
+  })
+
+  const enabledList = Object.entries(updated.whatsapp_notifications)
+    .filter(([, v]) => Boolean(v))
+    .map(([k]) => k)
+    .join(", ")
+
+  await appendAuditLog(req.scope, {
+    category: "whatsapp",
+    action: "WhatsApp Notification Controls Updated",
+    status: "success",
+    detail: enabledList ? `Enabled: ${enabledList}` : "All order status WhatsApp messages disabled",
+  })
+
+  return res.status(200).json({
+    ok: true,
+    notification_prefs: updated.whatsapp_notifications,
+  })
 }

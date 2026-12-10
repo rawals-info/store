@@ -15,6 +15,11 @@ import {
   validateRefundRequest,
 } from "../src/util/refund-helpers"
 import { buildBccList, STATUS_EMAIL_BCC } from "../src/util/email"
+import {
+  DEFAULT_WHATSAPP_NOTIFICATION_PREFS,
+  mergeWhatsAppNotificationPrefs,
+  shouldSendWhatsAppNotification,
+} from "../src/util/whatsapp-prefs"
 
 // T1: Medusa placeholder "#" in tracking_url must NOT hide tracking_number
 const raw1 = extractTrackingFromLabels([{ tracking_url: "#", tracking_number: "7D146342958" }])
@@ -267,4 +272,46 @@ assert.equal(
   "E5: Cancelled items must not display un-discounted per-item prices"
 )
 
-console.log("ALL 30 DISPATCH, SHIPMENT, REFUND, CANCEL, EXTRACTOR & BCC TEST CASES PASSED")
+// W1-W5: Default WhatsApp notification preferences (Order Placed ON, Shipped/OFD/Delivered OFF)
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "delivered", "prepaid"), false, "W1a: delivered prepaid OFF by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "delivered", "full_cod"), false, "W1b: delivered COD OFF by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "dispatched", "prepaid"), false, "W2a: dispatched prepaid OFF by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "dispatched", "partial_50"), false, "W2b: dispatched partial_50 OFF by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "out_for_delivery", "prepaid"), false, "W3a: OFD prepaid OFF by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "out_for_delivery", "full_cod"), false, "W3b: OFD COD OFF by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "order_placed_full_cod", "full_cod"), true, "W4a: order_placed_full_cod ON by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "order_placed_partial_50", "partial_50"), true, "W4b: order_placed_partial_50 ON by default")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "order_placed_prepaid", "prepaid"), true, "W5: order_placed_prepaid ON by default")
+
+// W6-W10: Custom toggles, COD vs Prepaid split, partial merge, and fail-closed unknown type
+assert.equal(
+  shouldSendWhatsAppNotification({ dispatched_cod: true, dispatched_prepaid: false }, "dispatched", "full_cod"),
+  true,
+  "W6a: dispatched COD allowed when enabled"
+)
+assert.equal(
+  shouldSendWhatsAppNotification({ dispatched_cod: true, dispatched_prepaid: false }, "dispatched", "prepaid"),
+  false,
+  "W6b: dispatched prepaid blocked when disabled"
+)
+assert.equal(
+  shouldSendWhatsAppNotification({ delivered_prepaid: true, delivered_cod: false }, "delivered", "prepaid"),
+  true,
+  "W7a: delivered prepaid allowed when enabled"
+)
+assert.equal(
+  shouldSendWhatsAppNotification({ delivered_prepaid: true, delivered_cod: false }, "delivered", "partial_50"),
+  false,
+  "W7b: delivered partial_50 blocked when delivered_cod false"
+)
+assert.equal(
+  shouldSendWhatsAppNotification({ order_placed_prepaid: false }, "order_placed_prepaid", "prepaid"),
+  false,
+  "W8: order_placed_prepaid can be turned OFF"
+)
+const mergedPartial = mergeWhatsAppNotificationPrefs({ delivered_cod: true })
+assert.equal(mergedPartial.delivered_cod, true, "W9a: partial override preserved")
+assert.equal(mergedPartial.order_placed_full_cod, true, "W9b: missing keys fall back to defaults")
+assert.equal(shouldSendWhatsAppNotification(DEFAULT_WHATSAPP_NOTIFICATION_PREFS, "unknown_type", "prepaid"), false, "W10: unknown type fail-closed")
+
+console.log("ALL 40+ DISPATCH, SHIPMENT, REFUND, CANCEL, BCC & WHATSAPP TOGGLE TEST CASES PASSED")
