@@ -25,7 +25,7 @@ export default function TermsPage() {
           <h1 className="font-cormorant text-2xl sm:text-4xl font-bold text-slate-900 leading-tight">
             Terms of Service &amp; Conditions
           </h1>
-          <p className="text-xs text-slate-500 mt-1.5">Last updated: October 2026</p>
+          <p className="text-xs text-slate-500 mt-1.5">Last updated: December 2026</p>
         </div>
 
         <div className="bg-white rounded-3xl border border-amber-100/90 p-5 sm:p-8 shadow-xs space-y-8 text-sm sm:text-base text-slate-700 leading-relaxed">
@@ -112,16 +112,19 @@ export default function TermsPage() {
             </p>
           </section>
 
-          {/* Section 8: 30-Minute Cancellation */}
+          {/* Section 8: 5-Minute Email-Only Cancellation & Post-Payment Review */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-slate-900">
               <Clock className="w-5 h-5 text-amber-700 flex-shrink-0" />
               <h2 className="font-cormorant text-2xl sm:text-3xl font-bold">
-                8. Order Cancellation Policy (Strict 30-Minute Window)
+                8. Order Cancellation Policy (Strict 5-Minute Email-Only Window)
               </h2>
             </div>
             <p>
-              Orders may only be cancelled within <strong>30 minutes of order placement</strong> by immediately notifying our WhatsApp desk at <a href="https://wa.me/919259418994" className="text-petha-amber font-bold hover:underline">+91 92594 18994</a>. After 30 minutes, orders are irreversibly assigned to fresh batch preparation, packaging, and courier manifest creation. <strong>No cancellations, no order modifications, and no refunds will be permitted once the 30-minute window has passed.</strong>
+              Once an order is paid, it is routed directly into fresh-batch halwai production, vacuum-seal packaging, and courier manifest allocation. Customers may request a full-refund cancellation <strong>only within 5 minutes of payment confirmation</strong>, exclusively by sending an email to <a href="mailto:support@tajpetha.in" className="text-petha-amber font-bold hover:underline">support@tajpetha.in</a> with your Order ID. <strong>Communication via WhatsApp, phone calls, SMS, or social media messages is strictly not eligible or valid for order cancellation or refund requests.</strong>
+            </p>
+            <p>
+              <strong>After 5 Minutes of Payment (Production Review &amp; Partial Refund Only):</strong> Any cancellation request emailed after the 5-minute cutoff cannot be guaranteed and is subject to a formal <strong>Production &amp; Dispatch Review</strong>. If the order has already entered packing, sealing, or courier handover, it is strictly non-cancellable and non-refundable as a perishable food item. Where a pre-dispatch cancellation is approved as a goodwill exception upon review, Taj Petha reserves the right to issue <strong>only a partial refund</strong> (deducting fresh-batch preparation, custom packaging, and payment-gateway processing costs) rather than a full refund.
             </p>
           </section>
 
@@ -185,7 +188,7 @@ export default function TermsPage() {
               </h2>
             </div>
             <p>
-              Filing unjustified bank chargebacks without providing mandatory unboxing documentation, or threatening defamatory reviews and social media extortion to coerce instant cash refunds for consumable goods, constitutes a material breach of these Terms. Taj Petha reserves the right to blacklist offending accounts, report fraudulent transactions to payment gateways, and pursue remedies under Indian civil and cyber laws.
+              Filing unjustified bank or card chargebacks after receiving an approved partial refund under Section 8, without providing mandatory unboxing documentation, or using informal WhatsApp threats/defamatory reviews to coerce instant full cash refunds for perishable goods constitutes a material breach of these Terms. All partial refunds issued after the 5-minute production cutoff are final settlement, and Taj Petha reserves the right to contest chargebacks using checkout policy consent logs, order/email timestamps, and kitchen preparation records, as well as blacklist offending accounts and pursue remedies under Indian civil and cyber laws.
             </p>
           </section>
 

@@ -7,7 +7,7 @@ export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
   title: "Shipping & Nationwide Delivery Policy | Taj Petha Agra",
-  description: "Learn about Taj Petha's temperature-sealed air express packaging, transit insurance, 30-minute cancellation cutoff, and nationwide delivery timelines.",
+  description: "Learn about Taj Petha's temperature-sealed air express packaging, transit insurance, 5-minute email-only cancellation cutoff, and nationwide delivery timelines.",
 }
 
 export default function ShippingPage() {
@@ -63,10 +63,10 @@ export default function ShippingPage() {
 
           <section className="space-y-3">
             <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900">
-              1. 30-Minute Cancellation Cutoff Before Dispatch
+              1. 5-Minute Email-Only Cancellation Cutoff Before Production
             </h2>
             <p>
-              Because our sweets are made fresh daily without artificial preservatives, orders enter preparation and custom box sealing immediately. Customers may only cancel or modify an order within <strong>30 minutes of order placement</strong> by contacting our WhatsApp desk at <a href="https://wa.me/919259418994" className="text-petha-amber font-bold hover:underline">+91 92594 18994</a>. After 30 minutes, orders are irreversibly assigned to halwai packing and courier manifestation, and cannot be cancelled.
+              Because our sweets are made fresh daily without artificial preservatives, paid orders enter kitchen preparation and vacuum-seal packaging immediately. Customers may request a full-refund cancellation <strong>only within 5 minutes of payment confirmation</strong> exclusively by emailing <a href="mailto:support@tajpetha.in" className="text-petha-amber font-bold hover:underline">support@tajpetha.in</a> with the Order ID. <strong>WhatsApp messages, phone calls, or DMs are not eligible for cancellations.</strong> After 5 minutes, any cancellation request requires a formal Production &amp; Dispatch Review and is not guaranteed; if approved before courier handover, only a <strong>partial refund</strong> (after deducting batch preparation, packaging, and gateway charges) may be issued. Once dispatched or manifested, orders cannot be cancelled.
             </p>
           </section>
 

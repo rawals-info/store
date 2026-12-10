@@ -7,7 +7,7 @@ export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
   title: "Cancellation, Returns & Transit Claims Policy | Taj Petha",
-  description: "Official cancellation, perishable food non-returnability, 30-minute cutoff, mandatory unboxing video, and courier transit insurance claims policy of Taj Petha.",
+  description: "Official cancellation, perishable food non-returnability, 5-minute email-only cutoff, mandatory unboxing video, and courier transit insurance claims policy of Taj Petha.",
 }
 
 export default function ReturnsPage() {
@@ -33,37 +33,38 @@ export default function ReturnsPage() {
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-600 mt-2 max-w-xl mx-auto">
-            Strict terms governing fresh perishable sweets, mandatory 30-minute cancellation cutoff, pure unboxing video requirements, and courier transit insurance claims.
+            Strict terms governing fresh perishable sweets, mandatory 5-minute email-only cancellation cutoff, production review partial refunds, pure unboxing video requirements, and courier transit insurance claims.
           </p>
         </div>
 
         {/* Content Card */}
         <div className="bg-white rounded-3xl border border-amber-100/90 p-5 sm:p-8 shadow-xs space-y-8 text-sm sm:text-base text-slate-700 leading-relaxed">
           
-          {/* Section 1: 30-Minute Cancellation Window */}
+          {/* Section 1: 5-Minute Email-Only Cancellation Window */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-slate-900">
               <Clock className="w-5 h-5 text-amber-700 flex-shrink-0" />
               <h2 className="font-cormorant text-2xl sm:text-3xl font-bold">
-                1. Strict 30-Minute Order Cancellation Policy
+                1. Strict 5-Minute Email-Only Order Cancellation Policy
               </h2>
             </div>
             <p>
-              Because Taj Petha products are freshly cooked daily and packed in custom protective vacuum boxes, orders enter the kitchen preparation and packaging queue immediately upon order placement:
+              Because Taj Petha products are freshly cooked daily and routed directly into kitchen production upon payment, orders cannot be freely cancelled once paid:
             </p>
             <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 space-y-2">
               <p className="font-bold text-amber-950">
-                Cancellation Window: Strictly within 30 minutes of placing your order.
+                Cancellation Window: Strictly within 5 minutes of payment (Email Only).
               </p>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                You may request a cancellation only by immediately contacting our customer desk via WhatsApp at{" "}
-                <a href="https://wa.me/919259418994" className="text-petha-amber font-bold hover:underline">
-                  +91 92594 18994
+                You may request a cancellation <strong>exclusively by emailing</strong>{" "}
+                <a href="mailto:support@tajpetha.in" className="text-petha-amber font-bold hover:underline">
+                  support@tajpetha.in
                 </a>{" "}
-                within 30 minutes of checkout.
+                within 5 minutes of payment confirmation (include your Order ID).{" "}
+                <strong>WhatsApp chats, phone calls, SMS, or social media messages are not eligible or accepted as valid cancellation requests.</strong>
               </p>
               <p className="text-xs font-semibold text-rose-700 pt-1">
-                *After 30 minutes, orders are permanently assigned to halwai batch cooking and packaging. No cancellations, no order modifications, and no refunds will be accepted under any circumstances once the 30-minute window has elapsed.
+                *After 5 minutes, paid orders enter fresh-batch preparation and packaging and cannot be cancelled unless approved after a Production &amp; Dispatch Review. Approved pre-dispatch exceptions are eligible for a <strong>partial refund only</strong> (deducting preparation, custom packaging, and gateway fees); dispatched or packed orders are strictly non-refundable.
               </p>
             </div>
           </section>
