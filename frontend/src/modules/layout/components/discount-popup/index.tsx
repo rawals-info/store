@@ -20,11 +20,6 @@ export default function DiscountPopup() {
   const promoCode = activePromo?.code || "TAJ10"
   const discountPercent = activePromo?.discountPercent || 10
 
-  // Never cover checkout form fields on /checkout
-  if (pathname?.includes("/checkout")) {
-    return null
-  }
-
   // Check if user previously dismissed the floating pill permanently
   useEffect(() => {
     try {
@@ -91,6 +86,11 @@ export default function DiscountPopup() {
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     }
+  }
+
+  // Never cover checkout form fields on /checkout (checked AFTER all hooks)
+  if (pathname?.includes("/checkout")) {
+    return null
   }
 
   return (

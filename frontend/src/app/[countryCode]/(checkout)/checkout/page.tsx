@@ -7,7 +7,7 @@ import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import CheckoutSkeleton from "@modules/skeletons/templates/checkout-skeleton"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import "./checkout.css"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -20,7 +20,8 @@ export const metadata: Metadata = {
   title: "Secure Checkout | Authentic Agra Petha & Sweets | Taj Petha",
 }
 
-export default async function Checkout() {
+export default async function Checkout({ params }: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await params
   const [cart, customer] = await Promise.all([
     retrieveCart(undefined, undefined as any, { fresh: true }).catch((err) => {
       console.error("[Checkout Page] Error retrieving cart:", err)
@@ -33,7 +34,7 @@ export default async function Checkout() {
   ])
 
   if (!cart || !cart.items || cart.items.length === 0) {
-    return notFound()
+    redirect(`/${countryCode || "in"}/cart`)
   }
 
   const [shippingMethods, paymentProviders] = await Promise.all([

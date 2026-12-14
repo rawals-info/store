@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { Home, Package, User, Mail, ArrowLeft, RefreshCw } from "lucide-react"
 
@@ -10,6 +11,27 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  useEffect(() => {
+    const msg = String(error?.message || "")
+    const isStaleChunkOrAction =
+      error?.name === "ChunkLoadError" ||
+      msg.includes("ChunkLoadError") ||
+      msg.includes("Loading chunk") ||
+      msg.includes("Failed to fetch dynamically imported module") ||
+      msg.includes("Failed to find Server Action") ||
+      msg.includes("Server Action")
+
+    if (isStaleChunkOrAction && typeof window !== "undefined") {
+      try {
+        const lastReload = Number(sessionStorage.getItem("taj_chunk_reload_ts") || 0)
+        if (Date.now() - lastReload > 15000) {
+          sessionStorage.setItem("taj_chunk_reload_ts", String(Date.now()))
+          window.location.reload()
+        }
+      } catch {}
+    }
+  }, [error])
+
   return (
     <html lang="en-IN" data-mode="light">
       <head>
