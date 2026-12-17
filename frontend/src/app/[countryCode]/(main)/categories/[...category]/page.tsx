@@ -103,6 +103,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title,
       description,
+      alternates: {
+        canonical: `https://tajpetha.in/${paramsData.countryCode}/categories/${categoryHandle}`,
+      },
       keywords: [
         `buy ${categoryName.toLowerCase()} online`,
         `authentic agra ${categoryName.toLowerCase()}`,

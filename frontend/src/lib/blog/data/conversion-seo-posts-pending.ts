@@ -13,14 +13,14 @@ export const pendingConversionSeoBlogPosts: BlogPost[] = [
 ### Key Differences
 - **Base Ingredient:** Bhujia is extruded sev made from moth-bean flour. **[Agra Dalmoth](/in/products/dalmoth)** is built around whole crispy fried *kali masoor* (black lentils), fine sev, roasted cashews, and melon seeds (*magaj*).
 - **Spice Profile:** Bhujia leans tangy and peppery; Agra Dalmoth features aromatic whole-spice warmth—black pepper, nutmeg, cardamom, and dry ginger.
-- **The Classic Pairing:** Pairing spicy Dalmoth with cool [Taj Famous White Petha](/in/products/taj-famous-white-petha) balances sweet and savoury in one bite.`,
+- **The Classic Pairing:** Pairing spicy Dalmoth with cool [Taj Famous White Petha](/in/products/white-petha) balances sweet and savoury in one bite.`,
     author: "Taj Petha Agra Kitchen",
     publishDate: "2026-12-08",
     readTime: "4 min read",
     category: "Snack Guides",
     tags: ["Agra Dalmoth", "Namkeen", "Tea-Time Snacks"],
     image: "/images/dalmoth.webp",
-    productHandles: ["dalmoth", "taj-famous-white-petha"],
+    productHandles: ["dalmoth", "white-petha"],
     targetKeywords: [
       "agra dalmoth vs bhujia",
       "best agra dalmoth online",
@@ -41,7 +41,7 @@ export const pendingConversionSeoBlogPosts: BlogPost[] = [
       "Turn leftover Agra Petha into kheer, rabri, saffron milkshakes, or stuffed parathas in 15 minutes—zero extra sugar needed.",
     quickAnswer:
       "Grated Agra Petha melts smoothly into warm milk, rabri, or halwa, acting as both natural sweetener and chewy winter-melon texture in under 15 minutes.",
-    content: `Have half a box of **[Taj Famous White Petha](/in/products/taj-famous-white-petha)** or **[Kesar Angoori Petha](/in/products/kesar-angoori-petha)** left in your pantry? Because petha is already slow-cooked in pure cane sugar syrup, it doubles as a shortcut ingredient for quick Indian desserts.
+    content: `Have half a box of **[Taj Famous White Petha](/in/products/white-petha)** or **[Kesar Angoori Petha](/in/products/kesar-angoori-petha)** left in your pantry? Because petha is already slow-cooked in pure cane sugar syrup, it doubles as a shortcut ingredient for quick Indian desserts.
 
 ### 4 Quick Ideas (Under 15 Minutes)
 1. **Petha Rabri:** Grate 150g Dry White Petha into 500ml thickened milk with crushed pistachios—simmer 5 minutes for instant sweetness and texture.
@@ -54,7 +54,7 @@ export const pendingConversionSeoBlogPosts: BlogPost[] = [
     category: "Traditional Recipes",
     tags: ["Petha Recipes", "Indian Desserts", "Quick Recipes"],
     image: "/images/blogs/kesar-angoori-guide.webp",
-    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha"],
+    productHandles: ["white-petha", "kesar-angoori-petha"],
     targetKeywords: [
       "agra petha recipe dessert",
       "how to use leftover petha",

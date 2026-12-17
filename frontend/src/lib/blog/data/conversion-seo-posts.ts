@@ -11,14 +11,14 @@ export const conversionSeoBlogPosts: BlogPost[] = [
     content: `When ordering Agra Petha online for the first time, the most common question buyers ask is whether to pick classic **Dry White Petha** or **Kesar Angoori Petha**. Both start from fresh winter melon (*Benincasa hispida*), yet their finish, sweetness, and shelf life are quite different.
 
 ### 1. Texture & Taste
-- **[Taj Famous White Petha](/in/products/taj-famous-white-petha):** Crisp micro-crystalline sugar shell outside, tender and lightly sweet inside. Ideal if you prefer balanced sweetness without sticky syrup.
+- **[Taj Famous White Petha](/in/products/white-petha):** Crisp micro-crystalline sugar shell outside, tender and lightly sweet inside. Ideal if you prefer balanced sweetness without sticky syrup.
 - **[Kesar Angoori Petha](/in/products/kesar-angoori-petha):** Bite-sized round pieces steeped in fragrant Kashmiri saffron syrup. Juicier, richer, and popular as an after-dinner dessert.
 
 ### 2. Shelf Life & Transit Durability
 Because Dry White Petha is air-dried on bamboo lattices after simmering, it has very low surface moisture and easily stays fresh for **30–45 days** in an airtight container. Angoori Petha contains syrup, so it is best finished within **15–20 days** (or refrigerated in hot weather).
 
 ### Which Should You Order?
-- **For gifting, flights, or summer shipping:** Pick Dry White Petha or [Paan Petha](/in/products/paan-petha).
+- **For gifting, flights, or summer shipping:** Pick Dry White Petha or [Paan Petha](/in/products/pan-petha).
 - **For home dessert or festive thalis:** Pick Kesar Angoori Petha alongside [Agra Dalmoth](/in/products/dalmoth) to balance sweet and savoury.`,
     author: "Taj Petha Agra Kitchen",
     publishDate: "2026-12-08",
@@ -27,7 +27,7 @@ Because Dry White Petha is air-dried on bamboo lattices after simmering, it has 
     tags: ["Dry Petha", "Angoori Petha", "Comparison", "Shelf Life"],
     image: "/images/blogs/dry-vs-angoori-petha.webp",
     featured: true,
-    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha", "paan-petha"],
+    productHandles: ["white-petha", "kesar-angoori-petha", "pan-petha"],
     targetKeywords: [
       "dry petha vs angoori petha",
       "best petha for online delivery",
@@ -67,7 +67,7 @@ Because Dry White Petha is air-dried on bamboo lattices after simmering, it has 
 ### What Separates Great Agra Petha From Average Petha
 1. **Batch Turnover:** Open counter trays sit exposed to humid air and dust. At [Taj Petha](/in/products), every batch is cooked fresh daily and sealed immediately after cooling.
 2. **No Bleaching Agents:** Cheap petha uses chemical whiteners to look bright snow-white. Real ash gourd (*Safed Kaddu*) petha has a natural ivory-translucent sheen.
-3. **Vacuum-Sealed Pouches:** Multi-layer food-grade sealing keeps [Taj Famous White Petha](/in/products/taj-famous-white-petha) tender through 3–6 business days of pan-India transit.
+3. **Vacuum-Sealed Pouches:** Multi-layer food-grade sealing keeps [Taj Famous White Petha](/in/products/white-petha) tender through 3–6 business days of pan-India transit.
 
 ### How to Order Fresh From Agra
 You don't need a trip to Noori Gate to get fresh petha. Orders placed online are packed from our daily Agra batch, dispatched within **24 hours**, and shipped pan-India with live tracking.`,
@@ -77,7 +77,7 @@ You don't need a trip to Noori Gate to get fresh petha. Orders placed online are
     category: "Buying Guides",
     tags: ["Best Petha in Agra", "Authentic Petha", "Quality Guide"],
     image: "/images/blogs/fresh-sealed-petha.webp",
-    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha"],
+    productHandles: ["white-petha", "kesar-angoori-petha"],
     targetKeywords: [
       "best petha in agra online",
       "original agra petha shop",
@@ -114,7 +114,7 @@ You don't need a trip to Noori Gate to get fresh petha. Orders placed online are
     category: "Delivery & Shipping",
     tags: ["Flight Travel", "International Travel", "Dry Petha", "NRI Gifts"],
     image: "/images/blogs/flight-travel-petha.webp",
-    productHandles: ["taj-famous-white-petha", "chocolate-petha", "dalmoth"],
+    productHandles: ["white-petha", "chocolate-petha", "dalmoth"],
     targetKeywords: [
       "carry agra petha in flight",
       "can we take petha in cabin baggage",
@@ -138,8 +138,8 @@ You don't need a trip to Noori Gate to get fresh petha. Orders placed online are
     content: `Whether you want a small tasting box or a full family assortment from Agra, picking the right pack weight helps you get the best value and qualify for free shipping.
 
 ### Choosing the Right Pack Size
-- **250g – 400g Packs:** Ideal for 1–2 people or trying new flavours like [Paan Petha](/in/products/paan-petha) and [Chocolate Petha](/in/products/chocolate-petha).
-- **500g – 800g Family Packs:** Best per-gram value for [Taj Famous White Petha](/in/products/taj-famous-white-petha) and [Agra Dalmoth](/in/products/dalmoth).
+- **250g – 400g Packs:** Ideal for 1–2 people or trying new flavours like [Paan Petha](/in/products/pan-petha) and [Chocolate Petha](/in/products/chocolate-petha).
+- **500g – 800g Family Packs:** Best per-gram value for [Taj Famous White Petha](/in/products/white-petha) and [Agra Dalmoth](/in/products/dalmoth).
 
 ### How to Save on Every Order
 1. **Free Pan-India Shipping:** Orders of **₹500 or more** (after discounts) ship free across India.
@@ -151,7 +151,7 @@ You don't need a trip to Noori Gate to get fresh petha. Orders placed online are
     category: "Buying Guides",
     tags: ["Price List", "Combo Boxes", "Free Shipping"],
     image: "/images/blogs/petha-pack-sizes.webp",
-    productHandles: ["taj-famous-white-petha", "paan-petha", "chocolate-petha", "dalmoth"],
+    productHandles: ["white-petha", "pan-petha", "chocolate-petha", "dalmoth"],
     targetKeywords: [
       "agra petha price per kg",
       "taj petha price list",
@@ -177,7 +177,7 @@ You don't need a trip to Noori Gate to get fresh petha. Orders placed online are
 ### Why Agra Petha Stands Apart
 - **Zero Milk, Zero Khoya, Zero Ghee:** Made from pure winter melon (*Benincasa hispida*) simmered in cane sugar syrup.
 - **0g Fat & Cholesterol:** Naturally light on digestion compared to fried or ghee-laden sweets.
-- **30+ Day Freshness:** Because there is no dairy to sour in transit, [Taj Famous White Petha](/in/products/taj-famous-white-petha) and [Kesar Angoori Petha](/in/products/kesar-angoori-petha) travel safely across India year-round.
+- **30+ Day Freshness:** Because there is no dairy to sour in transit, [Taj Famous White Petha](/in/products/white-petha) and [Kesar Angoori Petha](/in/products/kesar-angoori-petha) travel safely across India year-round.
 
 ### Best Dairy-Free Pairing
 Pair classic White Petha with crisp, spiced [Agra Dalmoth](/in/products/dalmoth) for a 100% pure-veg, dairy-free tea-time platter.`,
@@ -187,7 +187,7 @@ Pair classic White Petha with crisp, spiced [Agra Dalmoth](/in/products/dalmoth)
     category: "Health & Nutrition",
     tags: ["Dairy-Free Sweets", "Vegan Mithai", "No Khoya"],
     image: "/images/blogs/dairy-free-indian-sweets.webp",
-    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha", "dalmoth"],
+    productHandles: ["white-petha", "kesar-angoori-petha", "dalmoth"],
     targetKeywords: [
       "dairy free indian sweets",
       "mithai without milk",
@@ -208,7 +208,7 @@ Pair classic White Petha with crisp, spiced [Agra Dalmoth](/in/products/dalmoth)
       "Stuffed with fragrant gulkand, fennel seeds, and cardamom, Agra's Paan Petha combines traditional mukhwas freshness with melt-in-mouth ash gourd.",
     quickAnswer:
       "Paan Petha wraps cooling gulkand (rose petal preserve), saunf, and cardamom inside tender ash gourd petha—giving you a tobacco-free, 100% vegetarian post-meal digestive.",
-    content: `In Indian households, finishing a hearty meal with sweet *paan* or *saunf-gulkand* is a cherished ritual. **[Paan Petha](/in/products/paan-petha)** brings that exact cooling tradition into a bite-sized confection without betel nut (*supari*) or tobacco.
+    content: `In Indian households, finishing a hearty meal with sweet *paan* or *saunf-gulkand* is a cherished ritual. **[Paan Petha](/in/products/pan-petha)** brings that exact cooling tradition into a bite-sized confection without betel nut (*supari*) or tobacco.
 
 ### What Is Inside Authentic Paan Petha?
 - **Outer Shell:** Thin, tender ash gourd petha naturally tinted with betel leaf extract.
@@ -222,7 +222,7 @@ Unlike heavy cream desserts that leave you sluggish, one piece of Paan Petha ref
     category: "Buying Guides",
     tags: ["Paan Petha", "Gulkand", "After-Dinner Sweet"],
     image: "/images/blogs/paan-petha-digestive.webp",
-    productHandles: ["paan-petha", "taj-famous-white-petha"],
+    productHandles: ["pan-petha", "white-petha"],
     targetKeywords: [
       "paan petha benefits",
       "indian after dinner digestive sweet",
@@ -246,8 +246,8 @@ Unlike heavy cream desserts that leave you sluggish, one piece of Paan Petha ref
     content: `India's climate varies wildly—from dry 42°C summers in Delhi to 90% monsoon humidity in Mumbai and Kerala. Storing your petha correctly keeps every piece as fresh as the day it left Agra.
 
 ### Storage Rules by Variety
-- **[Dry White Petha](/in/products/taj-famous-white-petha):** Store in an airtight jar away from direct sunlight. In coastal or monsoon humidity, refrigerating prevents moisture from softening the crisp sugar glaze.
-- **[Kesar Angoori](/in/products/kesar-angoori-petha) & [Paan Petha](/in/products/paan-petha):** Once you break the inner vacuum pouch, transfer to a clean, dry container in the refrigerator and use a dry spoon each time.
+- **[Dry White Petha](/in/products/white-petha):** Store in an airtight jar away from direct sunlight. In coastal or monsoon humidity, refrigerating prevents moisture from softening the crisp sugar glaze.
+- **[Kesar Angoori](/in/products/kesar-angoori-petha) & [Paan Petha](/in/products/pan-petha):** Once you break the inner vacuum pouch, transfer to a clean, dry container in the refrigerator and use a dry spoon each time.
 - **[Agra Dalmoth](/in/products/dalmoth):** Keep tightly sealed at room temperature so the lentils and cashews stay crisp for 45–60 days.
 
 ### Pro Tip Before Serving
@@ -258,7 +258,7 @@ If refrigerated, let petha sit at room temperature for **10 minutes** before ser
     category: "Traditional Recipes",
     tags: ["Storage Guide", "Freshness", "Summer Tips"],
     image: "/images/blogs/petha-summer-monsoon-storage.webp",
-    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha", "dalmoth"],
+    productHandles: ["white-petha", "kesar-angoori-petha", "dalmoth"],
     targetKeywords: [
       "how to store agra petha",
       "does petha need fridge",
@@ -283,7 +283,7 @@ If refrigerated, let petha sit at room temperature for **10 minutes** before ser
 
 ### Why Families Choose Agra Petha for Pooja & Gifting
 - **Pure Ash Gourd & Cane Sugar:** Considered *Satvik* and suitable even for *Vrat* / fasting days.
-- **Easy Portioning:** [Kesar Angoori Petha](/in/products/kesar-angoori-petha) and [Dry White Petha](/in/products/taj-famous-white-petha) are neat to plate for *bhog* and prasad distribution without messy drips.
+- **Easy Portioning:** [Kesar Angoori Petha](/in/products/kesar-angoori-petha) and [Dry White Petha](/in/products/white-petha) are neat to plate for *bhog* and prasad distribution without messy drips.
 - **Pairs With Tea-Time Namkeen:** Serve guests [Agra Dalmoth](/in/products/dalmoth) alongside petha for a balanced hospitality tray.`,
     author: "Taj Petha Agra",
     publishDate: "2026-12-08",
@@ -291,7 +291,7 @@ If refrigerated, let petha sit at room temperature for **10 minutes** before ser
     category: "Gifting & Festivals",
     tags: ["Satvik Sweets", "Housewarming", "Pooja Prasad"],
     image: "/images/blogs/satvik-pooja-prasad-petha.webp",
-    productHandles: ["taj-famous-white-petha", "kesar-angoori-petha", "dalmoth"],
+    productHandles: ["white-petha", "kesar-angoori-petha", "dalmoth"],
     targetKeywords: [
       "sweets for housewarming gift india",
       "pooja prasad sweets online",

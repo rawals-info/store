@@ -190,6 +190,33 @@ export default function Footer() {
         </div>
       </div>
 
+      {/* Popular Delivery Cities (SEO Internal Linking) */}
+      <div className="border-t border-petha-border/60 py-4 bg-petha-cream/30">
+        <div className="content-container flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-petha-muted">
+          <span className="font-semibold text-petha-charcoal shrink-0">Popular Delivery Cities:</span>
+          {[
+            { slug: "delhi", name: "Delhi NCR" },
+            { slug: "mumbai", name: "Mumbai" },
+            { slug: "bangalore", name: "Bangalore" },
+            { slug: "hyderabad", name: "Hyderabad" },
+            { slug: "pune", name: "Pune" },
+            { slug: "ahmedabad", name: "Ahmedabad" },
+            { slug: "kolkata", name: "Kolkata" },
+            { slug: "chennai", name: "Chennai" },
+            { slug: "jaipur", name: "Jaipur" },
+            { slug: "lucknow", name: "Lucknow" },
+          ].map((city) => (
+            <LocalizedClientLink
+              key={city.slug}
+              href={`/city/${city.slug}`}
+              className="hover:text-petha-gold transition-colors"
+            >
+              Agra Petha in {city.name}
+            </LocalizedClientLink>
+          ))}
+        </div>
+      </div>
+
       {/* Bottom bar */}
       <div className="border-t border-petha-border py-5">
         <div className="max-w-7xl mx-auto px-5 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4">

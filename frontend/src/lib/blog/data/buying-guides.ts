@@ -24,7 +24,7 @@ Bite-sized sphere-shaped petha steeped in golden Kashmiri saffron nectar and gre
 - **Shelf Life:** 20 to 30 Days (Refrigerate after opening).
 - **Best For:** Festive spreads (Diwali, Rakhi), weddings, and royal dinner desserts.
 
-### [Paan Gilori Petha](/in/products/paan-petha)
+### [Paan Gilori Petha](/in/products/pan-petha)
 The viral confectionery innovation. Candied petha sheets folded into classic paan triangles stuffed with sun-cooked gulkand (rose preserve), almonds, pistachios, cloves, and natural digestive aromatics.
 - **Shelf Life:** 15 to 25 Days (Refrigerate).
 - **Best For:** After-dinner palate cleanser and luxury guest welcoming.

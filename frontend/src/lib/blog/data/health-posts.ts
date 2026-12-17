@@ -3,8 +3,8 @@ import { BlogPost } from "../types"
 export const healthBlogPosts: BlogPost[] = [
   {
     id: "petha-calories-weight-loss-guide",
-    title: "1 Piece Agra Petha Calories, Sugar & Weight Loss Facts",
-    excerpt: "Check exact calories in 1 piece of Agra Petha (~55 kcal, <0.5g fat) vs Gulab Jamun & Kaju Katli, plus how to enjoy pure ash gourd sweets mindfully.",
+    title: "Calories in 1 Piece of Agra Petha (55 kcal, Zero Ghee) — Weight Loss Guide",
+    excerpt: "1 piece of Agra Petha has ~55 kcal and <0.5g fat (zero ghee or oil). See exact calories per 100g vs Gulab Jamun & Kaju Katli, plus healthy eating tips.",
     quickAnswer: "Agra Dry Petha contains approximately 50–65 calories per 30g piece (about 250 kcal per 100g). Made primarily from pure Ash Gourd (Winter Melon), it is virtually fat-free (<0.5g fat) and contains significantly fewer calories than fried, dairy-heavy sweets like Gulab Jamun (150 kcal/piece) or Kaju Katli.",
     content: `When managing body weight, cutting down on saturated fats, or following a calorie-controlled diet, traditional Indian sweets are often the first indulgence to be eliminated. However, **Agra Petha stands apart as one of the lowest-fat, plant-based confectionery treats in traditional culinary science**.
 
