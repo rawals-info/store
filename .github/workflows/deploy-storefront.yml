@@ -41,6 +41,7 @@ jobs:
             NEXT_PUBLIC_GA_ID=${{ secrets.NEXT_PUBLIC_GA_ID }}
             NEXT_PUBLIC_GTM_ID=${{ secrets.NEXT_PUBLIC_GTM_ID }}
             NEXT_PUBLIC_FB_PIXEL_ID=${{ secrets.NEXT_PUBLIC_FB_PIXEL_ID }}
+            CACHE_BUST=${{ github.run_id }}
       - name: Deploy to CapRover
         run: |
           npx --yes caprover deploy \
