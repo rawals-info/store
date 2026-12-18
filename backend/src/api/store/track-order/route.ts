@@ -290,11 +290,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           discounts.push({ code: "PROMO", amount: discountTotal })
         }
 
-        const prepaidOffer = await computePrepaidConversionOffer(
-          req.scope,
-          { ...order, items: productItems },
-          milestone.step
-        )
+        const isIntlOrder = String(order.currency_code || "inr").toLowerCase() !== "inr"
+        const prepaidOffer = isIntlOrder
+          ? null
+          : await computePrepaidConversionOffer(
+              req.scope,
+              { ...order, items: productItems },
+              milestone.step
+            )
 
         return {
           id: order.id,

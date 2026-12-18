@@ -97,9 +97,17 @@ const ProductPreview = ({
         {/* Image Container */}
         <div className="relative">
           <LocalizedClientLink href={`/products/${product.handle}`} className="block relative aspect-square overflow-hidden bg-amber-50/30">
-            {/* Promo Tag */}
-            <div className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-full bg-petha-amber text-white text-[10px] font-bold font-jakarta uppercase tracking-wider shadow-sm">
-              Fresh Batch
+            {/* Promo / Eligibility Tag */}
+            <div className={`absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-full text-white text-[10px] font-bold font-jakarta uppercase tracking-wider shadow-sm ${
+              String(region?.currency_code || "inr").toLowerCase() !== "inr" &&
+              !(product?.metadata?.international_eligible === true || String(product?.metadata?.international_eligible).toLowerCase() === "true")
+                ? "bg-slate-700"
+                : "bg-petha-amber"
+            }`}>
+              {String(region?.currency_code || "inr").toLowerCase() !== "inr" &&
+              !(product?.metadata?.international_eligible === true || String(product?.metadata?.international_eligible).toLowerCase() === "true")
+                ? "India Only"
+                : "Fresh Batch"}
             </div>
 
             {/* Veg Symbol */}
@@ -122,7 +130,9 @@ const ProductPreview = ({
             <div className="flex items-center justify-between mb-1.5 sm:mb-2">
               <ProductPreviewRating productId={product.id} />
               <span className="text-[9px] sm:text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded font-jakarta flex items-center gap-1">
-                ⚡ 24h Dispatch
+                {String(region?.currency_code || "inr").toLowerCase() !== "inr"
+                  ? "✈️ 5–8d Air"
+                  : "⚡ 24h Dispatch"}
               </span>
             </div>
             
@@ -143,18 +153,25 @@ const ProductPreview = ({
               {cheapestPrice ? (
                 <PreviewPrice price={cheapestPrice} />
               ) : (
-                <span className="text-xs font-bold text-slate-700 font-jakarta">₹249</span>
+                <span className="text-xs font-semibold text-slate-500 font-jakarta">Select pack</span>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleQuickBuy}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-petha-amber hover:bg-petha-saffron text-white font-jakarta text-[10px] sm:text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap flex-shrink-0"
-            >
-              <ShoppingBag className="w-3 h-3 flex-shrink-0" />
-              <span className="whitespace-nowrap">+ Add</span>
-            </button>
+            {String(region?.currency_code || "inr").toLowerCase() !== "inr" &&
+            !(product?.metadata?.international_eligible === true || String(product?.metadata?.international_eligible).toLowerCase() === "true") ? (
+              <span className="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 font-jakarta text-[10px] font-bold uppercase tracking-wider whitespace-nowrap flex-shrink-0">
+                India Only
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleQuickBuy}
+                className="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-petha-amber hover:bg-petha-saffron text-white font-jakarta text-[10px] sm:text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap flex-shrink-0"
+              >
+                <ShoppingBag className="w-3 h-3 flex-shrink-0" />
+                <span className="whitespace-nowrap">+ Add</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

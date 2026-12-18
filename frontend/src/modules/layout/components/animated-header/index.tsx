@@ -12,7 +12,9 @@ import { listRegions } from "@lib/data/regions"
 import { listIndiaRegions } from "@lib/constants/india-region"
 import { StoreRegion } from "@medusajs/types"
 // Currency switcher removed
-import { usePathname } from "next/navigation"
+import { useParams, usePathname } from "next/navigation"
+import CountrySwitcher from "@modules/layout/components/country-switcher"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import SearchBar from "@modules/search/components/search-bar"
 import CategoryDropdown from "@modules/layout/components/category-dropdown/index"
 import PromotionalBanner from "@modules/layout/components/promotional-banner"
@@ -30,6 +32,8 @@ const AnimatedHeader = () => {
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const { scrollY } = useScroll()
   const pathname = usePathname()
+  const params = useParams()
+  const isIntl = isIntlCountry(String(params?.countryCode || "in"))
 
   // Sync banner dismissal state with localStorage and custom events
   useEffect(() => {
@@ -318,6 +322,11 @@ const AnimatedHeader = () => {
                 </button>
               </div>
 
+              {/* Country / Currency Switcher (Desktop & Mobile Header) */}
+              <div className="flex items-center flex-shrink-0">
+                <CountrySwitcher variant="compact" menuPlacement="bottom" />
+              </div>
+
               {/* Cart */}
               <div className="flex items-center flex-shrink-0">
                 <CartDropdown />
@@ -488,13 +497,15 @@ const AnimatedHeader = () => {
                           >
                             • Classic Dry Petha
                           </LocalizedClientLink>
-                          <LocalizedClientLink
-                            href="/products/paan-petha"
-                            onClick={closeMobileMenu}
-                            className="block py-1.5 text-slate-600 hover:text-petha-amber font-medium"
-                          >
-                            • Royal Paan Petha
-                          </LocalizedClientLink>
+                          {!isIntl && (
+                            <LocalizedClientLink
+                              href="/products/paan-petha"
+                              onClick={closeMobileMenu}
+                              className="block py-1.5 text-slate-600 hover:text-petha-amber font-medium"
+                            >
+                              • Royal Paan Petha
+                            </LocalizedClientLink>
+                          )}
                           <LocalizedClientLink
                             href="/products/chocolate-petha"
                             onClick={closeMobileMenu}
@@ -540,9 +551,15 @@ const AnimatedHeader = () => {
                       <span>City Delivery Hub</span>
                     </span>
                     <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                      160+ Cities
+                      {isIntl ? "Global Hubs" : "160+ Cities"}
                     </span>
                   </LocalizedClientLink>
+                </div>
+
+                {/* Region & Currency Switcher in Mobile Drawer */}
+                <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-amber-200/60 shadow-2xs">
+                  <span className="text-xs font-bold text-slate-700">Country &amp; Currency</span>
+                  <CountrySwitcher variant="default" menuPlacement="top" />
                 </div>
 
                 {/* Secondary Links: Our Story & Blog */}

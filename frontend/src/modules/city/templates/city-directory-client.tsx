@@ -9,6 +9,7 @@ import QuickBuyModal from "@components/QuickBuyModal"
 import { motion, AnimatePresence } from "framer-motion"
 
 import Breadcrumb from "@modules/common/components/breadcrumb"
+import { formatCurrencyAmount } from "@lib/util/money"
 
 interface CityDirectoryClientProps {
   cities: CityDeliveryInfo[]
@@ -134,7 +135,7 @@ export default function CityDirectoryClient({
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold font-jakarta">
             <Zap className="w-3.5 h-3.5 text-emerald-600" />
-            24–48h Air Delivery Active
+            {countryCode.toLowerCase() !== "in" ? "5–8d Global Air Express Active" : "24–48h Air Delivery Active"}
           </span>
         </div>
 
@@ -263,7 +264,10 @@ export default function CityDirectoryClient({
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-              {products.slice(0, 4).map((product) => (
+              {(countryCode.toLowerCase() !== "in"
+                ? products.filter((p: any) => p?.metadata?.international_eligible === true || String(p?.metadata?.international_eligible).toLowerCase() === "true")
+                : products
+              ).slice(0, 4).map((product) => (
                 <div
                   key={product.id}
                   className="bg-[#FFFDF9] rounded-3xl p-4 sm:p-5 border border-amber-100/90 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between group"
@@ -278,7 +282,7 @@ export default function CityDirectoryClient({
                         className="object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-jakarta text-[10px] font-bold shadow-xs">
-                        ⚡ 24h Air Ship
+                        {countryCode.toLowerCase() !== "in" ? "✈️ 5–8d Air" : "⚡ 24h Air Ship"}
                       </span>
                     </div>
 
@@ -294,7 +298,9 @@ export default function CityDirectoryClient({
 
                   <div className="mt-4 pt-3 border-t border-amber-100 flex items-center justify-between">
                     <span className="font-mono text-base sm:text-lg font-bold text-slate-900">
-                      ₹{product.variants?.[0]?.calculated_price?.calculated_amount ? Number(product.variants[0].calculated_price.calculated_amount) : ""}
+                      {product.variants?.[0]?.calculated_price?.calculated_amount
+                        ? formatCurrencyAmount(Number(product.variants[0].calculated_price.calculated_amount), product.variants[0].calculated_price.currency_code || (countryCode.toLowerCase() !== "in" ? "usd" : "inr"))
+                        : ""}
                     </span>
                     <button
                       type="button"
@@ -355,7 +361,9 @@ export default function CityDirectoryClient({
               3. Express Air Cargo
             </h3>
             <p className="font-jakarta text-xs text-slate-600 leading-relaxed">
-              Partnered with top air freight carriers for 24-48 hour delivery to metro hubs and tier 1/2 cities across India.
+              {countryCode.toLowerCase() !== "in"
+                ? "Partnered with DHL, FedEx & Aramex Air Express for 5–8 business day delivery to 50+ countries worldwide."
+                : "Partnered with top air freight carriers for 24-48 hour delivery to metro hubs and tier 1/2 cities across India."}
             </p>
           </div>
 

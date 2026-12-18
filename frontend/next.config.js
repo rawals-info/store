@@ -199,6 +199,19 @@ const nextConfig = {
       },
       // City pages with SEO headers
       {
+        source: '/:countryCode/city/(.*)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=3600, s-maxage=3600'
+          },
+          {
+            key: 'X-Robots-Tag',
+            value: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+          }
+        ]
+      },
+      {
         source: '/city/(.*)',
         headers: [
           {
@@ -246,12 +259,6 @@ const nextConfig = {
       // Fix soft 404: redirect /store to /products (both with and without country code)
       { source: '/store', destination: '/in/products', permanent: true },
       { source: '/in/store', destination: '/in/products', permanent: true },
-
-      // Legacy product handle permanent redirects
-      { source: '/:countryCode/products/taj-famous-white-petha', destination: '/:countryCode/products/white-petha', permanent: true },
-      { source: '/:countryCode/products/special-agra-dalmoth', destination: '/:countryCode/products/dalmoth', permanent: true },
-      { source: '/:countryCode/products/paan-petha', destination: '/:countryCode/products/pan-petha', permanent: true },
-      { source: '/:countryCode/products/special-masala-peanuts', destination: '/:countryCode/products/masala-peanuts', permanent: true },
     ]
   },
 

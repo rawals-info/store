@@ -3,12 +3,16 @@
 import Link from "next/link"
 import Image from "next/image"
 import { ShieldCheck, Lock } from "lucide-react"
+import { useParams } from "next/navigation"
+import { getRegionCopy } from "@lib/constants/region-copy"
 
 export default function CheckoutLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const params = useParams()
+  const copy = getRegionCopy(String(params?.countryCode || "in"))
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col font-jakarta">
       {/* Trust Checkout Header */}
@@ -39,10 +43,10 @@ export default function CheckoutLayout({
       <footer className="pt-6 pb-24 sm:pb-6 border-t border-slate-200/60 text-center text-xs text-slate-500 bg-white">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>© {new Date().getFullYear()} Taj Petha Agra. Authentic Royal Confectioners.</span>
-          <div className="flex items-center gap-4 text-slate-600">
+          <div className="flex items-center gap-4 text-slate-600 flex-wrap justify-center">
             <span>🌱 100% Pure Vegetarian</span>
             <span>•</span>
-            <span>🛡️ FSSAI Reg. 22725113001738</span>
+            <span>🛡️ {copy.qualityTag}</span>
             <span>•</span>
             <span>📦 30-Day Freshness Guarantee</span>
           </div>

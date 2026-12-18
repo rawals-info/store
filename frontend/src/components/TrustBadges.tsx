@@ -1,4 +1,9 @@
-import { Shield, Truck, CreditCard, Award, Clock, RefreshCw } from "lucide-react"
+"use client"
+
+import { Shield, Truck, CreditCard, Award, Clock, Globe } from "lucide-react"
+import { useParams } from "next/navigation"
+import { getRegionCopy } from "@lib/constants/region-copy"
+import { usePromotion } from "@lib/context/promotion-context"
 
 interface TrustBadge {
   icon: React.ReactNode
@@ -50,7 +55,16 @@ export default function TrustBadges({
   showAll = false,
   className = "" 
 }: TrustBadgesProps) {
-  const displayBadges = showAll ? trustBadges : trustBadges.slice(0, 3)
+  const params = useParams()
+  const copy = getRegionCopy(String(params?.countryCode || "in"))
+  const localizedBadges: TrustBadge[] = trustBadges.map((b) =>
+    b.title === "Quick Delivery"
+      ? { ...b, title: copy.isIntl ? "Global Air Express" : "Quick Pan-India Delivery", description: copy.deliverySlaLong }
+      : b.title === "Same Day Dispatch"
+      ? { ...b, description: copy.dispatchPromise }
+      : b
+  )
+  const displayBadges = showAll ? localizedBadges : localizedBadges.slice(0, 3)
 
   if (variant === 'minimal') {
     return (
@@ -114,32 +128,78 @@ export default function TrustBadges({
 }
 
 // Compact horizontal version for product pages
-export function ProductTrustBadges({ className = "" }: { className?: string }) {
-  const compactBadges = [
-    {
-      icon: <Award className="w-5 h-5" />,
-      title: "100% Fresh"
-    },
-    {
-      icon: <Shield className="w-5 h-5" />,
-      title: "Hygienic Packing"
-    },
-    {
-      icon: <CreditCard className="w-5 h-5" />,
-      title: "Secure Payments"
-    }
-  ]
+export function ProductTrustBadges({
+  className = "",
+  countryCode,
+}: {
+  className?: string
+  countryCode?: string
+}) {
+  const params = useParams()
+  const copy = getRegionCopy(countryCode || String(params?.countryCode || "in"))
+  const { threshold, intlThreshold } = usePromotion()
+
+  const compactBadges = copy.isIntl
+    ? [
+        {
+          icon: <Globe className="w-4 h-4" />,
+          title: "5–8d Air Express",
+          sub: "Tracked DHL / FedEx",
+        },
+        {
+          icon: <Shield className="w-4 h-4" />,
+          title: "Export Vacuum Seal",
+          sub: "30+ day shelf life",
+        },
+        {
+          icon: <CreditCard className="w-4 h-4" />,
+          title: "USD Cards & PayPal",
+          sub: `Free shipping US$${intlThreshold}+`,
+        },
+        {
+          icon: <Award className="w-4 h-4" />,
+          title: "100% Veg · Dairy-Free",
+          sub: "Customs-ready packs",
+        },
+      ]
+    : [
+        {
+          icon: <Truck className="w-4 h-4" />,
+          title: "24h Agra Dispatch",
+          sub: "Packed fresh daily",
+        },
+        {
+          icon: <Shield className="w-4 h-4" />,
+          title: "30-Day Vacuum Seal",
+          sub: "Zero preservatives",
+        },
+        {
+          icon: <CreditCard className="w-4 h-4" />,
+          title: "UPI · Cards · 50% COD",
+          sub: `Free delivery ₹${threshold}+`,
+        },
+        {
+          icon: <Award className="w-4 h-4" />,
+          title: "FSSAI Certified",
+          sub: "Reg. 22725113001738",
+        },
+      ]
 
   return (
-    <div className={`flex items-center justify-center gap-6 py-4 px-6 bg-luxury-cream/30 rounded-base border border-luxury-gold/10 ${className}`}>
-      {compactBadges.map((badge, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <div className="text-luxury-gold">
+    <div className={`grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-[#FFFDF9] border border-amber-200/70 font-jakarta ${className}`}>
+      {compactBadges.map((badge) => (
+        <div key={badge.title} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-amber-100/80 shadow-2xs">
+          <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200/60 flex items-center justify-center text-petha-amber flex-shrink-0 mt-0.5">
             {badge.icon}
           </div>
-          <span className="text-sm font-medium text-luxury-charcoal">
-            {badge.title}
-          </span>
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-slate-900 leading-snug">
+              {badge.title}
+            </div>
+            <div className="text-[10px] text-slate-500 leading-snug mt-0.5">
+              {badge.sub}
+            </div>
+          </div>
         </div>
       ))}
     </div>

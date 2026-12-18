@@ -2,7 +2,7 @@
 
 import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
-import { getIndiaRegion } from "@lib/constants/india-region"
+import { isIntlCountry, isIntlEligibleProduct } from "@lib/constants/region-copy"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -22,7 +22,7 @@ type PaginatedProductsParams = {
 
 // Cached region fetch to prevent redundant requests
 const getCachedRegion = cache(async (countryCode: string) => {
-  return getIndiaRegion()
+  return getRegion(countryCode)
 })
 
 // Pre-fetch data outside of the component with streaming support
@@ -98,7 +98,10 @@ export default async function PaginatedProducts({
       countryCode,
     })
     
-    const { products, count } = response
+    const isIntl = isIntlCountry(countryCode)
+    const rawProducts = response.products || []
+    const products = isIntl ? rawProducts.filter(isIntlEligibleProduct) : rawProducts
+    const count = isIntl ? products.length : response.count
     
     const totalPages = Math.ceil(count / PRODUCT_LIMIT)
 

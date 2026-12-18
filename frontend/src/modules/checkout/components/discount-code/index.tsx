@@ -101,7 +101,8 @@ React.useEffect(() => {
             }
 
             const itemsSubtotal = (cart.item_subtotal ?? (cart.subtotal ?? 0))
-            if (!isThresholdMet(itemsSubtotal)) {
+            const isIntl = String(cart.currency_code || "inr").toLowerCase() !== "inr"
+            if (!isIntl && !isThresholdMet(itemsSubtotal)) {
               e.preventDefault()
               const needed = getRemainingAmount(itemsSubtotal)
               setLocalError(`Coupons require a minimum order value of ₹${threshold}. Add ₹${needed} more to your box to unlock!`)

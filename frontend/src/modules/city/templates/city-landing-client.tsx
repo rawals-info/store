@@ -6,7 +6,7 @@ import Image from "next/image"
 import { CityDeliveryInfo } from "@lib/seo"
 import { trackCityPageView } from "@lib/analytics/google-analytics"
 import { getProductPrice } from "@lib/util/get-product-price"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { usePromotion } from "@lib/context/promotion-context"
 import { MapPin, Zap, ShieldCheck, Truck, Sparkles, ChevronRight, Star, Award, HeartHandshake, CheckCircle2, HelpCircle, ChevronDown, PackageCheck, Flame } from "lucide-react"
 import QuickBuyModal from "@components/QuickBuyModal"
@@ -60,11 +60,17 @@ export default function CityLandingClient({
     },
     {
       q: `Is there free delivery available in ${city.name}?`,
-      a: `Yes! We offer FREE Shipping to ${city.name} on all orders above ₹500.${
-        activePromo?.code && activePromo.discountPercent > 0
-          ? ` You can also use code ${activePromo.code} at checkout for an extra ${activePromo.discountPercent}% discount on your order.`
-          : ""
-      }`
+      a: countryCode.toLowerCase() !== "in"
+        ? `Yes! We offer FREE International Air Express to ${city.name} on all orders above US$499.${
+            activePromo?.code && activePromo.discountPercent > 0
+              ? ` You can also use code ${activePromo.code} at checkout for an extra ${activePromo.discountPercent}% discount on your order.`
+              : ""
+          }`
+        : `Yes! We offer FREE Shipping to ${city.name} on all orders above ₹500.${
+            activePromo?.code && activePromo.discountPercent > 0
+              ? ` You can also use code ${activePromo.code} at checkout for an extra ${activePromo.discountPercent}% discount on your order.`
+              : ""
+          }`
     },
     {
       q: `What if my sweet box gets damaged in transit to ${city.name}?`,
@@ -174,7 +180,11 @@ export default function CityLandingClient({
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold text-slate-600 font-jakarta border-b border-slate-100 pb-3">
                     <span>Delivery Speed:</span>
-                    <span className="text-slate-900">⚡ Express Air Shipping (24–48h)</span>
+                    <span className="text-slate-900">
+                      {countryCode.toLowerCase() !== "in"
+                        ? `✈️ ${city.deliveryTime}`
+                        : "⚡ Express Air Shipping (24–48h)"}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold text-slate-600 font-jakarta">
                     <span>Destination:</span>
@@ -216,7 +226,10 @@ export default function CityLandingClient({
 
         {/* Product Cards Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {products.map((product) => {
+          {(countryCode.toLowerCase() !== "in"
+            ? products.filter((p: any) => p?.metadata?.international_eligible === true || String(p?.metadata?.international_eligible).toLowerCase() === "true")
+            : products
+          ).map((product) => {
             const { cheapestPrice } = getProductPrice({ product })
             const rawPrice = cheapestPrice?.calculated_price_number || Number(product.variants?.[0]?.calculated_price?.calculated_amount || 0)
             const { discountedPrice, isDiscounted, discountPercent } = calculatePrice(rawPrice)
@@ -236,7 +249,7 @@ export default function CityLandingClient({
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-jakarta text-[10px] font-bold shadow-xs">
-                      ⚡ 24h Air Ship
+                      {countryCode.toLowerCase() !== "in" ? "✈️ 5–8d Air" : "⚡ 24h Air Ship"}
                     </span>
                     <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-md bg-white border border-emerald-600 flex items-center justify-center shadow-xs">
                       <span className="w-2 h-2 rounded-full bg-emerald-600" />
@@ -256,12 +269,12 @@ export default function CityLandingClient({
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="font-mono text-sm sm:text-lg font-bold text-slate-900 leading-tight">
-                      ₹{formatIndianPrice(discountedPrice)}
+                      {formatCurrencyAmount(discountedPrice, countryCode.toLowerCase() !== "in" ? "usd" : "inr")}
                     </span>
                     {isDiscounted && (
                       <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                         <span className="font-mono text-[10px] sm:text-xs text-slate-400 line-through">
-                          ₹{formatIndianPrice(rawPrice)}
+                          {formatCurrencyAmount(rawPrice, countryCode.toLowerCase() !== "in" ? "usd" : "inr")}
                         </span>
                         <span className="text-[9px] sm:text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded font-jakarta whitespace-nowrap">
                           {discountPercent}% OFF
@@ -391,18 +404,26 @@ export default function CityLandingClient({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-6">
             <h3 className="font-cormorant text-2xl font-bold text-slate-900">
-              Other Express Delivery Cities in India
+              {countryCode.toLowerCase() !== "in"
+                ? "Global Air Express Destinations"
+                : "Other Express Delivery Cities in India"}
             </h3>
             <Link
               href={`/${countryCode}/city`}
               className="text-xs font-bold text-petha-amber hover:text-petha-saffron font-jakarta"
             >
-              View All 200+ Cities →
+              {countryCode.toLowerCase() !== "in" ? "View All Global Hubs →" : "View All 200+ Cities →"}
             </Link>
           </div>
 
           <div className="flex flex-wrap gap-2.5">
-            {otherCities.map((otherCity) => (
+            {otherCities
+              .filter((otherCity) =>
+                countryCode.toLowerCase() !== "in"
+                  ? (otherCity as any).region === "International"
+                  : (otherCity as any).region !== "International"
+              )
+              .map((otherCity) => (
               <Link
                 key={otherCity.slug}
                 href={`/${countryCode}/city/${otherCity.slug}`}

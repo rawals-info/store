@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useParams } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { Search, Home, ShoppingBag, ArrowRight, Sparkles, MapPin, MessageCircle, Phone, ArrowLeft } from "lucide-react"
@@ -19,9 +19,11 @@ export default function NotFoundView() {
   const [searchQuery, setSearchQuery] = useState("")
   const [recommendations, setRecommendations] = useState<any[]>([])
   const router = useRouter()
+  const params = useParams()
+  const countryCode = String(params?.countryCode || "in").toLowerCase()
 
   useEffect(() => {
-    fetch("/api/products/popular?limit=3&countryCode=in")
+    fetch(`/api/products/popular?limit=3&countryCode=${countryCode}`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.products) {

@@ -1,5 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 const TRUST_PILLS = [
   { icon: "🌱", label: "100% Vegetarian" },
@@ -47,7 +48,9 @@ export default function HeroV2({ countryCode }: { countryCode: string }) {
 
             {/* Subheadline */}
             <p className="font-jakarta text-base lg:text-lg text-slate-600 max-w-lg leading-relaxed mb-6">
-              Delicious soft Agra Petha, crunchy namkeen &amp; famous Dalmoth made fresh daily with 100% pure ingredients. Vacuum-sealed for doorstep delivery across India in 24–48 hours.
+              {isIntlCountry(countryCode)
+                ? "Delicious soft Agra Petha, crunchy namkeen & famous Dalmoth made fresh daily with 100% pure ingredients. Export vacuum-sealed for worldwide Air Express delivery in 5–8 business days."
+                : "Delicious soft Agra Petha, crunchy namkeen & famous Dalmoth made fresh daily with 100% pure ingredients. Vacuum-sealed for doorstep delivery across India in 24–48 hours."}
             </p>
 
             {/* Trust pills */}

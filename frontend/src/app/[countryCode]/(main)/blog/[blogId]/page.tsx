@@ -1,4 +1,6 @@
 import { Metadata } from "next"
+import { buildAlternates } from "@lib/seo"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
@@ -79,9 +81,7 @@ export async function generateMetadata({ params }: BlogPostProps): Promise<Metad
       description: post.excerpt,
       images: [imageUrl]
     },
-    alternates: {
-      canonical,
-    }
+    alternates: buildAlternates(countryCode, `/blog/${blogId}`),
   }
 }
 
@@ -320,7 +320,7 @@ export default async function BlogPost({ params }: BlogPostProps) {
                         <span>Featured Sweets Mentioned in This Guide:</span>
                       </div>
                       <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-md">
-                        20% OFF: SWEET20 · Free Shipping ₹500+
+                        20% OFF: SWEET20 · {isIntlCountry(countryCode) ? "Free Air Express US$499+" : "Free Shipping ₹500+"}
                       </span>
                     </div>
 

@@ -8,6 +8,7 @@ const DelhiveryOperationsPage = () => {
   const [orders, setOrders] = useState<any[]>([])
   const [logs, setLogs] = useState<any[]>([])
   const [settings, setSettings] = useState<any>(null)
+  const [editingFxRate, setEditingFxRate] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const [pickupDate, setPickupDate] = useState(() => new Date().toISOString().slice(0, 10))
@@ -101,6 +102,7 @@ const DelhiveryOperationsPage = () => {
       if (!resp.ok) throw new Error(json.error || "Save failed")
       if (json.settings) setSettings(json.settings)
       if (json.logs) setLogs(json.logs)
+      setEditingFxRate(false)
       toast.success("Storefront Checkout & COD Controls saved live!")
     } catch (err: any) {
       toast.error(err.message || "Failed to save settings")
@@ -367,6 +369,128 @@ const DelhiveryOperationsPage = () => {
                   value={settings.announcement_text}
                   onChange={(e) => setSettings({ ...settings, announcement_text: e.target.value })}
                 />
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-lg border p-4 md:col-span-2">
+              <Heading level="h3">International Shipping &amp; Hidden Markup Controls</Heading>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Text weight="plus">Enable International Checkout</Text>
+                  <Text size="xsmall" className="text-ui-fg-subtle">
+                    Master switch for /us, /gb, /sg, /ae, /ca, /au live ShiprocketX quotes
+                  </Text>
+                </div>
+                <Switch
+                  checked={Boolean(settings.intl_enabled)}
+                  onCheckedChange={(v) => setSettings({ ...settings, intl_enabled: v })}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                  <Text size="xsmall" className="mb-1">Hidden Markup (%)</Text>
+                  <Input
+                    type="number"
+                    value={settings.intl_shipping_markup_percent ?? 20}
+                    onChange={(e) =>
+                      setSettings({ ...settings, intl_shipping_markup_percent: Number(e.target.value) })
+                    }
+                  />
+                </div>
+                <div>
+                  <Text size="xsmall" className="mb-1">Box Tare Weight (g)</Text>
+                  <Input
+                    type="number"
+                    value={settings.intl_tare_weight_grams ?? 250}
+                    onChange={(e) =>
+                      setSettings({ ...settings, intl_tare_weight_grams: Number(e.target.value) })
+                    }
+                  />
+                </div>
+                <div>
+                  <Text size="xsmall" className="mb-1">Free Shipping Over ($ USD)</Text>
+                  <Input
+                    type="number"
+                    value={settings.intl_free_shipping_threshold_usd ?? 499}
+                    onChange={(e) =>
+                      setSettings({ ...settings, intl_free_shipping_threshold_usd: Number(e.target.value) })
+                    }
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <Text size="xsmall">USD → INR Rate (Shipping Only)</Text>
+                    <button
+                      type="button"
+                      onClick={() => setEditingFxRate((v) => !v)}
+                      title="Temporarily edit exchange rate until next live sync"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-ui-fg-interactive hover:underline cursor-pointer"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                      {editingFxRate ? "Lock" : "Temp Edit"}
+                    </button>
+                  </div>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    disabled={!editingFxRate}
+                    value={settings.intl_usd_inr_rate ?? 85}
+                    onChange={(e) =>
+                      setSettings({ ...settings, intl_usd_inr_rate: Number(e.target.value) })
+                    }
+                  />
+                  {editingFxRate && (
+                    <Text size="xsmall" className="text-amber-700 mt-1">
+                      Temporary override: this value will be used until the next live API sync runs, which will replace it with the live rate.
+                    </Text>
+                  )}
+                  <div className="mt-1.5 space-y-0.5 text-[11px] text-ui-fg-subtle">
+                    <div className="flex items-center gap-1.5">
+                      <StatusBadge
+                        color={
+                          settings.intl_fx_sync?.status === "failed"
+                            ? "red"
+                            : settings.intl_fx_sync?.is_manual_override || settings.intl_fx_sync?.status === "manual"
+                            ? "orange"
+                            : "green"
+                        }
+                      >
+                        {settings.intl_fx_sync?.status === "failed"
+                          ? "Sync Failed (Retry 1h)"
+                          : settings.intl_fx_sync?.is_manual_override || settings.intl_fx_sync?.status === "manual"
+                          ? "Temp Override"
+                          : "Live Daily Sync"}
+                      </StatusBadge>
+                      {settings.intl_fx_sync?.raw_rate && (
+                        <span>
+                          Live: ₹{settings.intl_fx_sync.raw_rate} (2% buffer → ₹{settings.intl_fx_sync.effective_rate})
+                        </span>
+                      )}
+                    </div>
+                    {settings.intl_fx_sync?.last_success_at && (
+                      <div>
+                        Last updated: {new Date(settings.intl_fx_sync.last_success_at).toLocaleString()}
+                      </div>
+                    )}
+                    {settings.intl_fx_sync?.status === "failed" && settings.intl_fx_sync?.last_attempt_at && (
+                      <div className="text-red-600">
+                        Failed at {new Date(settings.intl_fx_sync.last_attempt_at).toLocaleString()}
+                        {settings.intl_fx_sync?.error ? ` (${settings.intl_fx_sync.error})` : ""} — using previous rate.
+                      </div>
+                    )}
+                    {settings.intl_fx_sync?.next_sync_at && (
+                      <div>
+                        Next {settings.intl_fx_sync?.status === "failed" ? "retry" : "sync"}:{" "}
+                        {new Date(settings.intl_fx_sync.next_sync_at).toLocaleString()}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

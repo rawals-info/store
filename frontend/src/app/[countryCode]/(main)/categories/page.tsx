@@ -1,5 +1,5 @@
 import { Metadata } from "next"
-import { getIndiaRegion } from "@lib/constants/india-region"
+import { getRegion } from "@lib/data/regions"
 import { listCategories } from "@lib/data/categories"
 import CategorySection from "@modules/categories/components/category-section"
 import { notFound } from "next/navigation"
@@ -25,7 +25,7 @@ export default async function Categories(props: {
 }) {
   const { countryCode } = await props.params
   
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
   const categories = await listCategories().catch(() => null)
 
   if (!categories || categories.length === 0) {

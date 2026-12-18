@@ -2,15 +2,34 @@ import Link from "next/link"
 import Breadcrumb from "@modules/common/components/breadcrumb"
 import { ShieldCheck, Package, AlertCircle, Clock, Truck, FileText, Video, Camera, Ban } from "lucide-react"
 import { Metadata } from "next"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 export const dynamic = 'force-static'
 
-export const metadata: Metadata = {
-  title: "Cancellation, Returns & Transit Claims Policy | Taj Petha",
-  description: "Official cancellation, perishable food non-returnability, 5-minute email-only cutoff, mandatory unboxing video, and courier transit insurance claims policy of Taj Petha.",
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
+  return {
+    title: isIntl
+      ? "International Cancellation, Returns & Transit Claims | Taj Petha"
+      : "Cancellation, Returns & Transit Claims Policy | Taj Petha",
+    description: isIntl
+      ? "Official international cancellation, perishable export non-returnability, customs DDU policy, mandatory unboxing video, and air transit claims policy of Taj Petha."
+      : "Official cancellation, perishable food non-returnability, 5-minute email-only cutoff, mandatory unboxing video, and courier transit insurance claims policy of Taj Petha.",
+  }
 }
 
-export default function ReturnsPage() {
+export default async function ReturnsPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
   return (
     <div className="bg-[#FAF8F5] min-h-screen py-6 sm:py-10 font-jakarta">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
@@ -19,7 +38,7 @@ export default function ReturnsPage() {
         <div className="bg-white rounded-3xl border border-amber-100/90 p-5 sm:p-7 shadow-xs text-center">
           <Breadcrumb
             items={[{ label: "Cancellation & Transit Claims", isCurrent: true }]}
-            countryCode="in"
+            countryCode={countryCode}
             className="p-0 bg-transparent border-0 mb-3 justify-center"
           />
 
@@ -141,7 +160,7 @@ export default function ReturnsPage() {
               </h2>
             </div>
             <p>
-              Every consignment dispatched from our Agra facility is insured through our third-party logistics partners (BlueDart, Delhivery, DTDC). In the event of transit loss or physical damage:
+              Every consignment dispatched from our Agra facility is insured through our third-party logistics partners ({isIntl ? "ShiprocketX, Aramex, DHL, FedEx" : "BlueDart, Delhivery, DTDC"}). In the event of transit loss or physical damage:
             </p>
             <ul className="list-disc pl-5 space-y-2 text-slate-700">
               <li>
@@ -177,14 +196,24 @@ export default function ReturnsPage() {
             <div className="flex items-center gap-2 text-slate-900">
               <Package className="w-5 h-5 text-slate-700 flex-shrink-0" />
               <h2 className="font-cormorant text-2xl sm:text-3xl font-bold">
-                7. Incorrect Address, COD Refusal &amp; Return to Origin (RTO) Policy
+                {isIntl
+                  ? "7. Incorrect Address, Customs Refusal & Undeliverable Shipments"
+                  : "7. Incorrect Address, COD Refusal & Return to Origin (RTO) Policy"}
               </h2>
             </div>
             <p>
-              Customers must supply an accurate shipping address with landmarks, PIN code, and active telephone number. If a parcel is returned to origin (RTO) due to an incomplete address, phone unreachable, recipient unavailable, or refusal to accept at the doorstep, no refund (including any 50% Partial COD advance or ₹99 COD fee) or free reshipment will be issued. Because perishable sweets spoil during extended return transit, all RTO parcels are destroyed upon arrival in Agra.
+              {isIntl ? (
+                <>
+                  Customers must supply an accurate international shipping address, ZIP / Postal Code, and active telephone number. If a shipment is delayed, seized, destroyed, or returned because the recipient refused to pay destination customs duties/taxes, failed to provide courier KYC, or provided an undeliverable address, <strong>no refund or free reshipment will be issued</strong>, as perishable sweets cannot be returned internationally. Any approved pre-dispatch or carrier-claim refund is determined on a case-by-case basis, processed in the original payment currency (US$), and excludes bank FX conversion spreads or foreign transaction fees.
+                </>
+              ) : (
+                <>
+                  Customers must supply an accurate shipping address with landmarks, PIN code, and active telephone number. If a parcel is returned to origin (RTO) due to an incomplete address, phone unreachable, recipient unavailable, or refusal to accept at the doorstep, no refund (including any 50% Partial COD advance or ₹99 COD fee) or free reshipment will be issued. Because perishable sweets spoil during extended return transit, all RTO parcels are destroyed upon arrival in Agra.
+                </>
+              )}
             </p>
             <p>
-              <strong>Transit Damage &amp; Freshness Protection (2% Add-On, *T&amp;C Apply):</strong> Orders with the optional 2% Transit Protection are eligible for replacement or compensation <strong>only after formal claim approval and payout settlement from the courier partner (Delhivery)</strong>, which may take 30–90 days depending on carrier investigation. Maximum claim value is capped at the net product invoice amount (excluding shipping, COD fees, and protection fee). Claims require a continuous, uncut unboxing video showing the sealed shipping label within 24 hours of delivery. Customer refusal or RTO orders are strictly excluded.
+              <strong>Transit Damage &amp; Freshness Protection (2% Add-On, *T&amp;C Apply):</strong> Orders with the optional 2% Transit Protection are eligible for replacement or compensation <strong>only after formal claim approval and payout settlement from the courier partner ({isIntl ? "ShiprocketX / Aramex / DHL / FedEx" : "Delhivery"})</strong>, which may take 30–90 days depending on carrier investigation. Maximum claim value is capped at the net product invoice amount (excluding shipping, COD fees, and protection fee). Claims require a continuous, uncut unboxing video showing the sealed shipping label within 24 hours of delivery. Customer refusal, customs non-payment, or RTO orders are strictly excluded.
             </p>
           </section>
 

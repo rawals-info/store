@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo, useCallback } from "react"
+import { useParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Sparkles, Truck, Award, Copy, Check, Flame, ShieldCheck, ChevronRight } from "lucide-react"
 import CountdownTimer from "@components/CountdownTimer"
@@ -16,10 +17,12 @@ interface BannerItem {
 }
 
 export default function PromotionalBanner() {
+  const params = useParams()
+  const isInternational = String(params?.countryCode || "in").toLowerCase() !== "in"
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const [copied, setCopied] = useState(false)
   const [activeMobileIndex, setActiveMobileIndex] = useState(0)
-  const { activePromo, threshold } = usePromotion()
+  const { activePromo, threshold, intlThreshold } = usePromotion()
   const [codAnnouncement, setCodAnnouncement] = useState<{ enabled: boolean; text: string }>({
     enabled: true,
     text: "NEW: 50% Advance + Cash on Delivery Available · Pay 100% Online for Extra 5% OFF!",
@@ -77,6 +80,36 @@ export default function PromotionalBanner() {
   const bannerItems: BannerItem[] = useMemo(() => {
     const items: BannerItem[] = []
 
+    if (isInternational) {
+      items.push(
+        {
+          id: "intl-launch",
+          icon: <Sparkles className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0 animate-pulse" />,
+          text: "✈️ Fresh Agra Petha Delivered Worldwide in 5–8 Days · Vacuum-Sealed · Pay in USD",
+        },
+        {
+          id: "intl-shipping",
+          icon: <Truck className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />,
+          text: `Free International Air Express on Orders US$${intlThreshold}+`,
+        },
+        {
+          id: "intl-diet",
+          icon: <Award className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />,
+          text: "100% Vegan, Dairy-Free & Gluten-Free Royal Mughal Confection",
+        }
+      )
+      if (promoCode && promoDiscount > 0) {
+        items.push({
+          id: "promo",
+          icon: <Sparkles className="w-3.5 h-3.5 text-amber-300 flex-shrink-0 animate-pulse" />,
+          text: `Use code ${promoCode} for ${promoDiscount}% OFF International Orders`,
+          code: promoCode,
+          discount: promoDiscount,
+        })
+      }
+      return items
+    }
+
     if (codAnnouncement.enabled && codAnnouncement.text) {
       items.push({
         id: "cod-launch",
@@ -120,7 +153,7 @@ export default function PromotionalBanner() {
     )
 
     return items
-  }, [promoCode, promoDiscount, threshold, codAnnouncement])
+  }, [promoCode, promoDiscount, threshold, codAnnouncement, isInternational])
 
   // Mobile cycling highlights
   const mobileHighlights = useMemo(() => {

@@ -2,7 +2,7 @@ export interface CityDeliveryInfo {
   name: string
   slug: string
   state: string
-  region: "North" | "South" | "West" | "East" | "Central"
+  region: "North" | "South" | "West" | "East" | "Central" | "International"
   deliveryTime: string
   pinCodesCount: string
   popularAreas: string[]
@@ -2098,5 +2098,125 @@ export const MAJOR_INDIAN_CITIES: CityDeliveryInfo[] = [
     rating: "4.9★",
     ordersCount: "2,200+ Orders",
     keywords: ["buy petha shillong", "agra petha police bazar shillong", "order sweets laitumkhrah", "petha delivery shillong"]
+  },
+  // ==========================================
+  // GLOBAL DIASPORA AIR-EXPRESS CITIES
+  // ==========================================
+  {
+    name: "New Jersey",
+    slug: "new-jersey",
+    state: "USA",
+    region: "International",
+    deliveryTime: "5–7 Days Air Express",
+    pinCodesCount: "All NJ ZIP Codes",
+    popularAreas: ["Edison", "Iselin (Oak Tree Rd)", "Jersey City", "Princeton", "Parsippany", "Cherry Hill"],
+    tagline: "Vacuum-sealed authentic Agra Petha flown fresh from Agra to Edison & across New Jersey.",
+    rating: "4.9★",
+    ordersCount: "2,100+ Global Orders",
+    keywords: ["buy agra petha new jersey", "indian sweets edison nj", "order agra petha usa", "petha delivery nj"]
+  },
+  {
+    name: "New York",
+    slug: "new-york",
+    state: "USA",
+    region: "International",
+    deliveryTime: "5–7 Days Air Express",
+    pinCodesCount: "All NYC & NY ZIPs",
+    popularAreas: ["Manhattan", "Queens (Jackson Heights)", "Brooklyn", "Long Island", "Hicksville", "Buffalo"],
+    tagline: "Authentic Agra Kesar & Dry Petha delivered fresh via DHL/FedEx Air Express to New York.",
+    rating: "4.9★",
+    ordersCount: "1,950+ Global Orders",
+    keywords: ["buy agra petha new york", "indian sweets delivery nyc", "agra petha usa online", "petha delivery ny"]
+  },
+  {
+    name: "Bay Area",
+    slug: "bay-area",
+    state: "California, USA",
+    region: "International",
+    deliveryTime: "5–8 Days Air Express",
+    pinCodesCount: "All Bay Area ZIPs",
+    popularAreas: ["San Jose", "Fremont", "Sunnyvale", "San Francisco", "Santa Clara", "Cupertino"],
+    tagline: "Traditional Agra winter-melon petha & dalmoth delivered fresh to Silicon Valley & Bay Area.",
+    rating: "4.9★",
+    ordersCount: "1,700+ Global Orders",
+    keywords: ["buy agra petha bay area", "indian sweets fremont san jose", "order petha california", "agra petha usa"]
+  },
+  {
+    name: "Toronto",
+    slug: "toronto",
+    state: "Ontario, Canada",
+    region: "International",
+    deliveryTime: "5–8 Days Air Express",
+    pinCodesCount: "All GTA Postal Codes",
+    popularAreas: ["Brampton", "Mississauga", "Downtown Toronto", "Scarborough", "Markham", "Oakville"],
+    tagline: "Direct-from-Agra vacuum-sealed petha delivered across Toronto, Brampton & Mississauga.",
+    rating: "4.9★",
+    ordersCount: "1,650+ Global Orders",
+    keywords: ["buy agra petha toronto", "indian sweets brampton mississauga", "order agra petha canada", "petha delivery gta"]
+  },
+  {
+    name: "London",
+    slug: "london",
+    state: "United Kingdom",
+    region: "International",
+    deliveryTime: "5–7 Days Air Express",
+    pinCodesCount: "All UK Postcodes",
+    popularAreas: ["Wembley", "Southall", "Harrow", "Ilford", "Hounslow", "Central London"],
+    tagline: "Handcrafted Agra Petha & Namkeen flown weekly to London & across the UK.",
+    rating: "4.9★",
+    ordersCount: "1,850+ Global Orders",
+    keywords: ["buy agra petha london", "indian sweets uk online", "order petha wembley southall", "agra petha uk delivery"]
+  },
+  {
+    name: "Dubai",
+    slug: "dubai",
+    state: "UAE",
+    region: "International",
+    deliveryTime: "4–6 Days Air Express",
+    pinCodesCount: "All UAE Emirates",
+    popularAreas: ["Bur Dubai", "Karama", "Downtown Dubai", "JLT", "Marina", "Sharjah", "Abu Dhabi"],
+    tagline: "Fastest 4–6 day air dispatch of fresh Agra Petha & Dalmoth to Dubai & across the UAE.",
+    rating: "4.9★",
+    ordersCount: "2,300+ Global Orders",
+    keywords: ["buy agra petha dubai", "indian sweets uae delivery", "order agra petha dubai", "taj petha uae"]
+  },
+  {
+    name: "Sydney",
+    slug: "sydney",
+    state: "NSW, Australia",
+    region: "International",
+    deliveryTime: "6–8 Days Air Express",
+    pinCodesCount: "All Sydney Postcodes",
+    popularAreas: ["Parramatta", "Harris Park", "Blacktown", "Strathfield", "CBD", "Liverpool"],
+    tagline: "Export-grade vacuum-sealed Agra Petha delivered fresh to Parramatta, Harris Park & Sydney.",
+    rating: "4.9★",
+    ordersCount: "1,250+ Global Orders",
+    keywords: ["buy agra petha sydney", "indian sweets australia online", "order petha harris park parramatta", "agra petha australia"]
+  },
+  {
+    name: "Singapore",
+    slug: "singapore",
+    state: "Singapore",
+    region: "International",
+    deliveryTime: "4–6 Days Air Express",
+    pinCodesCount: "All Singapore Postal",
+    popularAreas: ["Little India", "Orchard", "Tampines", "Jurong", "Marina Bay", "Woodlands"],
+    tagline: "Fresh Agra Kesar & Dry Petha delivered to Singapore in 4–6 days via Priority Air.",
+    rating: "4.9★",
+    ordersCount: "1,400+ Global Orders",
+    keywords: ["buy agra petha singapore", "indian sweets singapore online", "order agra petha little india", "taj petha singapore"]
+  },
+  {
+    name: "Frankfurt",
+    slug: "frankfurt",
+    state: "Germany",
+    region: "International",
+    deliveryTime: "5–8 Days Air Express",
+    pinCodesCount: "All DE Postcodes",
+    popularAreas: ["Frankfurt Innenstadt", "Offenbach", "Munich", "Berlin", "Stuttgart", "Düsseldorf"],
+    tagline: "Pure vegetarian, gluten-free Agra Petha shipped fresh via DHL Express to Frankfurt & Germany.",
+    rating: "4.9★",
+    ordersCount: "950+ Global Orders",
+    keywords: ["buy agra petha germany", "indian sweets frankfurt online", "order agra petha eu", "petha delivery germany"]
   }
 ]

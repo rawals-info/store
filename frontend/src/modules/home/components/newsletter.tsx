@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useParams } from "next/navigation"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import { motion, AnimatePresence } from "framer-motion"
 import { Sparkles, CheckCircle2, Send, ArrowRight } from "lucide-react"
 import { usePromotion } from "@lib/context/promotion-context"
@@ -74,7 +76,9 @@ export default function Newsletter() {
 
             {/* Description */}
             <p className="font-jakarta text-xs sm:text-sm text-slate-300 leading-relaxed max-w-lg mx-auto">
-              Join over 50,000 sweet lovers across India. Receive secret batch notifications, seasonal festive recipes, and VIP discounts.
+              {isIntlCountry(String(useParams()?.countryCode || "in"))
+                ? "Join over 50,000 sweet lovers worldwide. Receive fresh-batch alerts, seasonal festive recipes, and VIP USD discounts."
+                : "Join over 50,000 sweet lovers across India. Receive secret batch notifications, seasonal festive recipes, and VIP discounts."}
             </p>
 
             {/* Form or Success State */}

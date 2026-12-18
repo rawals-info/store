@@ -81,15 +81,16 @@ const CartTotals: React.FC<CartTotalsProps> = ({
   const promoCodeName = promotions?.[0]?.code
 
   // Check delivery-only shipping amount across both cart and order formats
+  const deliveryMethod = shippingMethods.find((m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type))
   const effectiveFeeInShipping = smCodFee + smProtFee || (shippingMethods.length === 0 ? Number(meta.cod_fee || 0) + Number(meta.protection_fee || 0) : 0)
   const rawShippingVal =
     shipping_subtotal !== undefined && shipping_subtotal !== null
       ? Math.max(0, shipping_subtotal - effectiveFeeInShipping)
       : typeof totals.shipping_total === "number"
       ? Math.max(0, totals.shipping_total - effectiveFeeInShipping)
-      : shippingMethods.find((m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type))?.total
+      : deliveryMethod?.total
   const rawShipping = rawShippingVal
-  const hasShipping = typeof rawShipping === "number"
+  const hasShipping = typeof rawShipping === "number" && (Boolean(deliveryMethod) || rawShipping > 0)
 
   return (
     <div>

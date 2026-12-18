@@ -31,6 +31,10 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
   const [pickupTime, setPickupTime] = useState("14:00:00")
   const [pickupId, setPickupId] = useState<string>(meta.delhivery_pickup_id || "")
 
+  const orderCurrency = String(order?.currency_code || "inr").toLowerCase()
+  const isIntlOrder = orderCurrency !== "inr" || (order?.shipping_address?.country_code && String(order.shipping_address.country_code).toLowerCase() !== "in")
+  const currSym = orderCurrency === "usd" ? "US$" : "₹"
+  const intlBreakdown = (meta.intl_shipping_breakdown || null) as Record<string, any> | null
   const paymentSplitMode = meta.payment_split_mode || "prepaid"
   const advancePaid = Number(meta.advance_paid ?? (paymentSplitMode === "prepaid" ? order?.total : 0))
   const codDue = Number(meta.cod_balance_due ?? 0)
@@ -372,12 +376,50 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
       </div>
 
       <div className="divide-y text-sm">
+        {(meta.is_gift || meta.gift_message || meta.hide_gift_prices) && (
+          <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge color="orange">GIFT ORDER</StatusBadge>
+              {meta.hide_gift_prices && (
+                <StatusBadge color="red">HIDE PRICES ON PACKING SLIP</StatusBadge>
+              )}
+            </div>
+            {meta.gift_message && (
+              <Text size="small" className="text-amber-950 font-medium">
+                Gift Note: &ldquo;{String(meta.gift_message)}&rdquo;
+              </Text>
+            )}
+          </div>
+        )}
         {destPin && (
           <div className="flex items-center justify-between px-6 py-3">
             <Text size="small" className="text-ui-fg-subtle">Destination</Text>
             <Text size="small" weight="plus">
-              {[order?.shipping_address?.city, order?.shipping_address?.province, destPin].filter(Boolean).join(", ")}
+              {[order?.shipping_address?.city, order?.shipping_address?.province, destPin, order?.shipping_address?.country_code?.toUpperCase()].filter(Boolean).join(", ")}
             </Text>
+          </div>
+        )}
+        {intlBreakdown && (
+          <div className="px-6 py-3 bg-blue-50/60 border-y border-blue-200/70 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Text size="small" weight="plus" className="text-blue-950">
+                International Shipping Calculation (Admin Only)
+              </Text>
+              <StatusBadge color="blue">{String(intlBreakdown.source || "fallback").toUpperCase()}</StatusBadge>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-blue-900">
+              <div>Route: {intlBreakdown.origin_pin} → {intlBreakdown.destination_country} {intlBreakdown.destination_postal_code || ""}</div>
+              <div>Net / Export Box: {intlBreakdown.net_weight_grams}g + {intlBreakdown.packaging_weight_grams}g</div>
+              <div>Packed / Volumetric: {intlBreakdown.packed_weight_grams}g / {intlBreakdown.volumetric_weight_grams}g</div>
+              <div>Billed Slab: {(Number(intlBreakdown.chargeable_weight_grams || 0) / 1000).toFixed(1)} kg Air</div>
+              <div>Carrier Base: ₹{intlBreakdown.base_rate_inr} (+{intlBreakdown.markup_percent}% → ₹{intlBreakdown.marked_up_inr})</div>
+              <div>Customer Charged: {intlBreakdown.free_shipping_applied ? "FREE (US$499+)" : `US$${Number(intlBreakdown.charged_usd || 0).toFixed(2)}`}</div>
+            </div>
+          </div>
+        )}
+        {isIntlOrder && (
+          <div className="px-6 py-2.5 bg-amber-50/70 text-xs text-amber-900">
+            Note: Domestic Delhivery B2C &amp; Shiprocket India AWB buttons below expect 6-digit Indian PINs. Book international Air Express via ShiprocketX / DHL / FedEx dashboard using the billed slab above.
           </div>
         )}
         <div className="flex items-center justify-between px-6 py-3">
@@ -388,12 +430,12 @@ const DelhiveryOrderWidget = ({ data: order }: { data: any }) => {
         </div>
         <div className="flex items-center justify-between px-6 py-3">
           <Text size="small" className="text-ui-fg-subtle">Paid online</Text>
-          <Text size="small" weight="plus">₹{advancePaid.toFixed(2)}</Text>
+          <Text size="small" weight="plus">{currSym}{advancePaid.toFixed(2)}</Text>
         </div>
         <div className="flex items-center justify-between px-6 py-3">
           <Text size="small" className="text-ui-fg-subtle">COD to collect</Text>
           <Text size="small" weight="plus" className={codDue > 0 ? "text-ui-tag-orange-text" : ""}>
-            ₹{codDue.toFixed(2)}
+            {currSym}{codDue.toFixed(2)}
           </Text>
         </div>
       </div>

@@ -20,6 +20,23 @@ export interface CheckoutSettings {
   announcement_enabled: boolean
   announcement_text: string
   whatsapp_notifications: WhatsAppNotificationPrefs
+  intl_enabled: boolean
+  intl_shipping_markup_percent: number
+  intl_tare_weight_grams: number
+  intl_free_shipping_threshold_usd: number
+  intl_usd_inr_rate: number
+  intl_fx_sync?: IntlFxSyncStatus
+}
+
+export interface IntlFxSyncStatus {
+  status: "success" | "failed" | "manual"
+  raw_rate?: number
+  effective_rate: number
+  last_attempt_at?: string
+  last_success_at?: string
+  next_sync_at?: string
+  error?: string
+  is_manual_override?: boolean
 }
 
 export interface AuditLogEntry {
@@ -52,6 +69,16 @@ export const DEFAULT_CHECKOUT_SETTINGS: CheckoutSettings = {
   announcement_text:
     "NEW: 50% Advance + Cash on Delivery Available · Pay 100% Online for Extra 5% OFF!",
   whatsapp_notifications: { ...DEFAULT_WHATSAPP_NOTIFICATION_PREFS },
+  intl_enabled: true,
+  intl_shipping_markup_percent: 20,
+  intl_tare_weight_grams: 250,
+  intl_free_shipping_threshold_usd: 499,
+  intl_usd_inr_rate: 85,
+  intl_fx_sync: {
+    status: "success",
+    effective_rate: 85,
+    is_manual_override: false,
+  },
 }
 
 async function getPrimaryStore(container: any): Promise<any | null> {
@@ -76,17 +103,43 @@ export async function getCheckoutSettings(container: any): Promise<CheckoutSetti
 
 export async function updateCheckoutSettings(
   container: any,
-  patch: Partial<CheckoutSettings>
+  patch: Partial<CheckoutSettings>,
+  options?: { skipAuditLog?: boolean }
 ): Promise<CheckoutSettings> {
   const storeService = container.resolve(Modules.STORE) as IStoreModuleService
   const store = await getPrimaryStore(container)
   if (!store) throw new Error("Primary Medusa store not found")
 
   const current = (store.metadata?.checkout_settings || {}) as Partial<CheckoutSettings>
+  const nowIso = new Date().toISOString()
+  const prevRate = Number(current.intl_usd_inr_rate ?? DEFAULT_CHECKOUT_SETTINGS.intl_usd_inr_rate)
+  const nextRate = patch.intl_usd_inr_rate !== undefined ? Number(patch.intl_usd_inr_rate) : prevRate
+
+  let nextFxSync = patch.intl_fx_sync ?? current.intl_fx_sync ?? DEFAULT_CHECKOUT_SETTINGS.intl_fx_sync
+  if (
+    !patch.intl_fx_sync &&
+    patch.intl_usd_inr_rate !== undefined &&
+    Number.isFinite(nextRate) &&
+    nextRate > 0 &&
+    Math.abs(nextRate - prevRate) > 0.0001
+  ) {
+    nextFxSync = {
+      ...(current.intl_fx_sync || {}),
+      status: "manual",
+      effective_rate: nextRate,
+      last_attempt_at: nowIso,
+      next_sync_at:
+        current.intl_fx_sync?.next_sync_at ||
+        new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      is_manual_override: true,
+    }
+  }
+
   const merged: CheckoutSettings = {
     ...DEFAULT_CHECKOUT_SETTINGS,
     ...current,
     ...patch,
+    intl_fx_sync: nextFxSync,
     whatsapp_notifications: mergeWhatsAppNotificationPrefs({
       ...(current.whatsapp_notifications || {}),
       ...(patch.whatsapp_notifications || {}),
@@ -100,12 +153,14 @@ export async function updateCheckoutSettings(
     },
   })
 
-  await appendAuditLog(container, {
-    category: "settings",
-    action: "Checkout Settings Updated",
-    status: "success",
-    detail: `Full COD: ${merged.full_cod_enabled ? "ON" : "OFF"}, 50% Split: ${merged.partial_cod_enabled ? "ON" : "OFF"}, Prepaid Disc: ${merged.prepaid_discount_percent}%, COD Fee: ₹${merged.cod_fee_amount}`,
-  })
+  if (!options?.skipAuditLog) {
+    await appendAuditLog(container, {
+      category: "settings",
+      action: "Checkout Settings Updated",
+      status: "success",
+      detail: `Full COD: ${merged.full_cod_enabled ? "ON" : "OFF"}, 50% Split: ${merged.partial_cod_enabled ? "ON" : "OFF"}, Prepaid Disc: ${merged.prepaid_discount_percent}%, COD Fee: ₹${merged.cod_fee_amount}`,
+    })
+  }
 
   return merged
 }

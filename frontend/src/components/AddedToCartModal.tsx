@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import Image from "next/image"
 import Link from "next/link"
 import { Check, ShoppingBag, X, Sparkles, ArrowRight } from "lucide-react"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { addToCart } from "@lib/data/cart"
 
 export type AddedItemDetails = {
@@ -41,7 +41,7 @@ export default function AddedToCartModal({
   const [addingUpsell, setAddingUpsell] = useState<Record<string, boolean>>({})
   const [addedUpsell, setAddedUpsell] = useState<Record<string, boolean>>({})
   const [extraSubtotal, setExtraSubtotal] = useState(0)
-  const { activePromo, threshold, isThresholdMet, getRemainingAmount, calculatePrice } = usePromotion()
+  const { activePromo, threshold, intlThreshold, isThresholdMet, getRemainingAmount, calculatePrice } = usePromotion()
 
   useEffect(() => {
     setMounted(true)
@@ -113,9 +113,11 @@ export default function AddedToCartModal({
 
   if (!mounted) return null
 
+  const isIntl = countryCode.toLowerCase() !== "in"
+  const currencyCode = isIntl ? "usd" : "inr"
   const currentSubtotal = extraSubtotal || item?.subtotal || (item ? item.price * item.quantity : 0)
-  const isUnlocked = isThresholdMet(currentSubtotal)
-  const needed = getRemainingAmount(currentSubtotal)
+  const isUnlocked = isIntl ? currentSubtotal >= intlThreshold : isThresholdMet(currentSubtotal)
+  const needed = isIntl ? Math.max(0, Number((intlThreshold - currentSubtotal).toFixed(2))) : getRemainingAmount(currentSubtotal)
   const hasPromo = Boolean(activePromo && activePromo.discountPercent > 0)
   const promoDiscountPercent = activePromo?.discountPercent || 0
 
@@ -203,12 +205,12 @@ export default function AddedToCartModal({
                         return (
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="font-mono text-sm sm:text-base font-bold text-slate-900">
-                              ₹{formatIndianPrice(itemPromo.discountedPrice)}
+                              {formatCurrencyAmount(itemPromo.discountedPrice, currencyCode)}
                             </span>
                             {itemPromo.isDiscounted && (
                               <div className="flex items-center gap-1">
                                 <span className="font-mono text-xs text-slate-400 line-through">
-                                  ₹{formatIndianPrice(itemRaw)}
+                                  {formatCurrencyAmount(itemRaw, currencyCode)}
                                 </span>
                                 <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded font-jakarta">
                                   {itemPromo.discountPercent}% OFF
@@ -229,7 +231,7 @@ export default function AddedToCartModal({
                       </div>
                     ) : (
                       <div className="text-slate-700">
-                        Add <span className="font-bold text-petha-amber">₹{Math.round(needed)}</span> more to unlock <span className="font-bold text-emerald-700">{hasPromo ? `${promoDiscountPercent}% OFF + ` : ""}FREE Delivery</span>
+                        Add <span className="font-bold text-petha-amber">{formatCurrencyAmount(isIntl ? needed : Math.round(needed), currencyCode)}</span> more to unlock <span className="font-bold text-emerald-700">{hasPromo ? `${promoDiscountPercent}% OFF + ` : ""}FREE Delivery</span>
                       </div>
                     )}
                   </div>
@@ -269,11 +271,11 @@ export default function AddedToCartModal({
                                   </p>
                                   <div className="flex items-center gap-1">
                                     <span className="font-mono text-[11px] font-bold text-slate-900">
-                                      ₹{formatIndianPrice(pairPromo.discountedPrice)}
+                                      {formatCurrencyAmount(pairPromo.discountedPrice, currencyCode)}
                                     </span>
                                     {pairPromo.isDiscounted && (
                                       <span className="font-mono text-[9px] text-slate-400 line-through">
-                                        ₹{formatIndianPrice(pair.price)}
+                                        {formatCurrencyAmount(pair.price, currencyCode)}
                                       </span>
                                     )}
                                   </div>
@@ -305,10 +307,12 @@ export default function AddedToCartModal({
                     </div>
                   )}
 
-                  {/* Prepaid Bonus Nudge */}
+                  {/* Prepaid Bonus Nudge (India) / Air Dispatch Assurance (Intl) */}
                   <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">
                     <span className="font-jakarta text-[11px] font-semibold text-emerald-900">
-                      ⚡ Pay <strong>100% Online</strong> at checkout for an extra <strong>5% OFF</strong> + Priority Air Dispatch!
+                      {isIntl
+                        ? <>✈️ Vacuum-sealed <strong>5–8 day Priority Air Express</strong> directly from Agra!</>
+                        : <>⚡ Pay <strong>100% Online</strong> at checkout for an extra <strong>5% OFF</strong> + Priority Air Dispatch!</>}
                     </span>
                   </div>
 

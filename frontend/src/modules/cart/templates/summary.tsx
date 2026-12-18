@@ -7,6 +7,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { HttpTypes } from "@medusajs/types"
 import { trackBeginCheckout } from "@lib/analytics/google-analytics"
 import { usePromotion } from "@lib/context/promotion-context"
+import { formatCurrencyAmount } from "@lib/util/money"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart & {
@@ -15,12 +16,15 @@ type SummaryProps = {
 }
 
 const Summary = ({ cart }: SummaryProps) => {
-  const { threshold } = usePromotion()
+  const { threshold, intlThreshold } = usePromotion()
+  const currencyCode = cart.currency_code || "inr"
+  const isIntl = String(currencyCode).toLowerCase() !== "inr"
+  const activeThreshold = isIntl ? intlThreshold : threshold
   const productSubtotal = (cart.items || [])
     .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
     .reduce((sum: number, i: any) => sum + Number(i.unit_price || 0) * Number(i.quantity || 1), 0)
-  const remainingForFree = Math.max(0, threshold - productSubtotal)
-  const progressPct = Math.min(100, Math.round((productSubtotal / Math.max(1, threshold)) * 100))
+  const remainingForFree = Math.max(0, activeThreshold - productSubtotal)
+  const progressPct = Math.min(100, Math.round((productSubtotal / Math.max(1, activeThreshold)) * 100))
   const handleProceedToCheckout = () => {
     trackBeginCheckout({
       cartId: cart.id,
@@ -50,7 +54,7 @@ const Summary = ({ cart }: SummaryProps) => {
         <div className="flex items-center justify-between text-xs font-jakarta font-semibold text-slate-800">
           {remainingForFree > 0 ? (
             <span>
-              Add <strong className="text-petha-amber font-mono">₹{Math.ceil(remainingForFree)}</strong> for{" "}
+              Add <strong className="text-petha-amber font-mono">{formatCurrencyAmount(isIntl ? Number(remainingForFree.toFixed(2)) : Math.ceil(remainingForFree), currencyCode)}</strong> for{" "}
               <strong className="text-emerald-700">FREE Shipping + 20% OFF</strong>!
             </span>
           ) : (
@@ -74,20 +78,22 @@ const Summary = ({ cart }: SummaryProps) => {
         shippingPlaceholder={remainingForFree === 0 || (cart.shipping_methods?.length ?? 0) > 0 ? "FREE" : "Calculated at checkout"}
         taxPlaceholder="Enjoy tax‑free shopping"
       />
-      {/* 100% Prepaid Extra Discount Nudge */}
-      <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3.5 space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="font-jakarta text-xs font-bold text-emerald-900">
-            ⚡ Pay 100% Online &amp; Save Extra 5%
-          </span>
-          <span className="font-mono text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-            -₹{Math.max(1, Math.round(Math.max(0, (cart.item_subtotal ?? cart.subtotal ?? 0) - (cart.discount_total ?? 0)) * 0.05))}
-          </span>
+      {/* 100% Prepaid Extra Discount Nudge (India Only, where COD is an option) */}
+      {!isIntl && (
+        <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3.5 space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="font-jakarta text-xs font-bold text-emerald-900">
+              ⚡ Pay 100% Online &amp; Save Extra 5%
+            </span>
+            <span className="font-mono text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+              -{formatCurrencyAmount(Math.max(1, Math.round(Math.max(0, (cart.item_subtotal ?? cart.subtotal ?? 0) - (cart.discount_total ?? 0)) * 0.05)), currencyCode)}
+            </span>
+          </div>
+          <p className="font-jakarta text-[11px] text-emerald-800">
+            Select <strong>Pay 100% Online (UPI/Cards)</strong> at checkout to stack an extra 5% OFF + Priority Dispatch (₹0 COD fees).
+          </p>
         </div>
-        <p className="font-jakarta text-[11px] text-emerald-800">
-          Select <strong>Pay 100% Online (UPI/Cards)</strong> at checkout to stack an extra 5% OFF + Priority Dispatch (₹0 COD fees).
-        </p>
-      </div>
+      )}
       <LocalizedClientLink
         href="/checkout"
         data-testid="checkout-button"

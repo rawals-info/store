@@ -4,13 +4,15 @@ import {
   getCheckoutSettings,
   updateCheckoutSettings,
 } from "../../../util/checkout-settings"
+import { syncLiveUsdInrSettings } from "../../../util/international-shipping"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   try {
-    const [settings, logs] = await Promise.all([
+    const [rawSettings, logs] = await Promise.all([
       getCheckoutSettings(req.scope),
       getAuditLogs(req.scope),
     ])
+    const settings = await syncLiveUsdInrSettings(req.scope, rawSettings)
     return res.status(200).json({ settings, logs })
   } catch (err: any) {
     return res.status(500).json({ error: err.message || "Failed to load settings" })

@@ -1,6 +1,7 @@
 "use client"
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import { useCallback, useState, useEffect } from "react"
 import { XMarkMini } from "@medusajs/icons"
 import SortProducts, { SortOptions } from "./sort-products"
@@ -46,11 +47,14 @@ const RefinementList = ({
 }: RefinementListProps) => {
   const router = useRouter()
   const pathname = usePathname()
+  const params = useParams()
   const searchParams = useSearchParams()!
 
+  const routeCountryCode = String(params?.countryCode || "in").toLowerCase()
   const safeMinPrice = minPrice ?? 0
   const safeMaxPrice = maxPrice ?? 0
-  const safeCurrencyCode = currencyCode ?? "INR"
+  const safeCurrencyCode = currencyCode ?? region?.currency_code?.toUpperCase() ?? (isIntlCountry(routeCountryCode) ? "USD" : "INR")
+  const isUsd = String(safeCurrencyCode).toUpperCase() !== "INR"
   
   const [localCategories, setLocalCategories] = useState<typeof categories>(categories)
   
@@ -67,7 +71,7 @@ const RefinementList = ({
 
   const currentPriceRange: [number, number] = [
     priceMinParam ? parseInt(priceMinParam) : 0,
-    priceMaxParam ? parseInt(priceMaxParam) : 1000
+    priceMaxParam ? parseInt(priceMaxParam) : (isUsd ? 50 : 1000)
   ]
 
   const createQueryString = useCallback(
@@ -177,10 +181,10 @@ const RefinementList = ({
 
             {priceMinParam || priceMaxParam ? (
               <span
-                onClick={() => handlePriceChange([0, 1000])}
+                onClick={() => handlePriceChange([0, isUsd ? 50 : 1000])}
                 className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-slate-800 text-[11px] font-jakarta font-semibold flex items-center gap-1 cursor-pointer hover:bg-rose-50 hover:text-rose-700"
               >
-                ₹{priceMinParam || 0}–₹{priceMaxParam || 1000} ×
+                {isUsd ? "US$" : "₹"}{priceMinParam || 0}–{isUsd ? "US$" : "₹"}{priceMaxParam || (isUsd ? 50 : 1000)} ×
               </span>
             ) : null}
           </div>

@@ -213,7 +213,11 @@ export default async function OrderCompletedTemplate({
                     <Truck className="w-4 h-4 text-slate-400" />
                     <span className="text-xs font-bold font-jakarta">3. Air Dispatch</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Tracking via Email/SMS</p>
+                  <p className="text-[11px] text-slate-500">
+                    {String(order.currency_code || "inr").toLowerCase() !== "inr"
+                      ? "5–8d Air Express Tracking"
+                      : "Tracking via Email/SMS"}
+                  </p>
                 </div>
               )}
 
@@ -355,6 +359,8 @@ export default async function OrderCompletedTemplate({
                   <span>
                     {Boolean((order.metadata as any)?.transit_protection)
                       ? "Covered by Transit Damage & Protection Guarantee"
+                      : String(order.currency_code || "inr").toLowerCase() !== "inr"
+                      ? "Tracked International Air Express (DHL / FedEx)"
                       : "Express Air Nationwide Dispatch"}
                   </span>
                 </div>

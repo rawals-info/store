@@ -11,11 +11,18 @@ type PriceRangeProps = {
   "data-testid"?: string
 }
 
-const PRESETS = [
+const INR_PRESETS = [
   { label: "All", min: 0, max: 1500 },
   { label: "Under ₹300", min: 0, max: 300 },
   { label: "₹300–₹500", min: 300, max: 500 },
   { label: "₹500+", min: 500, max: 1500 },
+]
+
+const USD_PRESETS = [
+  { label: "All", min: 0, max: 50 },
+  { label: "Under US$10", min: 0, max: 10 },
+  { label: "US$10–US$20", min: 10, max: 20 },
+  { label: "US$20+", min: 20, max: 50 },
 ]
 
 const PriceRange = ({
@@ -26,16 +33,21 @@ const PriceRange = ({
   currencyCode = "INR",
   "data-testid": dataTestId,
 }: PriceRangeProps) => {
+  const isIntl = String(currencyCode || "INR").toUpperCase() !== "INR"
+  const symbol = isIntl ? "US$" : "₹"
+  const PRESETS = isIntl ? USD_PRESETS : INR_PRESETS
   const BOUND_MIN = 0
-  const BOUND_MAX = 1000
+  const BOUND_MAX = isIntl ? 50 : 1000
+  const STEP = isIntl ? 1 : 10
+  const MIN_GAP = isIntl ? 2 : 20
 
-  const [minVal, setMinVal] = useState<number>(value[0] || BOUND_MIN)
-  const [maxVal, setMaxVal] = useState<number>(value[1] || BOUND_MAX)
+  const [minVal, setMinVal] = useState<number>(Math.max(BOUND_MIN, value[0] || BOUND_MIN))
+  const [maxVal, setMaxVal] = useState<number>(Math.min(BOUND_MAX, value[1] || BOUND_MAX))
 
   useEffect(() => {
-    setMinVal(value[0] || BOUND_MIN)
-    setMaxVal(value[1] || BOUND_MAX)
-  }, [value])
+    setMinVal(Math.max(BOUND_MIN, value[0] || BOUND_MIN))
+    setMaxVal(Math.min(BOUND_MAX, value[1] || BOUND_MAX))
+  }, [value, BOUND_MIN, BOUND_MAX])
 
   const minValRef = useRef(minVal)
   const maxValRef = useRef(maxVal)
@@ -58,8 +70,8 @@ const PriceRange = ({
   const maxPercent = getPercent(maxVal)
 
   const applyRange = (newMin: number, newMax: number) => {
-    const clampedMin = Math.max(BOUND_MIN, Math.min(newMin, newMax - 20))
-    const clampedMax = Math.min(BOUND_MAX, Math.max(newMax, clampedMin + 20))
+    const clampedMin = Math.max(BOUND_MIN, Math.min(newMin, newMax - MIN_GAP))
+    const clampedMax = Math.min(BOUND_MAX, Math.max(newMax, clampedMin + MIN_GAP))
     setMinVal(clampedMin)
     setMaxVal(clampedMax)
     handleChange([clampedMin, clampedMax])
@@ -72,7 +84,7 @@ const PriceRange = ({
           Price Filter
         </span>
         <span className="text-[11px] font-mono font-bold text-petha-amber bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
-          ₹{minVal} — ₹{maxVal}
+          {symbol}{minVal} — {symbol}{maxVal}
         </span>
       </div>
 
@@ -81,9 +93,9 @@ const PriceRange = ({
         {PRESETS.map((preset) => {
           const isActive =
             (preset.label === "All" && minVal <= BOUND_MIN && maxVal >= BOUND_MAX) ||
-            (preset.label === "Under ₹300" && minVal <= BOUND_MIN && maxVal === 300) ||
-            (preset.label === "₹300–₹500" && minVal === 300 && maxVal === 500) ||
-            (preset.label === "₹500+" && minVal === 500 && maxVal >= BOUND_MAX)
+            (preset.min === 0 && preset.max < BOUND_MAX && minVal <= BOUND_MIN && maxVal === preset.max) ||
+            (preset.min > 0 && preset.max < BOUND_MAX && minVal === preset.min && maxVal === preset.max) ||
+            (preset.min > 0 && preset.max >= BOUND_MAX && minVal === preset.min && maxVal >= BOUND_MAX)
 
           return (
             <button
@@ -137,10 +149,10 @@ const PriceRange = ({
           type="range"
           min={BOUND_MIN}
           max={BOUND_MAX}
-          step={10}
+          step={STEP}
           value={maxVal}
           onChange={(e) => {
-            const val = Math.max(Number(e.target.value), minVal + 30)
+            const val = Math.max(Number(e.target.value), minVal + MIN_GAP)
             setMaxVal(val)
           }}
           onMouseUp={() => applyRange(minVal, maxVal)}
@@ -152,17 +164,17 @@ const PriceRange = ({
       {/* Mini Min / Max Input Fields */}
       <div className="flex items-center gap-2 w-full">
         <div className="relative flex-1">
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold font-jakarta">₹</span>
+          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px] font-bold font-jakarta">{symbol}</span>
           <input
             type="number"
             min={BOUND_MIN}
-            max={maxVal - 20}
-            step={10}
+            max={maxVal - MIN_GAP}
+            step={STEP}
             value={minVal}
             onChange={(e) => setMinVal(Number(e.target.value))}
             onBlur={() => applyRange(minVal, maxVal)}
             onKeyDown={(e) => e.key === "Enter" && applyRange(minVal, maxVal)}
-            className="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 focus:bg-white focus:border-petha-amber focus:outline-none transition-all text-center"
+            className={`w-full ${isIntl ? "pl-9" : "pl-6"} pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 focus:bg-white focus:border-petha-amber focus:outline-none transition-all text-center`}
             placeholder="Min"
           />
         </div>
@@ -170,17 +182,17 @@ const PriceRange = ({
         <span className="text-slate-300 font-bold text-xs">—</span>
 
         <div className="relative flex-1">
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold font-jakarta">₹</span>
+          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px] font-bold font-jakarta">{symbol}</span>
           <input
             type="number"
-            min={minVal + 20}
+            min={minVal + MIN_GAP}
             max={BOUND_MAX}
-            step={10}
+            step={STEP}
             value={maxVal}
             onChange={(e) => setMaxVal(Number(e.target.value))}
             onBlur={() => applyRange(minVal, maxVal)}
             onKeyDown={(e) => e.key === "Enter" && applyRange(minVal, maxVal)}
-            className="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 focus:bg-white focus:border-petha-amber focus:outline-none transition-all text-center"
+            className={`w-full ${isIntl ? "pl-9" : "pl-6"} pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 focus:bg-white focus:border-petha-amber focus:outline-none transition-all text-center`}
             placeholder="Max"
           />
         </div>

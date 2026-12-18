@@ -1,4 +1,5 @@
 import { getIndiaRegion } from "@lib/constants/india-region"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -17,10 +18,12 @@ interface AboutPageProps {
 
 export async function generateMetadata({ params }: AboutPageProps): Promise<Metadata> {
   const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
   return {
     title: "About Taj Petha | Authentic Agra Petha Sweet Heritage Since 2013",
-    description:
-      "Discover the heritage of Taj Petha Agra. Handcrafted daily by master halwais with pure winter melon (ash gourd), royal saffron & pistachio. Fresh nationwide air express delivery.",
+    description: isIntl
+      ? "Discover the heritage of Taj Petha Agra. Handcrafted daily by master halwais with pure ash gourd & saffron, vacuum-sealed and flown worldwide in 5–8 business days."
+      : "Discover the heritage of Taj Petha Agra. Handcrafted daily by master halwais with pure winter melon (ash gourd), royal saffron & pistachio. Fresh nationwide air express delivery.",
     keywords: [
       "About Taj Petha",
       "Authentic Agra Petha",
@@ -35,7 +38,9 @@ export async function generateMetadata({ params }: AboutPageProps): Promise<Meta
     },
     openGraph: {
       title: "About Taj Petha | Authentic Agra Sweet Legacy",
-      description: "Discover Agra's purest GI-tagged petha and crispy dalmoth, handcrafted fresh daily and delivered across India in 24-48 hours.",
+      description: isIntl
+        ? "Discover Agra's purest GI-tagged petha and crispy dalmoth, handcrafted fresh daily and flown worldwide in 5–8 business days."
+        : "Discover Agra's purest GI-tagged petha and crispy dalmoth, handcrafted fresh daily and delivered across India in 24-48 hours.",
       url: `https://tajpetha.in/${countryCode}/about`,
       siteName: "Taj Petha",
       images: [
@@ -302,7 +307,9 @@ export default async function AboutPage(props: AboutPageProps) {
                 </div>
                 <h3 className="font-jakarta font-bold text-base text-slate-900">Air Express Shipping</h3>
                 <p className="font-jakarta text-xs text-slate-600 leading-relaxed">
-                  Vacuum-sealed immediately after cooking and delivered anywhere in India within 24–48 hours.
+                  {isIntlCountry(countryCode)
+                    ? "Double vacuum-sealed immediately after cooking and flown worldwide via DHL/FedEx Air Express in 5–8 business days."
+                    : "Vacuum-sealed immediately after cooking and delivered anywhere in India within 24–48 hours."}
                 </p>
               </div>
             </div>

@@ -9,7 +9,7 @@ import Image from "next/image"
 import { addToCart } from "@lib/data/cart"
 import { useParams } from "next/navigation"
 import { usePromotion } from "@lib/context/promotion-context"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { trackBeginCheckout } from "@lib/analytics/google-analytics"
 
 const CheckoutSummary = ({ cart }: { cart: any }) => {
@@ -18,7 +18,7 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
   const [upsellSnacks, setUpsellSnacks] = useState<any[]>([])
   const [addingId, setAddingId] = useState<string | null>(null)
   const [addedIds, setAddedIds] = useState<string[]>([])
-  const { threshold, isThresholdMet, calculatePrice } = usePromotion()
+  const { threshold, intlThreshold, isThresholdMet, calculatePrice } = usePromotion()
   const checkoutTrackedRef = useRef(false)
 
   useEffect(() => {
@@ -61,7 +61,8 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
   const itemsSubtotal = (currentCart?.item_subtotal ?? (currentCart?.subtotal ?? 0))
   const discountTotal = currentCart?.discount_total ?? 0
   const netItemsTotal = Math.max(0, itemsSubtotal - discountTotal)
-  const isFreeShipping = isThresholdMet(netItemsTotal)
+  const isIntl = countryCode.toLowerCase() !== "in" || (currentCart?.currency_code || "").toLowerCase() === "usd"
+  const isFreeShipping = isIntl ? netItemsTotal >= intlThreshold : isThresholdMet(netItemsTotal)
 
   const deliveryShippingMethods = (currentCart?.shipping_methods || []).filter(
     (m: any) => !["cod_fee", "transit_protection"].includes(m?.data?.type)
@@ -70,8 +71,13 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
     .filter((m: any) => ["cod_fee", "transit_protection"].includes(m?.data?.type))
     .reduce((sum: number, m: any) => sum + Number(m.amount || 0), 0)
 
+  const fallbackShippingFromCart = Math.max(
+    0,
+    Number(currentCart?.shipping_subtotal ?? currentCart?.shipping_total ?? 0) - feeShippingAmount
+  )
   const hasShippingMethod = Boolean(
     deliveryShippingMethods.length > 0 ||
+    fallbackShippingFromCart > 0 ||
     isFreeShipping
   )
   const atAddressStep = (!currentCart?.shipping_address?.address_1 || !currentCart?.email) && !hasShippingMethod
@@ -79,14 +85,14 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
     ? "Free shipping" 
     : (atAddressStep ? "Enter your shipping address" : "Calculated at checkout")
 
-  const rawShippingMethodAmount = deliveryShippingMethods[0]?.amount ?? 0
+  const rawShippingMethodAmount = deliveryShippingMethods[0]?.amount ?? fallbackShippingFromCart
   const dynamicShippingSubtotal = isFreeShipping ? 0 : Number(rawShippingMethodAmount)
   const dynamicTotal = netItemsTotal + dynamicShippingSubtotal + feeShippingAmount
 
   const displayCart = {
     ...currentCart,
-    shipping_subtotal: dynamicShippingSubtotal,
-    shipping_total: dynamicShippingSubtotal,
+    shipping_subtotal: dynamicShippingSubtotal + feeShippingAmount,
+    shipping_total: dynamicShippingSubtotal + feeShippingAmount,
     total: dynamicTotal,
   }
 
@@ -172,11 +178,11 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
                   <>
                     <div className="flex justify-between text-emerald-700 font-semibold">
                       <span>Payable Online Today:</span>
-                      <span className="font-mono">₹{formatIndianPrice(advancePaid)}</span>
+                      <span className="font-mono">{formatCurrencyAmount(advancePaid, currentCart?.currency_code || "inr")}</span>
                     </div>
                     <div className="flex justify-between text-amber-900 font-bold">
                       <span>Balance on Delivery (COD):</span>
-                      <span className="font-mono">₹{formatIndianPrice(codDue)}</span>
+                      <span className="font-mono">{formatCurrencyAmount(codDue, currentCart?.currency_code || "inr")}</span>
                     </div>
                   </>
                 )}
@@ -227,12 +233,12 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
                       </h4>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="font-mono text-xs font-bold text-slate-900">
-                          ₹{formatIndianPrice(snackPrice.discountedPrice)}
+                          {formatCurrencyAmount(snackPrice.discountedPrice, currentCart?.currency_code || (isIntl ? "usd" : "inr"))}
                         </span>
                         {snackPrice.isDiscounted && (
                           <>
                             <span className="font-mono text-[10px] text-slate-400 line-through">
-                              ₹{formatIndianPrice(snack.price)}
+                              {formatCurrencyAmount(snack.price, currentCart?.currency_code || (isIntl ? "usd" : "inr"))}
                             </span>
                             <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded font-jakarta">
                               {snackPrice.discountPercent}% OFF
@@ -274,7 +280,7 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2 text-xs font-jakarta text-slate-600">
         <div className="flex items-center gap-2">
           <Truck className="w-4 h-4 text-petha-amber flex-shrink-0" />
-          <span>Express Nationwide Dispatch</span>
+          <span>{isIntl ? "Tracked Global Air Express" : "Express Nationwide Dispatch"}</span>
         </div>
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />

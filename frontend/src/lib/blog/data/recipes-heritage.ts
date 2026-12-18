@@ -38,7 +38,7 @@ When blanched in traditional food-grade lime water (*Chuna Pani*) and cooked in 
 ## 4. The 20th-Century Paan Petha Revolution
 For centuries, Agra Petha remained largely traditional: classic Dry White Petha and royal Kesar Petha. However, in the late 20th century, Agra's innovative master sweet makers decided to marry two quintessential North Indian traditions: **Agra Petha** and **Banarasi Paan**.
 
-Artisans experimented by slicing candied petha into ultra-thin, pliable sheets, wrapping them into the iconic triangular *Gilori* fold, and stuffing them with sweet gulkand (sun-cooked Damask rose petals), chopped almonds, pistachios, green cardamom, fennel seeds, and a touch of menthol. The result—[Paan Petha](/in/products/pan-petha)—became an overnight viral sensation across India, cementing Agra's reputation as a living hub of confectionery innovation.
+Artisans experimented by slicing candied petha into ultra-thin, pliable sheets, wrapping them into the iconic triangular *Gilori* fold, and stuffing them with sweet gulkand (sun-cooked Damask rose petals), chopped almonds, pistachios, green cardamom, fennel seeds, and a touch of menthol. The result—[Paan Petha](/in/products/paan-petha)—became an overnight viral sensation across India, cementing Agra's reputation as a living hub of confectionery innovation.
 
 ---
 
@@ -50,7 +50,7 @@ Today, artisans at **Taj Petha** continue this legacy by sourcing only premium m
 ---
 
 ## Experiencing Authentic Agra Petha Today
-Whether you prefer the pristine simplicity of [Classic Dry Petha](/in/products/dry-petha), the royal floral notes of [Kesar Petha](/in/products/kesar-petha), or the refreshing crunch of [Paan Petha](/in/products/pan-petha), tasting authentic Agra petha is like taking a bite directly out of Indian royal history.`,
+Whether you prefer the pristine simplicity of [Classic Dry Petha](/in/products/dry-petha), the royal floral notes of [Kesar Petha](/in/products/kesar-petha), or the refreshing crunch of [Paan Petha](/in/products/paan-petha), tasting authentic Agra petha is like taking a bite directly out of Indian royal history.`,
     author: "Ankit Singh",
     publishDate: "2024-01-10",
     readTime: "8 min read",
@@ -116,8 +116,8 @@ Whether you prefer the pristine simplicity of [Classic Dry Petha](/in/products/d
   },
   {
     id: "authentic-agra-petha-recipe",
-    title: "How to Make Agra Petha at Home: Authentic Halwai Recipe (6 Easy Steps)",
-    excerpt: "Make authentic Agra Petha at home with fresh ash gourd, chuna soaking & single-thread syrup — or order fresh Agra batches online (20% OFF: SWEET20).",
+    title: "Authentic Agra Petha Recipe: Traditional Halwai Method",
+    excerpt: "Step-by-step Agra Petha recipe using fresh ash gourd, chuna soaking & single-thread sugar syrup — or order fresh Agra batches online (20% OFF: SWEET20).",
     quickAnswer: "Authentic Agra Petha is made by: (1) Pricking tender Ash Gourd (Winter Melon) cubes, (2) Soaking them in food-grade lime water (chuna pani) for 2 hours to achieve the signature translucent crunch, (3) Boiling until tender, and (4) Slow-cooking in single-thread pure sugar syrup infused with cardamom and saffron.",
     content: `Crafting true **Agra Petha** is a culinary discipline that balances chemistry, patience, and artisanal intuition. While mass-produced commercial variants often cut corners with artificial glazes, true Agra petha relies solely on fresh winter melon, pure cane sugar, and botanical aromatics.
 
@@ -338,8 +338,8 @@ In [Dry Petha](/in/products/dry-petha), the outer layer of syrup slowly evaporat
   },
   {
     id: "how-to-store-petha-at-home",
-    title: "How to Store Agra Petha at Home (Lasts 45–60 Days) — Fridge vs Pantry Guide",
-    excerpt: "Should you refrigerate Agra Petha? Keep Dry Petha in an airtight pantry jar (60 days) and Kesar/Paan Petha chilled (30 days). Exact summer freshness rules inside.",
+    title: "How to Store Agra Petha at Home: Shelf Life, Summer Storage & Freshness Tips",
+    excerpt: "Master the exact storage guidelines to keep your Dry Petha, Kesar Petha, and Angoori Petha fresh, soft, and flavorful for weeks after delivery.",
     quickAnswer: "Store Dry Petha in a clean, airtight glass or stainless steel container in a cool, dry pantry (lasts 45–60 days). For juicy varieties like Kesar, Angoori, and Paan Petha, store in an airtight container and refrigerate after opening (lasts 20–30 days). Always use a dry spoon.",
     content: `To ensure every piece of your [Taj Petha box](/in/products) maintains its luscious texture and delicate fragrance, follow these storage rules based on the sweet type.
 

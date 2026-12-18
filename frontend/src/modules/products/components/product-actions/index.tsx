@@ -336,6 +336,35 @@ export default function ProductActions({
       </div>
 
       {/* High-Converting CTA Buttons */}
+      {String(region?.currency_code || "inr").toLowerCase() !== "inr" &&
+      !(product?.metadata?.international_eligible === true || String(product?.metadata?.international_eligible).toLowerCase() === "true") ? (
+        <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5 font-jakarta">
+          <div className="text-sm font-bold text-slate-900">
+            🇮🇳 India Delivery Only — Fresh Perishable
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            This fresh specialty has a short shelf life and cannot survive 5–8 day international air transit. Please explore our vacuum-sealed export-ready sweets instead.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <a
+              href={`/${countryCode}/products`}
+              className="inline-flex items-center justify-center flex-1 py-3 px-4 rounded-xl bg-petha-amber hover:bg-petha-saffron text-white text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              Browse Worldwide Sweets →
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                document.cookie = "taj_country=in; path=/; max-age=31536000; SameSite=Lax"
+                window.location.assign(`/in/products/${product.handle}`)
+              }}
+              className="inline-flex items-center justify-center py-3 px-4 rounded-xl bg-white border border-slate-300 hover:border-slate-500 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            >
+              Switch to India (₹)
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="space-y-3 pt-2">
         <button
           type="button"
@@ -371,20 +400,22 @@ export default function ProductActions({
           )}
         </button>
       </div>
+      )}
 
       {/* Authenticity Badges */}
       <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 text-xs font-jakarta text-slate-600">
         <div className="flex items-center gap-2">
           <Truck className="w-4 h-4 text-petha-amber flex-shrink-0" />
-          <span>Same Day Dispatch</span>
+          <span>{String(region?.currency_code || "inr").toLowerCase() !== "inr" ? "5–8d Global Air Express" : "Same Day Agra Dispatch"}</span>
         </div>
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-          <span>30-Day Freshness</span>
+          <span>30-Day Vacuum Freshness</span>
         </div>
       </div>
 
-      {/* Fastest Delivery Pincode Estimator */}
+      {/* Fastest Delivery Pincode Estimator (India Only) */}
+      {String(region?.currency_code || "inr").toLowerCase() === "inr" && (
       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 font-jakarta">
         <div className="text-xs font-bold text-slate-800">
           Check Fastest Delivery to Your Pincode
@@ -426,6 +457,7 @@ export default function ProductActions({
           </p>
         )}
       </div>
+      )}
 
       {/* Sticky Mobile Actions */}
       <MobileActions

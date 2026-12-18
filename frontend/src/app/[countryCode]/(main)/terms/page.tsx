@@ -2,15 +2,34 @@ import Link from "next/link"
 import Breadcrumb from "@modules/common/components/breadcrumb"
 import { ShieldCheck, Truck, Package, Clock, AlertCircle, Phone, AlertTriangle, Scale, Lock, HeartPulse } from "lucide-react"
 import { Metadata } from "next"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 export const dynamic = 'force-static'
 
-export const metadata: Metadata = {
-  title: "Terms & Conditions | Taj Petha Agra",
-  description: "Read the official Terms of Service, perishable goods policy, allergen disclaimer, health liability waiver, transit insurance, and order conditions of Taj Petha.",
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
+  return {
+    title: isIntl
+      ? "International Terms & Conditions | Taj Petha Agra"
+      : "Terms & Conditions | Taj Petha Agra",
+    description: isIntl
+      ? "Official International Terms of Service, USD pricing, DDU customs duties, perishable export policy, allergen disclaimer, and order conditions of Taj Petha."
+      : "Read the official Terms of Service, perishable goods policy, allergen disclaimer, health liability waiver, transit insurance, and order conditions of Taj Petha.",
+  }
 }
 
-export default function TermsPage() {
+export default async function TermsPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
   return (
     <div className="bg-[#FAF8F5] min-h-screen py-6 sm:py-10 font-jakarta">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
@@ -18,7 +37,7 @@ export default function TermsPage() {
         <div className="bg-white rounded-3xl border border-amber-100/90 p-5 sm:p-7 shadow-xs text-center">
           <Breadcrumb
             items={[{ label: "Terms of Service", isCurrent: true }]}
-            countryCode="in"
+            countryCode={countryCode}
             className="p-0 bg-transparent border-0 mb-3 justify-center"
           />
 
@@ -56,7 +75,15 @@ export default function TermsPage() {
               3. Pricing, Taxes &amp; Secure Payment Processing
             </h2>
             <p>
-              All product prices are stated in Indian Rupees (INR) and are inclusive of applicable Goods and Services Tax (GST). Payments are securely processed through RBI-authorized payment aggregators (e.g. Razorpay) supporting UPI, Credit/Debit Cards, and NetBanking under PCI-DSS Level 1 compliance. Taj Petha does not store banking credentials, card numbers, or UPI PINs. Promotional coupon codes (such as <code className="bg-amber-100/70 text-amber-900 px-1.5 py-0.5 rounded text-xs font-mono">SWEET20</code>) are promotional concessions that may be modified or withdrawn at any time.
+              {isIntl ? (
+                <>
+                  All international product prices are stated in United States Dollars (US$). Export orders are zero-rated for Indian GST; any destination import duties, local VAT/GST, or customs clearance fees are the buyer&apos;s responsibility under Delivered Duty Unpaid (DDU) terms. Payments are securely processed through PCI-DSS Level 1 compliant payment gateways (International Cards, PayPal, and Razorpay). Taj Petha does not store card numbers or banking credentials. Promotional coupon codes (such as <code className="bg-amber-100/70 text-amber-900 px-1.5 py-0.5 rounded text-xs font-mono">SWEET20</code>) are promotional concessions that may be modified or withdrawn at any time.
+                </>
+              ) : (
+                <>
+                  All product prices are stated in Indian Rupees (INR) and are inclusive of applicable Goods and Services Tax (GST). Payments are securely processed through RBI-authorized payment aggregators (e.g. Razorpay) supporting UPI, Credit/Debit Cards, and NetBanking under PCI-DSS Level 1 compliance. Taj Petha does not store banking credentials, card numbers, or UPI PINs. Promotional coupon codes (such as <code className="bg-amber-100/70 text-amber-900 px-1.5 py-0.5 rounded text-xs font-mono">SWEET20</code>) are promotional concessions that may be modified or withdrawn at any time.
+                </>
+              )}
             </p>
           </section>
 
@@ -137,7 +164,7 @@ export default function TermsPage() {
               </h2>
             </div>
             <p>
-              Every consignment dispatched from our Agra facility is transit-insured through our logistics partners (BlueDart, Delhivery, DTDC). In the event of physical parcel damage, tampering, or transit loss:
+              Every consignment dispatched from our Agra facility is transit-insured through our logistics partners ({isIntl ? "ShiprocketX, Aramex, DHL, FedEx" : "BlueDart, Delhivery, DTDC"}). In the event of physical parcel damage, tampering, or transit loss:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
               <li><strong>24-Hour Notice Window:</strong> Claims must be formally submitted within <strong>24 hours of delivery</strong> as tracked on the courier portal.</li>
@@ -152,7 +179,7 @@ export default function TermsPage() {
               10. Customer Delivery Information &amp; Return to Origin (RTO)
             </h2>
             <p>
-              The customer is solely responsible for providing an accurate shipping address with landmarks, PIN code, and active telephone number. If a parcel is returned to origin (RTO) due to an incorrect address, recipient unavailability, or refusal to accept delivery at the doorstep, no refund or free reshipment will be granted, as returned perishable confections cannot be restocked and are destroyed upon arrival in Agra.
+              The customer is solely responsible for providing an accurate shipping address with landmarks, {isIntl ? "ZIP / Postal Code" : "PIN code"}, and active telephone number. If a parcel is returned to origin (RTO) or abandoned due to an incorrect address, recipient unavailability, {isIntl ? "unpaid customs duties, " : ""}or refusal to accept delivery at the doorstep, no refund or free reshipment will be granted, as returned perishable confections cannot be restocked and spoil in transit.
             </p>
           </section>
 
@@ -231,10 +258,29 @@ export default function TermsPage() {
             </p>
           </section>
 
-          {/* Section 17: Contact */}
+          {/* Section 17: International Orders, Customs & Export Perishables */}
           <section className="space-y-3">
             <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900">
-              17. Customer Support &amp; Grievances
+              17. International Orders, Customs Duties (DDU) &amp; Export Restrictions
+            </h2>
+            <p>
+              <strong>Eligible Products &amp; 100% Prepaid Only:</strong> Only select vacuum-sealed, export-safe varieties are eligible for international dispatch. Fresh, high-moisture perishables (such as Paan Petha) are restricted to domestic India delivery. All international orders require 100% online prepayment; Cash on Delivery is unavailable outside India.
+            </p>
+            <p>
+              <strong>Customs Duties, Import Taxes &amp; Clearance (DDU):</strong> International shipments are dispatched on a <strong>Delivered Duty Unpaid (DDU)</strong> basis. The buyer acts as the <strong>Importer of Record</strong> and is solely responsible for paying any import duties, VAT/GST, customs inspection/brokerage fees, and providing any KYC/ID requested by destination customs or the carrier, as well as verifying that ordered items are permitted for personal import.
+            </p>
+            <p>
+              <strong>Shipping API Discrepancies &amp; Carrier Surcharges:</strong> Checkout shipping quotes are generated via third-party courier APIs. If an automated quote under-calculates volumetric weight, remote-area surcharges, or address-correction fees billed by the carrier, Taj Petha reserves the right to request the additional shipping payment prior to dispatch (any pre-dispatch cancellation request is reviewed on a case-by-case basis).
+            </p>
+            <p>
+              <strong>Customs Refusal, Delays &amp; Cancellations:</strong> If a recipient refuses to pay customs duties, fails to respond to carrier clearance requests, or if customs quarantines/destroys/returns the parcel, <strong>no refund will be issued</strong>. Customs holds, agricultural/FDA inspections, and airline delays do not qualify for cancellation or chargebacks. All international orders are governed by the strict <strong>5-minute email-only cancellation rule</strong> (Section 8).
+            </p>
+          </section>
+
+          {/* Section 18: Contact */}
+          <section className="space-y-3">
+            <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900">
+              18. Customer Support &amp; Grievances
             </h2>
             <p>
               For inquiries or assistance regarding these Terms, please contact our customer desk at{" "}

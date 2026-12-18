@@ -1,7 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
-import { getIndiaRegion } from "@lib/constants/india-region"
+import { getRegion } from "@lib/data/regions"
 import { PRODUCT_FIELDS } from "@lib/constants/api-fields"
 import { cache } from "react"
 import { HttpTypes } from "@medusajs/types"
@@ -47,7 +47,7 @@ export const listProducts = async ({
   nextPage: number | null
   queryParams?: HttpTypes.StoreProductParams
 }> => {
-  const region = regionId ? { id: regionId } : getIndiaRegion()
+  const region = regionId ? { id: regionId } : await getRegion(countryCode)
 
   if (!region) {
     return {
@@ -232,8 +232,7 @@ export const getProductData = cache(
     relatedProducts: HttpTypes.StoreProduct[]
     region: HttpTypes.StoreRegion | null
   }> => {
-    // Use hardcoded India region instead of API call
-    const region = getIndiaRegion()
+    const region = await getRegion(countryCode)
 
     // Fetch product with region-aware pricing directly
     const detailedProduct = await sdk.client
@@ -262,14 +261,13 @@ export const getProductData = cache(
 )
 
 export const getInitialProducts = cache(async (countryCode: string) => {
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
   const { products } = await getProducts({ limit: 10 }, region!.id)
   return products
 })
 
 export const getHomepageProducts = cache(async (countryCode: string) => {
-  // Use hardcoded India region and fetch collection
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
 
   if (!region) {
     return { featuredProducts: [] }

@@ -15,10 +15,12 @@ function formatW3CDate(dateStr?: string): string {
 export async function GET() {
   const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || 'https://tajpetha.in').replace(/^http:\/\//, 'https://')
 
-  const urls = blogPosts.map((post) => {
+  const urls = blogPosts.flatMap((post) => {
     const lastmod = formatW3CDate(post.publishDate)
-    const loc = `${baseUrl}/in/blog/${post.id}`
-    return `<url><loc>${loc}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`
+    return [
+      `<url><loc>${baseUrl}/in/blog/${post.id}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
+      `<url><loc>${baseUrl}/us/blog/${post.id}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
+    ]
   }).join("\n")
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
+import { formatCurrencyAmount } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPreview from "@modules/products/components/product-preview"
 import { HttpTypes } from "@medusajs/types"
@@ -446,10 +447,12 @@ export default function TrackOrderClient({
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           <Clock className="w-3.5 h-3.5" />
-                          <span>{isDelivered ? "Delivered" : "Estimated Delivery"}</span>
+                          <span>{isCanceled ? "Order Status" : isDelivered ? "Delivered" : "Estimated Delivery"}</span>
                         </div>
-                        <div className="text-sm font-bold text-slate-900">
-                          {isDelivered
+                        <div className={`text-sm font-bold ${isCanceled ? "text-rose-700" : "text-slate-900"}`}>
+                          {isCanceled
+                            ? "Canceled"
+                            : isDelivered
                             ? formatDate(order.tracking.delivered_at) || "Delivered"
                             : eddDisplay || "3–6 Business Days"}
                         </div>
@@ -458,9 +461,13 @@ export default function TrackOrderClient({
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           <Truck className="w-3.5 h-3.5" />
-                          <span>Courier &amp; AWB</span>
+                          <span>{isCanceled ? "Dispatch & Refund" : "Courier & AWB"}</span>
                         </div>
-                        {order.tracking.waybill ? (
+                        {isCanceled ? (
+                          <div className="text-xs font-medium text-slate-600">
+                            No shipment scheduled. Any eligible refund is processed per policy.
+                          </div>
+                        ) : order.tracking.waybill ? (
                           <div className="space-y-0.5">
                             <div className="text-sm font-bold text-slate-900 leading-tight">
                               {order.tracking.courier_name}
@@ -479,9 +486,9 @@ export default function TrackOrderClient({
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           <MapPin className="w-3.5 h-3.5" />
-                          <span>Delivering To</span>
+                          <span>{isCanceled ? "Destination" : "Delivering To"}</span>
                         </div>
-                        <div className="text-sm font-bold text-slate-900 truncate">
+                        <div className="text-sm font-bold text-slate-900 leading-snug break-words">
                           {order.destination || "India"}
                         </div>
                       </div>
@@ -548,14 +555,14 @@ export default function TrackOrderClient({
                           <div className="px-4 py-2.5 flex items-center justify-between text-slate-600">
                             <span>Items Subtotal</span>
                             <span className="font-mono font-semibold text-slate-900">
-                              &#8377;{order.pricing.subtotal.toLocaleString("en-IN")}
+                              {formatCurrencyAmount(order.pricing.subtotal, order.currency_code || "inr")}
                             </span>
                           </div>
                           <div className="px-4 py-2.5 flex items-center justify-between text-slate-600">
                             <span>{order.pricing.shipping_label || "Shipping"}</span>
                             <span className="font-mono font-semibold text-emerald-700">
                               {order.pricing.shipping_total > 0
-                                ? `₹${order.pricing.shipping_total.toLocaleString("en-IN")}`
+                                ? formatCurrencyAmount(order.pricing.shipping_total, order.currency_code || "inr")
                                 : "FREE"}
                             </span>
                           </div>
@@ -563,7 +570,7 @@ export default function TrackOrderClient({
                             <div className="px-4 py-2.5 flex items-center justify-between text-amber-800">
                               <span>COD Handling Fee</span>
                               <span className="font-mono font-semibold">
-                                +&#8377;{order.pricing.cod_fee.toLocaleString("en-IN")}
+                                +{formatCurrencyAmount(order.pricing.cod_fee, order.currency_code || "inr")}
                               </span>
                             </div>
                           )}
@@ -581,7 +588,7 @@ export default function TrackOrderClient({
                                     : `Coupon (${d.code})`}
                                 </span>
                                 <span className="font-mono font-semibold">
-                                  -&#8377;{d.amount.toLocaleString("en-IN")}
+                                  -{formatCurrencyAmount(d.amount, order.currency_code || "inr")}
                                 </span>
                               </div>
                             ))
@@ -590,7 +597,7 @@ export default function TrackOrderClient({
                               <div className="px-4 py-2.5 flex items-center justify-between text-emerald-700">
                                 <span>Discount Applied</span>
                                 <span className="font-mono font-semibold">
-                                  -&#8377;{order.pricing.discount_total.toLocaleString("en-IN")}
+                                  -{formatCurrencyAmount(order.pricing.discount_total, order.currency_code || "inr")}
                                 </span>
                               </div>
                             )
@@ -598,7 +605,7 @@ export default function TrackOrderClient({
                           <div className="px-4 py-3 flex items-center justify-between bg-white font-bold text-sm text-slate-900">
                             <span>Order Total</span>
                             <span className="font-mono">
-                              &#8377;{order.pricing.total.toLocaleString("en-IN")}
+                              {formatCurrencyAmount(order.pricing.total, order.currency_code || "inr")}
                             </span>
                           </div>
                           <div className="px-4 py-2.5 flex items-center justify-between bg-white/60">
@@ -607,11 +614,11 @@ export default function TrackOrderClient({
                             </span>
                             {order.pricing.cod_due > 0 ? (
                               <span className="font-mono font-bold text-amber-800">
-                                &#8377;{order.pricing.cod_due.toLocaleString("en-IN")}
+                                {formatCurrencyAmount(order.pricing.cod_due, order.currency_code || "inr")}
                               </span>
                             ) : (
                               <span className="font-bold text-emerald-700">
-                                Paid Online (&#8377;0 Due)
+                                Paid Online ({formatCurrencyAmount(0, order.currency_code || "inr")} Due)
                               </span>
                             )}
                           </div>

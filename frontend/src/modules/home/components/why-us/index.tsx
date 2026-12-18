@@ -2,7 +2,8 @@
 
 import Image from "next/image"
 import { motion, useReducedMotion } from "framer-motion"
-import { useRef } from "react"
+import { useParams } from "next/navigation"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 const ROWS = [
   {
@@ -37,6 +38,26 @@ const ROWS = [
 
 export default function WhyUs() {
   const prefersReduced = useReducedMotion()
+  const params = useParams()
+  const isIntl = isIntlCountry(String(params?.countryCode || "in"))
+
+  const localizedRows = ROWS.map((row) => {
+    if (!isIntl) return row
+    if (row.eyebrow === "02 / Freshness") {
+      return {
+        ...row,
+        chips: ["No Preservatives", "Dairy-Free", "Export Vacuum-Sealed"],
+      }
+    }
+    if (row.eyebrow === "03 / Delivery") {
+      return {
+        ...row,
+        body: "Double vacuum-sealed for 30+ day freshness. Packed in sturdy export-grade gift cartons and flown to 50+ countries via tracked DHL / FedEx Air Express.",
+        chips: ["Export Vacuum Seal", "50+ Countries", "5–8d Air Express"],
+      }
+    }
+    return row
+  })
 
   return (
     <section className="py-8 lg:py-14 bg-white" aria-label="Why choose Taj Petha">
@@ -53,13 +74,13 @@ export default function WhyUs() {
             The Taj Promise
           </span>
           <h2 className="font-cormorant text-3xl lg:text-4xl font-semibold text-petha-text mt-2 leading-tight">
-            Why 50,000+ Indians Choose Us
+            {isIntl ? "Why 50,000+ Families Worldwide Trust Us" : "Why 50,000+ Indians Choose Us"}
           </h2>
         </motion.div>
 
         {/* Alternating rows */}
         <div className="flex flex-col gap-8 lg:gap-12">
-          {ROWS.map((row, i) => (
+          {localizedRows.map((row, i) => (
             <div
               key={row.eyebrow}
               className={`grid lg:grid-cols-2 gap-10 lg:gap-16 items-center ${row.imgLeft ? "" : "lg:[&>*:first-child]:order-2"}`}

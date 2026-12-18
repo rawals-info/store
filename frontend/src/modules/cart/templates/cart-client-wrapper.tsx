@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useParams } from "next/navigation"
 import Image from "next/image"
 import ItemsTemplate from "./items"
 import Summary from "./summary"
@@ -9,11 +9,11 @@ import EmptyCartMessage from "../components/empty-cart-message"
 import SignInPrompt from "../components/sign-in-prompt"
 import { HttpTypes } from "@medusajs/types"
 import { ProductTrustBadges } from "@components/TrustBadges"
-import { addToCart } from "@lib/data/cart"
+import { addToCart, deleteLineItem } from "@lib/data/cart"
 import Breadcrumb from "@modules/common/components/breadcrumb"
 import { triggerPackingSweetBox } from "@components/PackingSweetBoxOverlay"
 import { usePromotion } from "@lib/context/promotion-context"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const CartClientWrapper = ({
@@ -27,9 +27,12 @@ const CartClientWrapper = ({
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [addingUpsell, setAddingUpsell] = useState<Record<string, boolean>>({})
   const [upsellProducts, setUpsellProducts] = useState<any[]>([])
-  const { activePromo, threshold, isThresholdMet, getRemainingAmount, calculatePrice } = usePromotion()
+  const { activePromo, threshold, intlThreshold, isThresholdMet, getRemainingAmount, calculatePrice } = usePromotion()
   const autoAppliedRef = useRef(false)
   const router = useRouter()
+  const params = useParams()
+  const countryCode = String(params?.countryCode || "in").toLowerCase()
+  const isIntlCart = countryCode !== "in" || String(cart?.currency_code || "inr").toLowerCase() !== "inr"
 
   // Auto-apply active coupon ONLY if cart subtotal meets dynamic threshold and an active code exists
   useEffect(() => {
@@ -38,8 +41,9 @@ const CartClientWrapper = ({
     if (!promoCodeToApply) return
 
     const subtotal = (cart?.item_subtotal ?? ((cart?.subtotal ?? 0) - (cart?.shipping_subtotal ?? 0)))
+    const intlPromoThreshold = Math.max(1, Math.floor(threshold / 100))
 
-    if (isThresholdMet(subtotal) && cart && cart.items && cart.items.length > 0 && (!cart.promotions || cart.promotions.length === 0)) {
+    if ((isIntlCart ? subtotal >= intlPromoThreshold : isThresholdMet(subtotal)) && cart && cart.items && cart.items.length > 0 && (!cart.promotions || cart.promotions.length === 0)) {
       autoAppliedRef.current = true
       fetch("/api/cart/coupon", {
         method: "POST",
@@ -61,7 +65,7 @@ const CartClientWrapper = ({
 
   // Fetch dynamic pairing products pool from backend
   useEffect(() => {
-    fetch("/api/products/popular?limit=16&countryCode=in")
+    fetch(`/api/products/popular?limit=16&countryCode=${countryCode}`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.products) {
@@ -69,7 +73,7 @@ const CartClientWrapper = ({
         }
       })
       .catch((err) => console.error("Error loading cart upsells:", err))
-  }, [])
+  }, [countryCode])
 
   // Sync state if server prop changes
   useEffect(() => {
@@ -214,6 +218,39 @@ const CartClientWrapper = ({
                   </span>
                 </div>
 
+                {isIntlCart && (() => {
+                  const ineligible = (cart.items || []).filter((i: any) => {
+                    if (["cod_fee", "transit_protection"].includes(i?.metadata?.type)) return false
+                    const meta = i?.variant?.product?.metadata
+                    return !(meta?.international_eligible === true || String(meta?.international_eligible).toLowerCase() === "true")
+                  })
+                  if (ineligible.length === 0) return null
+                  return (
+                    <div className="p-4 rounded-2xl border-2 border-rose-300 bg-rose-50 space-y-2.5">
+                      <p className="text-xs font-bold text-rose-800 font-jakarta">
+                        ⚠️ The following fresh perishable item(s) ship within India only. Remove them to proceed with international checkout:
+                      </p>
+                      <div className="space-y-1.5">
+                        {ineligible.map((item: any) => (
+                          <div key={item.id} className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-rose-200 text-xs">
+                            <span className="font-semibold text-slate-800">{item.title}</span>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await deleteLineItem(item.id)
+                                await refreshCart()
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })()}
+
                 <ItemsTemplate cart={cart} />
               </div>
 
@@ -229,12 +266,12 @@ const CartClientWrapper = ({
                     ) : (
                       <div>
                         <p className="text-slate-700 font-semibold mb-1.5">
-                          Add <span className="font-bold text-petha-amber">₹{needed}</span> more to unlock <span className="font-bold text-emerald-700">{hasPromo ? `${promoDiscountPercent}% OFF + ` : ""}FREE Delivery</span>
+                          Add <span className="font-bold text-petha-amber">{formatCurrencyAmount(String(cart?.currency_code || "inr").toLowerCase() !== "inr" ? Math.max(0, intlThreshold - itemsSubtotal) : needed, cart?.currency_code || "inr")}</span> more to unlock <span className="font-bold text-emerald-700">{hasPromo && !isIntlCart ? `${promoDiscountPercent}% OFF + ` : ""}FREE Delivery</span>
                         </p>
                         <div className="w-full h-2 rounded-full bg-amber-200/60 overflow-hidden">
                           <div 
                             className="h-full bg-petha-amber rounded-full transition-all duration-500" 
-                            style={{ width: `${Math.min(100, (itemsSubtotal / threshold) * 100)}%` }} 
+                            style={{ width: `${Math.min(100, (itemsSubtotal / (String(cart?.currency_code || "inr").toLowerCase() !== "inr" ? intlThreshold : threshold)) * 100)}%` }} 
                           />
                         </div>
                       </div>
@@ -292,16 +329,19 @@ const CartClientWrapper = ({
                             {prod.title}
                           </h4>
                           {(() => {
-                            const prodPromo = calculatePrice(prod.price, isUnlocked)
+                            const promoUnlocked = isIntlCart
+                              ? itemsSubtotal >= Math.max(1, Math.floor(threshold / 100)) || (cart?.promotions?.length ?? 0) > 0
+                              : isUnlocked
+                            const prodPromo = calculatePrice(prod.price, promoUnlocked)
                             return (
                               <div className="flex items-center gap-1.5 mt-0.5">
                                 <span className="font-mono text-sm font-bold text-slate-900">
-                                  ₹{formatIndianPrice(prodPromo.discountedPrice)}
+                                  {formatCurrencyAmount(prodPromo.discountedPrice, cart?.currency_code || "inr")}
                                 </span>
                                 {prodPromo.isDiscounted && (
                                   <>
                                     <span className="font-mono text-[10px] text-slate-400 line-through">
-                                      ₹{formatIndianPrice(prod.price)}
+                                      {formatCurrencyAmount(prod.price, cart?.currency_code || "inr")}
                                     </span>
                                     <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded font-jakarta">
                                       {prodPromo.discountPercent}% OFF

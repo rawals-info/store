@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default async function Checkout({ params }: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await params
   const [cart, customer] = await Promise.all([
-    retrieveCart(undefined, undefined as any, { fresh: true }).catch((err) => {
+    retrieveCart(undefined, undefined as any, { fresh: true, countryCode }).catch((err) => {
       console.error("[Checkout Page] Error retrieving cart:", err)
       return null
     }),

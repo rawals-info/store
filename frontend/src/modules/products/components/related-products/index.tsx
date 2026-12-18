@@ -1,6 +1,5 @@
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
-import { getIndiaRegion } from "@lib/constants/india-region"
 import { HttpTypes } from "@medusajs/types"
 import ProductPreview from "../product-preview"
 
@@ -15,7 +14,7 @@ export default async function RelatedProducts({
 }: RelatedProductsProps) {
   try {
     // 1. Resolve the shopper's region up-front
-    const region = getIndiaRegion()
+    const region = await getRegion(countryCode)
 
     if (!region) {
       return null
@@ -64,10 +63,17 @@ export default async function RelatedProducts({
       suggestions = [...suggestions, ...more]
     }
 
-    // Remove duplicates and limit to 4 items
+    // Remove duplicates, exclude India-only items abroad, and limit to 4 items
+    const isIntl = countryCode.toLowerCase() !== "in"
     const uniqueSuggestions = Array.from(
       new Map(suggestions.map((p) => [p.id, p])).values()
-    ).slice(0, 4)
+    )
+      .filter((p: any) =>
+        !isIntl ||
+        p?.metadata?.international_eligible === true ||
+        String(p?.metadata?.international_eligible).toLowerCase() === "true"
+      )
+      .slice(0, 4)
 
     if (!uniqueSuggestions.length) {
       return null

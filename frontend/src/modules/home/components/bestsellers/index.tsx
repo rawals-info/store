@@ -8,7 +8,8 @@ import { HttpTypes } from "@medusajs/types"
 import ProductPreviewRating from "@modules/products/components/product-preview/rating-client"
 import QuickBuyModal from "@components/QuickBuyModal"
 import { getProductPrice } from "@lib/util/get-product-price"
-import { formatIndianPrice } from "@lib/util/money"
+import { isIntlCountry, isIntlEligibleProduct } from "@lib/constants/region-copy"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { usePromotion } from "@lib/context/promotion-context"
 
 type BestsellerProps = {
@@ -41,7 +42,13 @@ function CommercialProductCard({
 
   const { calculatePrice } = usePromotion()
   const { cheapestPrice, cheapestVariant } = getProductPrice({ product })
-  
+  const isIntl = countryCode.toLowerCase() !== "in" || String(region?.currency_code || "inr").toLowerCase() !== "inr"
+  const isIntlEligible =
+    product?.metadata?.international_eligible === true ||
+    String(product?.metadata?.international_eligible).toLowerCase() === "true"
+  const isRestrictedAbroad = isIntl && !isIntlEligible
+  const currencyCode = cheapestPrice?.currency_code || region?.currency_code || (isIntl ? "usd" : "inr")
+
   const rawPrice = cheapestPrice?.calculated_price_number || Number(cheapestVariant?.calculated_price?.calculated_amount || (cheapestVariant as any)?.prices?.[0]?.amount || 0)
   const { discountedPrice, isDiscounted, discountPercent } = calculatePrice(rawPrice)
 
@@ -58,9 +65,9 @@ function CommercialProductCard({
         {/* Top Image area */}
         <div className="relative">
           <Link href={`/${countryCode}/products/${product.handle}`} className="block relative aspect-square overflow-hidden bg-amber-50/30">
-            {/* Promo Badge */}
-            <div className={`absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-jakarta font-bold uppercase tracking-wider ${badge.bg} shadow-sm`}>
-              {badge.label}
+            {/* Promo / Eligibility Badge */}
+            <div className={`absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-jakarta font-bold uppercase tracking-wider ${isRestrictedAbroad ? "bg-slate-700 text-white" : badge.bg} shadow-sm`}>
+              {isRestrictedAbroad ? "India Only" : badge.label}
             </div>
 
             {/* Veg Symbol */}
@@ -87,7 +94,7 @@ function CommercialProductCard({
             <div className="mb-1.5 flex items-center justify-between gap-1">
               <ProductPreviewRating productId={product.id} />
               <span className="text-[9px] sm:text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 sm:px-2 py-0.5 rounded-full font-jakarta whitespace-nowrap">
-                ⚡ 24h Air Ship
+                {isIntl ? "✈️ 5–8d Air" : "⚡ 24h Air Ship"}
               </span>
             </div>
 
@@ -107,15 +114,19 @@ function CommercialProductCard({
           {/* Price & Add to Cart row */}
           <div className="pt-2 sm:pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
             <div className="flex flex-col min-w-0 flex-1">
-              {rawPrice > 0 ? (
+              {isRestrictedAbroad ? (
+                <span className="text-xs font-semibold text-slate-500 font-jakarta">
+                  Ships within India only
+                </span>
+              ) : rawPrice > 0 ? (
                 <>
                   <div className="font-mono text-sm sm:text-lg font-bold text-slate-900 leading-tight">
-                    ₹{formatIndianPrice(isDiscounted ? discountedPrice : rawPrice)}
+                    {formatCurrencyAmount(isDiscounted ? discountedPrice : rawPrice, currencyCode)}
                   </div>
                   {isDiscounted && (
                     <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                       <span className="font-mono text-[10px] sm:text-xs text-slate-400 line-through">
-                        ₹{formatIndianPrice(rawPrice)}
+                        {formatCurrencyAmount(rawPrice, currencyCode)}
                       </span>
                       <span className="text-[9px] sm:text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded font-jakarta whitespace-nowrap">
                         {discountPercent}% OFF
@@ -130,15 +141,20 @@ function CommercialProductCard({
               )}
             </div>
 
-            {/* Direct Commercial "+ ADD" Button */}
-            <button
-              type="button"
-              onClick={() => setQuickBuyOpen(true)}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-petha-amber hover:bg-petha-saffron text-white font-jakarta text-[11px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-0.5 sm:gap-1 shadow-sm hover:shadow transition-all duration-200 cursor-pointer active:scale-95 flex-shrink-0"
-            >
-              <span className="text-sm font-black leading-none">+</span>
-              <span>ADD</span>
-            </button>
+            {isRestrictedAbroad ? (
+              <span className="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 font-jakarta text-[10px] font-bold uppercase tracking-wider whitespace-nowrap flex-shrink-0">
+                India Only
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setQuickBuyOpen(true)}
+                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-petha-amber hover:bg-petha-saffron text-white font-jakarta text-[11px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-0.5 sm:gap-1 shadow-sm hover:shadow transition-all duration-200 cursor-pointer active:scale-95 flex-shrink-0"
+              >
+                <span className="text-sm font-black leading-none">+</span>
+                <span>ADD</span>
+              </button>
+            )}
           </div>
         </div>
       </motion.div>
@@ -162,12 +178,17 @@ export default function Bestsellers({ products, countryCode, region }: Bestselle
   const prefersReduced = useReducedMotion()
   const [activeTab, setActiveTab] = useState<string>("all")
 
+  const regionProducts = useMemo(() => {
+    if (!products || products.length === 0) return []
+    return isIntlCountry(countryCode) ? products.filter(isIntlEligibleProduct) : products
+  }, [products, countryCode])
+
   // Filter products by active tab
   const filteredProducts = useMemo(() => {
-    if (!products || products.length === 0) return []
-    if (activeTab === "all") return products
+    if (regionProducts.length === 0) return []
+    if (activeTab === "all") return regionProducts
     
-    return products.filter((p) => {
+    return regionProducts.filter((p) => {
       const title = (p.title || "").toLowerCase()
       const handle = (p.handle || "").toLowerCase()
       
@@ -182,12 +203,12 @@ export default function Bestsellers({ products, countryCode, region }: Bestselle
       }
       return true
     })
-  }, [products, activeTab])
+  }, [regionProducts, activeTab])
 
-  if (!products || products.length === 0) return null
+  if (regionProducts.length === 0) return null
 
   const tabs = [
-    { id: "all", label: `All Sweets (${products.length})`, emoji: "✨" },
+    { id: "all", label: `All Sweets (${regionProducts.length})`, emoji: "✨" },
     { id: "petha", label: "Petha Specials", emoji: "🍬" },
     { id: "namkeen", label: "Namkeen & Dalmoth", emoji: "🥜" },
     { id: "gift", label: "Gift Packs", emoji: "🎁" },

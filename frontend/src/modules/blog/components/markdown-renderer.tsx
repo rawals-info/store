@@ -32,7 +32,9 @@ function parseInline(text: string, countryCode: string): React.ReactNode[] {
     if (linkMatch) {
       const label = linkMatch[1]
       let href = linkMatch[2]
-      if (href.startsWith("/in/")) {
+      if (href === "/in") {
+        href = `/${countryCode}`
+      } else if (href.startsWith("/in/")) {
         href = href.replace("/in/", `/${countryCode}/`)
       }
       elements.push(

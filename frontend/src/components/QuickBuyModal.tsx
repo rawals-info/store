@@ -10,7 +10,7 @@ import { X, ShoppingBag, Check, Minus, Plus, Sparkles, Truck, ShieldCheck } from
 import Image from "next/image"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { getProductPrice } from "@lib/util/get-product-price"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { usePromotion } from "@lib/context/promotion-context"
 import { useParams, useRouter } from "next/navigation"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -376,15 +376,15 @@ export default function QuickBuyModal({ product, region, isOpen, onClose }: Quic
                         {/* Price Row */}
                         <div className="flex items-baseline gap-2.5 mt-2 mb-3 flex-wrap">
                           <span className="font-mono text-2xl sm:text-3xl font-bold text-slate-900">
-                            ₹{formatIndianPrice(discountedPrice)}
+                            {formatCurrencyAmount(discountedPrice, region?.currency_code || (countryCode !== "in" ? "usd" : "inr"))}
                           </span>
                           {isDiscounted && (
                             <>
                               <span className="font-mono text-base text-slate-400 line-through">
-                                ₹{formatIndianPrice(rawPrice)}
+                                {formatCurrencyAmount(rawPrice, region?.currency_code || (countryCode !== "in" ? "usd" : "inr"))}
                               </span>
                               <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-jakarta">
-                                Save ₹{formatIndianPrice(savings)} ({discountPercent}% OFF)
+                                Save {formatCurrencyAmount(savings, region?.currency_code || (countryCode !== "in" ? "usd" : "inr"))} ({discountPercent}% OFF)
                               </span>
                             </>
                           )}
@@ -431,7 +431,7 @@ export default function QuickBuyModal({ product, region, isOpen, onClose }: Quic
                                   >
                                     <span className="font-bold">{v.title}</span>
                                     <span className="font-mono font-bold text-slate-900">
-                                      ₹{formatIndianPrice(vPromo.discountedPrice)}
+                                      {formatCurrencyAmount(vPromo.discountedPrice, v.calculated_price?.currency_code || region?.currency_code || (countryCode !== "in" ? "usd" : "inr"))}
                                     </span>
                                     {isHighest && (
                                       <span className="text-[9px] font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-jakarta">
@@ -543,12 +543,12 @@ export default function QuickBuyModal({ product, region, isOpen, onClose }: Quic
                                   </p>
                                   <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                                     <span className="font-mono text-[11px] font-bold text-petha-amber">
-                                      ₹{formatIndianPrice(itemPromo.discountedPrice)}
+                                      {formatCurrencyAmount(itemPromo.discountedPrice, region?.currency_code || (countryCode !== "in" ? "usd" : "inr"))}
                                     </span>
                                     {itemPromo.isDiscounted && (
                                       <>
                                         <span className="font-mono text-[9px] text-slate-400 line-through">
-                                          ₹{formatIndianPrice(item.price)}
+                                          {formatCurrencyAmount(item.price, region?.currency_code || (countryCode !== "in" ? "usd" : "inr"))}
                                         </span>
                                       </>
                                     )}

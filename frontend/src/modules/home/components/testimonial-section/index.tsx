@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useParams } from "next/navigation"
 import Image from "next/image"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 // Verified customer reviews from store portal
 const testimonials = [
@@ -77,7 +79,11 @@ export default function TestimonialSection() {
         <div className="text-center mb-16">
           <span className="font-serif text-sm uppercase tracking-[0.3em] text-luxury-gold">Customer Experiences</span>
           <div className="h-px w-24 bg-luxury-gold mx-auto my-6"></div>
-          <h2 className="font-display text-3xl text-luxury-ivory mb-4">Loved by Sweet Lovers Across India</h2>
+          <h2 className="font-display text-3xl text-luxury-ivory mb-4">
+            {isIntlCountry(String(useParams()?.countryCode || "in"))
+              ? "Loved by Sweet Lovers Worldwide"
+              : "Loved by Sweet Lovers Across India"}
+          </h2>
         </div>
         
         <div className="max-w-4xl mx-auto">

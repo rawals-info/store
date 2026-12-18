@@ -3,6 +3,8 @@
 import Image from "next/image"
 import Link from "next/link"
 import { motion, useReducedMotion } from "framer-motion"
+import { useParams } from "next/navigation"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 const OCCASIONS = [
   { label: "Diwali", icon: "🪔" },
@@ -68,8 +70,10 @@ export default function GiftingBanner({ countryCode }: { countryCode: string }) 
               transition={{ duration: 0.55, delay: 0.2 }}
               className="font-jakarta text-base text-white/80 leading-relaxed mb-8"
             >
-              From personalised Diwali hampers to bulk corporate orders — we handle everything.
-              Custom branding, premium packaging, pan-India delivery.
+              From personalised Diwali hampers to bulk corporate orders — we handle everything.{" "}
+              {isIntlCountry(String(useParams()?.countryCode || "in"))
+                ? "Custom branding, export-grade packaging, and tracked global gift delivery (with hidden-price gift slips)."
+                : "Custom branding, premium packaging, pan-India delivery."}
             </motion.p>
 
             {/* Occasion pills */}

@@ -4,6 +4,7 @@ import { HttpTypes } from "@medusajs/types"
 import { Star, Sparkles, ShieldCheck, Clock, Flame, Award, HeartHandshake } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { useParams } from "next/navigation"
 import { usePromotion } from "@lib/context/promotion-context"
 
 type ProductInfoProps = {
@@ -15,7 +16,9 @@ type ProductInfoProps = {
 }
 
 const ProductInfo = ({ product, reviewData }: ProductInfoProps) => {
-  const { activePromo } = usePromotion()
+  const params = useParams()
+  const isIntl = String(params?.countryCode || "in").toLowerCase() !== "in"
+  const { activePromo, threshold, intlThreshold } = usePromotion()
   // Extract features and materials from product description if they exist
   const descriptionLines = product.description?.split('\n') || []
   const bulletLineRegex = /^([*\-]|•)\s+/
@@ -91,7 +94,7 @@ const ProductInfo = ({ product, reviewData }: ProductInfoProps) => {
           )}
         </div>
         <span className="text-[11px] font-bold text-emerald-700 bg-white/90 px-2.5 py-1 rounded-lg border border-emerald-200 whitespace-nowrap hidden sm:inline-block">
-          🚚 Free Shipping ₹500+
+          🚚 {isIntl ? `Free Air Express US$${intlThreshold}+` : `Free Shipping ₹${threshold}+`}
         </span>
       </div>
 

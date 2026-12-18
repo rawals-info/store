@@ -1,19 +1,24 @@
 import { useState, useEffect } from "react"
+import { useParams } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { ShoppingBag, Sparkles, ArrowRight, ShieldCheck, Truck, Award } from "lucide-react"
 import { addToCart } from "@lib/data/cart"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { usePromotion } from "@lib/context/promotion-context"
 
 const EmptyCartMessage = () => {
+  const params = useParams()
+  const countryCode = String(params?.countryCode || "in").toLowerCase()
+  const isIntl = countryCode !== "in"
+  const currencyCode = isIntl ? "usd" : "inr"
   const [featuredSweets, setFeaturedSweets] = useState<any[]>([])
   const [addingItem, setAddingItem] = useState<Record<string, boolean>>({})
   const [addedItem, setAddedItem] = useState<Record<string, boolean>>({})
-  const { calculatePrice } = usePromotion()
+  const { threshold, intlThreshold, calculatePrice } = usePromotion()
 
   useEffect(() => {
-    fetch("/api/products/popular?limit=3&countryCode=in")
+    fetch(`/api/products/popular?limit=3&countryCode=${countryCode}`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.products && data.products.length > 0) {
@@ -94,7 +99,7 @@ const EmptyCartMessage = () => {
             </p>
           </div>
           <span className="text-xs font-jakarta font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-            ✈️ Free Delivery over ₹500
+            ✈️ Free Delivery over {isIntl ? `US$${intlThreshold}` : `₹${threshold}`}
           </span>
         </div>
 
@@ -130,12 +135,12 @@ const EmptyCartMessage = () => {
                       return (
                         <div className="flex items-center gap-1.5 mt-2">
                           <span className="font-mono text-sm font-bold text-slate-900">
-                            ₹{formatIndianPrice(sweetPromo.discountedPrice)}
+                            {formatCurrencyAmount(sweetPromo.discountedPrice, currencyCode)}
                           </span>
                           {sweetPromo.isDiscounted && (
                             <>
                               <span className="font-mono text-xs text-slate-400 line-through">
-                                ₹{formatIndianPrice(sweet.price)}
+                                {formatCurrencyAmount(sweet.price, currencyCode)}
                               </span>
                               <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-jakarta">
                                 {sweetPromo.discountPercent}% OFF

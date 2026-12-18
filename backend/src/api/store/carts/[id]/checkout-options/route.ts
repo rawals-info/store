@@ -136,7 +136,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       itemNets.push({ id: item.id, net: lineNet })
     }
 
-    // 4. Compute Prepaid discount, Indian-tax nearest-rupee round-off, and net-payable free shipping
+    // 4. Compute Prepaid discount, Indian-tax nearest-rupee round-off (INR only), and net-payable free shipping
+    const isIntlCurrency = String(cart.currency_code || "inr").toLowerCase() !== "inr"
     const FREE_SHIPPING_THRESHOLD = Number(process.env.FREE_SHIPPING_THRESHOLD || 500)
     const STANDARD_SHIPPING_FEE = Number(process.env.STANDARD_SHIPPING_FEE || 59)
     const pricing = computeCheckoutPricing({
@@ -145,6 +146,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       prepaidDiscountPercent: Number(settings.prepaid_discount_percent || 0),
       freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       standardShippingFee: STANDARD_SHIPPING_FEE,
+      currencyCode: cart.currency_code,
     })
 
     const netProductTotal = pricing.netPayableItems
@@ -168,13 +170,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       await cartService.addLineItemAdjustments(adjustments)
     }
 
-    // 4b. Sync Free Shipping (>= ₹500 net payable after discounts) on delivery shipping methods
+    // 4b. Sync Free Shipping (>= ₹500 net payable after discounts) on delivery shipping methods (India INR only)
     const deliveryMethods = (cart.shipping_methods || []).filter(
       (sm: any) =>
         !SYSTEM_FEE_TYPES.includes(sm?.data?.type) &&
         toNumber(sm.amount) !== pricing.targetShippingAmount
     )
-    if (deliveryMethods.length > 0) {
+    if (!isIntlCurrency && deliveryMethods.length > 0) {
       await cartService.updateShippingMethods(
         deliveryMethods.map((dm: any) => ({ id: dm.id, amount: pricing.targetShippingAmount }))
       )
@@ -203,7 +205,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
     const protPct = Math.max(0, Number(settings.transit_protection_percent || 0)) / 100
     if (transit_protection && settings.transit_protection_enabled && netProductTotal > 0 && protPct > 0) {
-      protectionFee = Math.max(10, Math.round(netProductTotal * protPct))
+      protectionFee = isIntlCurrency
+        ? Math.max(1, Number((netProductTotal * protPct).toFixed(2)))
+        : Math.max(10, Math.round(netProductTotal * protPct))
       shippingFeesToAdd.push({
         cart_id: cartId,
         name: `Transit Damage & Protection Guarantee (${settings.transit_protection_percent}%)`,

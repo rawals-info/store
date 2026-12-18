@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { listProducts } from "@lib/data/products"
-import { getIndiaRegion } from "@lib/constants/india-region"
+import { getRegion } from "@lib/data/regions"
 import { listCategories } from "@lib/data/categories"
 import { listTags } from "@lib/data/tags"
 import ProductPreview from "@modules/products/components/product-preview"
@@ -14,14 +14,18 @@ import Link from "next/link"
 import { Sparkles, Truck, ShieldCheck } from "lucide-react"
 
 import Breadcrumb from "@modules/common/components/breadcrumb"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 export const revalidate = 3600
 
 export async function generateMetadata({ params }: { params: Promise<{ countryCode: string }> }): Promise<Metadata> {
   const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
   return {
     title: "Buy Authentic Agra Petha Online | Fresh Dalmoth & Namkeen | Taj Petha",
-    description: "Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily by master halwais, vacuum-sealed, and delivered fresh across India in 24–48 hours. Free shipping above ₹500. Order now!",
+    description: isIntl
+      ? "Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily, export vacuum-sealed, and flown worldwide in 5–8 business days. Free Air Express above US$499. Order now!"
+      : "Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily by master halwais, vacuum-sealed, and delivered fresh across India in 24–48 hours. Free shipping above ₹500. Order now!",
     keywords: [
       "buy petha online",
       "buy agra petha",
@@ -102,7 +106,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const price_max = searchParamsData.price_max
   const countryCode = paramsData.countryCode
 
-  const regionData = getIndiaRegion()
+  const regionData = await getRegion(countryCode)
 
   // Fetch categories first to resolve handles to IDs
   let categories: HttpTypes.StoreProductCategory[] = []
@@ -230,7 +234,9 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                   Buy Authentic Agra Petha &amp; Fresh Namkeen
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
-                  Crafted daily in small batches with ash gourd, cane sugar syrup, and royal spices. Sealed for 30-day doorstep freshness across India.
+                  {isIntlCountry(countryCode)
+                    ? "Crafted daily in small batches with ash gourd, cane sugar syrup, and royal spices. Export-grade vacuum-sealed for 30-day freshness worldwide."
+                    : "Crafted daily in small batches with ash gourd, cane sugar syrup, and royal spices. Sealed for 30-day doorstep freshness across India."}
                 </p>
               </div>
 
@@ -238,7 +244,9 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                 <span className="text-2xl">🌱</span>
                 <div className="text-xs">
                   <p className="font-bold text-slate-900">100% Pure Vegetarian</p>
-                  <p className="text-emerald-700 font-semibold">Free Shipping ₹500+</p>
+                  <p className="text-emerald-700 font-semibold">
+                    {isIntlCountry(countryCode) ? "Free Air Express US$499+" : "Free Shipping ₹500+"}
+                  </p>
                 </div>
               </div>
             </div>

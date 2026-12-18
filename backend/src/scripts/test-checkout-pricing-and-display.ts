@@ -113,4 +113,17 @@ assert.equal(custEmailSrc.includes('code === "ROUND_OFF"'), true, "Customer emai
 assert.equal(custEmailSrc.includes('code === "PREPAID5"'), true, "Customer email must label PREPAID5 cleanly")
 assert.equal(adminEmailSrc.includes("payment_split_mode"), true, "Admin email must display payment mode & COD balance")
 
-console.log("✅ All 6 multi-scenario pricing, shipping, rounding, UI & email tests passed!")
+// --- Scenario 7: USD preserves exact cents (no Indian-tax rupee rounding) ---
+const sUsd = computeCheckoutPricing({
+  itemNets: [{ id: "item_1", net: 23.59 }],
+  paymentMode: "prepaid",
+  prepaidDiscountPercent: 5,
+  freeShippingThreshold: FREE_THRESHOLD,
+  standardShippingFee: STD_SHIP,
+  currencyCode: "usd",
+})
+assert.equal(sUsd.prepaidDiscount, 1.18, "5% of $23.59 = $1.18")
+assert.equal(sUsd.roundOffDiscount, 0, "USD should not apply Indian ROUND_OFF")
+assert.equal(sUsd.netPayableItems, 22.41, "$23.59 - $1.18 = $22.41")
+
+console.log("✅ All 7 multi-scenario pricing, shipping, rounding, UI & email tests passed!")

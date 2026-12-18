@@ -38,17 +38,25 @@ const CartDropdown = ({
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false)
   const [mobileCartOpen, setMobileCartOpen] = useState(false)
   const [badgeBounced, setBadgeBounced] = useState(false)
-  const { activePromo, threshold, isThresholdMet, getRemainingAmount } = usePromotion()
+  const [removedIntlNotice, setRemovedIntlNotice] = useState<string[] | null>(null)
+  const { activePromo, threshold, intlThreshold, isThresholdMet, getRemainingAmount } = usePromotion()
 
-  // Use SWR to fetch and auto-revalidate cart
+  const pathname = usePathname() ?? ""
+  const firstSeg = pathname.split("/")[1]?.toLowerCase() || "in"
+  const routeIsIntl = firstSeg.length === 2 && firstSeg !== "in"
+  const initialMatchesRoute =
+    initialCart &&
+    ((String(initialCart.currency_code || "inr").toLowerCase() !== "inr") === routeIsIntl)
+
+  // Use SWR to fetch and auto-revalidate cart scoped to active countryCode
   const { data: cartState, mutate } = (useSWR as any)(
-    "/api/cart",
+    `/api/cart?countryCode=${firstSeg}`,
     fetcher,
     {
-      fallbackData: initialCart,
+      fallbackData: initialMatchesRoute ? initialCart : undefined,
       revalidateOnFocus: false,
       revalidateOnReconnect: true,
-      dedupingInterval: 2000,
+      dedupingInterval: 1000,
     }
   )
 
@@ -67,7 +75,7 @@ const CartDropdown = ({
     setMobileCartOpen(false)
   }
 
-  const cart = (cartState || initialCart) as HttpTypes.StoreCart | null
+  const cart = (cartState || (initialMatchesRoute ? initialCart : null)) as HttpTypes.StoreCart | null
 
   const totalItems =
     cart?.items?.reduce((acc: number, item: any) => {
@@ -77,12 +85,12 @@ const CartDropdown = ({
   const itemsSubtotal = (cart?.item_subtotal ?? (cart?.subtotal ?? 0))
   const discountTotal = cart?.discount_total ?? 0
   const netItemsTotal = Math.max(0, itemsSubtotal - discountTotal)
-  const isUnlocked = isThresholdMet(netItemsTotal)
-  const needed = getRemainingAmount(netItemsTotal)
+  const isIntl = (cart?.currency_code || "").toLowerCase() === "usd" || routeIsIntl
+  const activeThreshold = isIntl ? intlThreshold : threshold
+  const isUnlocked = isIntl ? netItemsTotal >= activeThreshold : isThresholdMet(netItemsTotal)
+  const needed = isIntl ? Math.max(0, Number((activeThreshold - netItemsTotal).toFixed(2))) : getRemainingAmount(netItemsTotal)
   const hasPromo = Boolean(activePromo && activePromo.discountPercent > 0)
   const promoDiscountPercent = activePromo?.discountPercent || 0
-
-  const pathname = usePathname() ?? ""
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const handleMouseEnter = () => {
@@ -102,9 +110,20 @@ const CartDropdown = ({
     }
   }
 
-  // Close dropdown on navigation
+  // Close dropdown on navigation & check for removed India-only item notice
   useEffect(() => {
     close()
+    if (typeof document === "undefined") return
+    const match = document.cookie.match(/(?:^|; )taj_removed_intl_items=([^;]*)/)
+    if (match) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(match[1]))
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setRemovedIntlNotice(parsed)
+        }
+      } catch {}
+      document.cookie = "taj_removed_intl_items=; path=/; max-age=0"
+    }
   }, [pathname])
 
   // Listen for cart changes without auto-opening popup
@@ -168,12 +187,12 @@ const CartDropdown = ({
         ) : (
           <div>
             <p className="text-slate-600 mb-1">
-              Add <strong className="text-petha-amber">₹{needed}</strong> more to unlock <strong className="text-emerald-700">{hasPromo ? `${promoDiscountPercent}% OFF + ` : ""}FREE Delivery</strong>
+              Add <strong className="text-petha-amber">{isIntl ? `$${needed}` : `₹${needed}`}</strong> more to unlock <strong className="text-emerald-700">{hasPromo ? `${promoDiscountPercent}% OFF + ` : ""}{isIntl ? "FREE International Air Delivery" : "FREE Delivery"}</strong>
             </p>
             <div className="w-full h-1.5 rounded-full bg-amber-100 overflow-hidden">
               <div
                 className="h-full bg-petha-amber rounded-full transition-all duration-300"
-                style={{ width: `${Math.min(100, (itemsSubtotal / threshold) * 100)}%` }}
+                style={{ width: `${Math.min(100, (netItemsTotal / activeThreshold) * 100)}%` }}
               />
             </div>
           </div>
@@ -244,14 +263,16 @@ const CartDropdown = ({
                   <span className="text-xs text-slate-400 line-through mr-2 font-mono">
                     {convertToLocale({
                       amount: itemsSubtotal,
-                      currency_code: cartState?.currency_code || "inr",
+                      currency_code: cartState?.currency_code || (isIntl ? "usd" : "inr"),
+                      locale: isIntl ? "en-US" : "en-IN",
                     })}
                   </span>
                 )}
                 <span className="font-mono text-xl font-bold text-slate-900">
                   {convertToLocale({
                     amount: netItemsTotal,
-                    currency_code: cartState?.currency_code || "inr",
+                    currency_code: cartState?.currency_code || (isIntl ? "usd" : "inr"),
+                    locale: isIntl ? "en-US" : "en-IN",
                   })}
                 </span>
               </div>
@@ -397,6 +418,32 @@ const CartDropdown = ({
             </div>
           </Dialog>
         </Transition>
+
+        {/* Notice when India-only perishable item(s) were removed on region switch */}
+        {removedIntlNotice && removedIntlNotice.length > 0 && (
+          <div
+            role="status"
+            className="fixed bottom-4 left-4 z-[70] max-w-sm rounded-2xl bg-amber-950 text-white p-4 shadow-2xl border border-amber-500/40 font-jakarta text-xs space-y-1.5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-bold text-amber-200">
+                India-only item removed on region switch
+              </p>
+              <button
+                type="button"
+                onClick={() => setRemovedIntlNotice(null)}
+                className="text-amber-200/80 hover:text-white font-bold cursor-pointer"
+                aria-label="Dismiss notice"
+              >
+                ×
+              </button>
+            </div>
+            <p className="text-amber-50/90 leading-relaxed">
+              {removedIntlNotice.join(", ")} {removedIntlNotice.length === 1 ? "ships" : "ship"} within India only and{" "}
+              {removedIntlNotice.length === 1 ? "was" : "were"} removed when switching to Global (US$). Any eligible items remain in your box.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   )

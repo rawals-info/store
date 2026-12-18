@@ -1,6 +1,6 @@
 import { Metadata } from "next"
 import Link from "next/link"
-import Image from "next/image"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import { MAJOR_INDIAN_CITIES, CityDeliveryInfo } from "@lib/seo"
 import { getHomepageProducts } from "@lib/data/products"
 import CityDirectoryClient from "@modules/city/templates/city-directory-client"
@@ -14,12 +14,16 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
   const canonical = `https://tajpetha.in/${countryCode}/city`
 
   return {
-    title: "Agra Petha & Sweets Home Delivery Across India | All Cities - Taj Petha",
-    description:
-      "Order fresh original Agra Petha, crunchy Dalmoth, and Namkeen delivered straight to your doorstep across 200+ cities in India in 24–48 hours. 100% pure vegetarian with guaranteed 30-day freshness.",
+    title: isIntl
+      ? "Worldwide Agra Petha Air Express Delivery | Global Hubs - Taj Petha"
+      : "Agra Petha & Sweets Home Delivery Across India | All Cities - Taj Petha",
+    description: isIntl
+      ? "Order fresh original Agra Petha, crunchy Dalmoth, and Namkeen delivered worldwide in 5–8 business days via DHL/FedEx Air Express. Vacuum-sealed, 100% veg."
+      : "Order fresh original Agra Petha, crunchy Dalmoth, and Namkeen delivered straight to your doorstep across 200+ cities in India in 24–48 hours. 100% pure vegetarian with guaranteed 30-day freshness.",
     keywords: [
       "buy petha online",
       "agra petha delivery india",
@@ -58,15 +62,21 @@ export default async function CityDirectoryPage({
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await params
+  const isIntl = isIntlCountry(countryCode)
   const { featuredProducts } = await getHomepageProducts(countryCode)
   const products = featuredProducts || []
+  const filteredCities = MAJOR_INDIAN_CITIES.filter((c: any) =>
+    isIntl ? c.region === "International" : c.region !== "International"
+  )
 
   // Directory Schema Markup
   const directorySchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "Taj Petha Express Delivery Locations Across India",
-    "description": "Authentic Agra Petha and sweets delivery network covering all major Indian cities with 24–48 hour Express Shipping.",
+    "name": isIntl ? "Taj Petha Global Air Express Delivery Hubs" : "Taj Petha Express Delivery Locations Across India",
+    "description": isIntl
+      ? "Authentic Agra Petha and sweets air express delivery covering 50+ countries in 5–8 business days."
+      : "Authentic Agra Petha and sweets delivery network covering all major Indian cities with 24–48 hour Express Shipping.",
     "url": `https://tajpetha.in/${countryCode}/city`,
     "provider": {
       "@type": "SweetShop",
@@ -123,7 +133,7 @@ export default async function CityDirectoryPage({
       />
 
       <CityDirectoryClient
-        cities={MAJOR_INDIAN_CITIES}
+        cities={filteredCities}
         countryCode={countryCode}
         products={products}
       />

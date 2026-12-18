@@ -20,11 +20,18 @@ import {
   clearDismissedPromo,
 } from "./cookies"
 import { getRegion } from "./regions"
-import { getIndiaRegion } from "@lib/constants/india-region"
 import { retryWithBackoff } from "@lib/utils/retry"
 import { withTimeout } from "@lib/utils/retry"
 import { randomUUID } from "crypto"
 import { getActivePromotion } from "@lib/data/promotions"
+import { isIntlCountry, isIntlEligibleProduct } from "@lib/constants/region-copy"
+import { cookies as nextCookies } from "next/headers"
+
+function getEffectivePromoThreshold(currencyCode?: string | null, inrThreshold = 500) {
+  const isIntl = String(currencyCode || "inr").trim().toLowerCase() !== "inr"
+  const threshold = isIntl ? Math.max(1, Math.floor(inrThreshold / 100)) : inrThreshold
+  return { isIntl, threshold }
+}
 
 /**
  * Synchronizes cart promotion state with the dynamic minimum order threshold.
@@ -47,7 +54,7 @@ export async function syncCartPromotionWithThreshold(
           sdk.store.cart.update(
             cart.id,
             { promo_codes: [] },
-            {},
+            { fields: CART_FIELDS.FULL },
             { ...authHeaders, "Idempotency-Key": randomUUID() }
           )
         ).catch(() => null)
@@ -56,7 +63,11 @@ export async function syncCartPromotionWithThreshold(
       return cart
     }
 
-    const threshold = activePromo.minOrderThreshold ?? 500
+    const { isIntl, threshold } = getEffectivePromoThreshold(
+      cart.currency_code,
+      activePromo.minOrderThreshold ?? 500
+    )
+    const sym = isIntl ? "US$" : "₹"
     const itemsSubtotal = Number(
       cart.item_subtotal ??
       (cart.items?.reduce((sum: number, i: any) => sum + (Number(i.unit_price || 0) * (Number(i.quantity) || 1)), 0) ?? 0)
@@ -65,12 +76,12 @@ export async function syncCartPromotionWithThreshold(
 
     // 1. Ineligible (< threshold) but promotions are present -> REMOVE PROMOTIONS
     if (itemsSubtotal < threshold && hasPromotions) {
-      console.log(`[syncCartPromotionWithThreshold] itemsSubtotal ₹${itemsSubtotal} < threshold ₹${threshold}. Removing promo_codes: []`)
+      console.log(`[syncCartPromotionWithThreshold] itemsSubtotal ${sym}${itemsSubtotal} < threshold ${sym}${threshold}. Removing promo_codes: []`)
       const updateRes = await retryWithBackoff(() =>
         sdk.store.cart.update(
           cart.id,
           { promo_codes: [] },
-          {},
+          { fields: CART_FIELDS.FULL },
           { ...authHeaders, "Idempotency-Key": randomUUID() }
         )
       ).catch(() => null)
@@ -83,12 +94,12 @@ export async function syncCartPromotionWithThreshold(
       !hasPromotions &&
       activePromo.code.toUpperCase() !== dismissedCode?.toUpperCase()
     ) {
-      console.log(`[syncCartPromotionWithThreshold] itemsSubtotal ₹${itemsSubtotal} >= threshold ₹${threshold}. Attaching promo_code: ${activePromo.code}`)
+      console.log(`[syncCartPromotionWithThreshold] itemsSubtotal ${sym}${itemsSubtotal} >= threshold ${sym}${threshold}. Attaching promo_code: ${activePromo.code}`)
       const promoRes = await retryWithBackoff(() =>
         sdk.store.cart.update(
           cart.id,
           { promo_codes: [activePromo.code] },
-          {},
+          { fields: CART_FIELDS.FULL },
           { ...authHeaders, "Idempotency-Key": randomUUID() }
         )
       ).catch(() => null)
@@ -102,6 +113,68 @@ export async function syncCartPromotionWithThreshold(
   }
 }
 
+export async function syncCartToCountryRegion(
+  cart: HttpTypes.StoreCart,
+  countryCode?: string | null,
+  headers?: Record<string, string>
+): Promise<{ cart: HttpTypes.StoreCart; removedIneligible: string[] }> {
+  if (!cart || !cart.id || !countryCode) {
+    return { cart, removedIneligible: [] }
+  }
+  const cleanCc = String(countryCode).trim().toLowerCase()
+  const region = await getRegion(cleanCc).catch(() => null)
+  if (!region) {
+    return { cart, removedIneligible: [] }
+  }
+
+  const targetIsIntl = isIntlCountry(cleanCc)
+  const cartIsIntl = String(cart.currency_code || "inr").trim().toLowerCase() !== "inr"
+  if (cart.region_id === region.id && targetIsIntl === cartIsIntl) {
+    return { cart, removedIneligible: [] }
+  }
+
+  const authHeaders = headers || (await getAuthHeaders())
+  const removedIneligible: string[] = []
+
+  // When moving from India (INR) to Global (USD), remove India-only perishables first
+  // so Medusa does not reject the region switch due to missing USD prices.
+  if (targetIsIntl && Array.isArray(cart.items) && cart.items.length > 0) {
+    for (const item of cart.items) {
+      const metaType = (item as any)?.metadata?.type
+      const isFee = metaType === "cod_fee" || metaType === "transit_protection"
+      if (isFee || !isIntlEligibleProduct(item)) {
+        try {
+          await retryWithBackoff(() =>
+            sdk.store.cart.deleteLineItem(cart.id, item.id, authHeaders)
+          )
+          if (!isFee) {
+            removedIneligible.push(String(item.product_title || item.title || "Item"))
+          }
+        } catch (err) {
+          console.warn("[syncCartToCountryRegion] Failed to remove ineligible item:", item.id, err)
+        }
+      }
+    }
+  }
+
+  try {
+    const updateRes = await retryWithBackoff(() =>
+      sdk.store.cart.update(
+        cart.id,
+        { region_id: region.id },
+        { fields: CART_FIELDS.FULL },
+        { ...authHeaders, "Idempotency-Key": randomUUID() }
+      )
+    )
+    let syncedCart = updateRes?.cart || cart
+    syncedCart = await syncCartPromotionWithThreshold(syncedCart, authHeaders)
+    return { cart: syncedCart, removedIneligible }
+  } catch (err) {
+    console.warn("[syncCartToCountryRegion] Region sync failed:", err)
+    return { cart, removedIneligible }
+  }
+}
+
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
  * @param cartId - optional - The ID of the cart to retrieve.
@@ -111,7 +184,7 @@ export async function syncCartPromotionWithThreshold(
 export async function retrieveCart(
   cartId?: string,
   fields: string = CART_FIELDS.FULL,
-  options?: { fresh?: boolean }
+  options?: { fresh?: boolean; countryCode?: string }
 ) {
   const id = cartId || (await getCartId())
 
@@ -151,6 +224,12 @@ export async function retrieveCart(
           return item;
         });
 
+        // Synchronize cart region with active URL countryCode if mismatched
+        if (options?.countryCode) {
+          const synced = await syncCartToCountryRegion(cart, options.countryCode, headers)
+          cart = synced.cart
+        }
+
         // Synchronize cart promotion state with dynamic minimum order threshold
         cart = await syncCartPromotionWithThreshold(cart, headers)
       }
@@ -183,8 +262,8 @@ export async function retrieveCartFull(cartId?: string) {
 export async function getOrSetCart(countryCode: string) {
   // Fetch region and existing cart concurrently since they are independent
   const [region, existingCart] = await Promise.all([
-    getIndiaRegion(),
-    retrieveCart(),
+    getRegion(countryCode),
+    retrieveCart(undefined, CART_FIELDS.FULL, { countryCode }),
   ])
 
   if (!region) {
@@ -221,14 +300,8 @@ export async function getOrSetCart(countryCode: string) {
   }
 
   if (cart && cart?.region_id !== region.id) {
-    try {
-      await sdk.store.cart.update(cart.id, { region_id: region.id }, {}, headers)
-      // Revalidation deferred – it will be triggered by the first client-side
-      // cart mutation, which is a supported context for `revalidateTag`.
-    } catch (error) {
-      console.error("Error updating cart region:", error)
-      // Continue with existing cart
-    }
+    const synced = await syncCartToCountryRegion(cart, countryCode, headers)
+    cart = synced.cart
   }
 
   return cart
@@ -312,7 +385,7 @@ export async function addToCart({
 
   // Slow path: First item or stale cart → create new cart and add item
   try {
-    const region = getIndiaRegion()
+    const region = await getRegion(countryCode)
     if (!region) {
       return { success: false, error: "Region not found" }
     }
@@ -592,10 +665,14 @@ export async function applyPromotions(codes: string[]) {
     if (currentCart) {
       const itemsSubtotal = Number(currentCart.item_subtotal ?? (currentCart.subtotal ?? 0))
       const activePromo = await getActivePromotion().catch(() => null)
-      const threshold = activePromo?.minOrderThreshold ?? 500
+      const { isIntl, threshold } = getEffectivePromoThreshold(
+        currentCart.currency_code,
+        activePromo?.minOrderThreshold ?? 500
+      )
       if (itemsSubtotal < threshold) {
         const remaining = Math.max(0, threshold - Math.round(itemsSubtotal))
-        throw new Error(`Minimum items total of ₹${threshold} required. Add ₹${remaining} more to unlock!`)
+        const sym = isIntl ? "US$" : "₹"
+        throw new Error(`Minimum items total of ${sym}${threshold} required. Add ${sym}${remaining} more to unlock!`)
       }
     }
   }
@@ -684,11 +761,15 @@ export async function submitPromotionForm(
 
     const itemsSubtotal = Number(cart.item_subtotal ?? (cart.subtotal ?? 0))
     const activePromo = await getActivePromotion().catch(() => null)
-    const threshold = activePromo?.minOrderThreshold ?? 500
+    const { isIntl, threshold } = getEffectivePromoThreshold(
+      cart.currency_code,
+      activePromo?.minOrderThreshold ?? 500
+    )
 
     if (itemsSubtotal < threshold) {
       const remaining = Math.max(0, threshold - Math.round(itemsSubtotal))
-      return `Code ${code} requires a minimum order value of ₹${threshold}. Add ₹${remaining} more to your box to unlock!`
+      const sym = isIntl ? "US$" : "₹"
+      return `Code ${code} requires a minimum order value of ${sym}${threshold}. Add ${sym}${remaining} more to your box to unlock!`
     }
 
     await clearDismissedPromo()
@@ -802,7 +883,7 @@ export async function placeOrder(cartId?: string) {
  */
 export async function updateRegion(countryCode: string, currentPath: string) {
   const cartId = await getCartId()
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
 
   if (!region) {
     throw new Error(`Region not found for country code: ${countryCode}`)
@@ -810,19 +891,24 @@ export async function updateRegion(countryCode: string, currentPath: string) {
 
   try {
     if (cartId) {
-      // Try to update existing cart
-      try {
-        await updateCart({ region_id: region.id })
+      const existingCart = await retrieveCart(cartId, CART_FIELDS.FULL, { fresh: true }).catch(() => null)
+      if (existingCart) {
+        const { removedIneligible } = await syncCartToCountryRegion(existingCart, countryCode)
+        if (removedIneligible.length > 0) {
+          const cookieStore = await nextCookies()
+          cookieStore.set("taj_removed_intl_items", JSON.stringify(removedIneligible), {
+            maxAge: 30,
+            path: "/",
+            httpOnly: false,
+            sameSite: "lax",
+          })
+        }
         const cartCacheTag = await getCacheTag("carts")
         scheduleRevalidates([
           cartCacheTag,
           "cart",
           `cart-${cartId}`,
         ])
-      } catch (error) {
-        console.error("Error updating cart region, will create new cart:", error)
-        // If updating fails, remove the cart ID so we create a new one on next visit
-        await removeCartId()
       }
     }
 
@@ -831,15 +917,13 @@ export async function updateRegion(countryCode: string, currentPath: string) {
       getCacheTag("products")
     ])
     scheduleRevalidates([regionCacheTag, productsCacheTag])
-
-    // Ensure currentPath doesn't start with a slash to avoid double slashes
-    const cleanPath = currentPath.startsWith('/') ? currentPath.substring(1) : currentPath
-    
-    redirect(`/${countryCode}/${cleanPath}`)
   } catch (error) {
     console.error("Error in updateRegion:", error)
     throw error
   }
+
+  const cleanPath = currentPath.startsWith('/') ? currentPath.substring(1) : currentPath
+  redirect(`/${countryCode}${cleanPath ? `/${cleanPath}` : ""}`)
 }
 
 export async function listCartOptions() {

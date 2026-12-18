@@ -42,8 +42,11 @@ export async function generateMetadata({
   }
 
   const canonical = `https://tajpetha.in/${countryCode}/city/${citySlug}`
+  const isIntl = String(countryCode || "in").toLowerCase() !== "in"
   const title = `Buy Fresh Agra Petha in ${city.name} | Taj Petha`
-  const description = `Order original Agra Petha, Kesar Petha & Dalmoth in ${city.name} (${city.deliveryTime} Air Delivery). 20% OFF (SWEET20) + Free Shipping ₹500+.`
+  const description = isIntl
+    ? `Order original Agra Petha, Kesar Petha & Dalmoth in ${city.name} (${city.deliveryTime}). 20% OFF (SWEET20) + Free Air Express US$499+.`
+    : `Order original Agra Petha, Kesar Petha & Dalmoth in ${city.name} (${city.deliveryTime} Air Delivery). 20% OFF (SWEET20) + Free Shipping ₹500+.`
 
   return {
     title,
@@ -103,7 +106,7 @@ export default async function CityPage({ params }: CityPageProps) {
     "@type": "SweetShop",
     "@id": `https://tajpetha.in/${countryCode}/city/${citySlug}#sweetshop`,
     "name": `Taj Petha Express Delivery - ${city.name}`,
-    "description": `Fresh authentic Agra Petha and sweets delivery across ${city.name} (${city.state}) with 24–48 hour express air cargo.`,
+    "description": `Fresh authentic Agra Petha and sweets delivery across ${city.name} (${city.state}) via ${city.deliveryTime}.`,
     "url": `https://tajpetha.in/${countryCode}/city/${citySlug}`,
     "image": "https://tajpetha.in/hero_image.webp",
     "priceRange": "₹₹",
@@ -123,6 +126,7 @@ export default async function CityPage({ params }: CityPageProps) {
       "name": `Agra Sweets Delivery in ${city.name}`,
       "itemListElement": products.map((prod: any, i: number) => {
         const rawAmount = Number(prod.variants?.[0]?.calculated_price?.calculated_amount || (prod.variants?.[0] as any)?.prices?.[0]?.amount || 0)
+        const schemaCurrency = countryCode.toLowerCase() === "in" ? "INR" : "USD"
         const hasPromo = Boolean(activePromo && activePromo.discountPercent > 0 && rawAmount > 0)
         const discounted = hasPromo ? Math.round(rawAmount * (1 - activePromo!.discountPercent / 100) * 100) / 100 : rawAmount
         const productUrl = `https://tajpetha.in/${countryCode}/products/${prod.handle}`
@@ -131,7 +135,7 @@ export default async function CityPage({ params }: CityPageProps) {
         const offerDetails = {
           "@type": "Offer",
           "price": discounted > 0 ? discounted.toFixed(2) : "0.00",
-          "priceCurrency": "INR",
+          "priceCurrency": schemaCurrency,
           "availability": "https://schema.org/InStock",
           "url": productUrl,
           ...(hasPromo ? { "description": `Save ${activePromo!.discountPercent}% with code ${activePromo!.code}` } : {}),
@@ -141,20 +145,20 @@ export default async function CityPage({ params }: CityPageProps) {
                 "@type": "UnitPriceSpecification",
                 "priceType": "https://schema.org/ListPrice",
                 "price": rawAmount.toFixed(2),
-                "priceCurrency": "INR"
+                "priceCurrency": schemaCurrency
               },
               {
                 "@type": "UnitPriceSpecification",
                 "priceType": "https://schema.org/Discount",
                 "price": discounted.toFixed(2),
-                "priceCurrency": "INR",
+                "priceCurrency": schemaCurrency,
                 "description": `with code ${activePromo!.code}`
               }
             ]
             : {
               "@type": "PriceSpecification",
               "price": rawAmount.toFixed(2),
-              "priceCurrency": "INR"
+              "priceCurrency": schemaCurrency
             }
         }
 
@@ -198,7 +202,9 @@ export default async function CityPage({ params }: CityPageProps) {
         "name": `Is there free delivery available in ${city.name}?`,
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": `Yes, we offer free shipping across ${city.name} for all orders above ₹500.`
+          "text": String(countryCode || "in").toLowerCase() !== "in"
+            ? `Yes, we offer free International Air Express shipping to ${city.name} for all orders above US$499.`
+            : `Yes, we offer free shipping across ${city.name} for all orders above ₹500.`
         }
       }
     ]

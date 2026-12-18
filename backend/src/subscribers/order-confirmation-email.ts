@@ -344,6 +344,17 @@ export default async function orderConfirmationEmail({
                     </td>
                   </tr>`
               }
+              if (meta.is_gift || meta.gift_message || meta.hide_gift_prices) {
+                html += `
+                  <tr>
+                    <td colspan="2" style="padding: 8px 0 0 0;">
+                      <div style="background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #78350F;">
+                        <strong>🎁 Gift Order Confirmed</strong>${meta.hide_gift_prices ? " &bull; Prices will be hidden on the packing slip." : ""}
+                        ${meta.gift_message ? `<div style="margin-top: 4px; font-style: italic;">Note: &ldquo;${String(meta.gift_message)}&rdquo;</div>` : ""}
+                      </div>
+                    </td>
+                  </tr>`
+              }
               return html
             })()}
           </table>

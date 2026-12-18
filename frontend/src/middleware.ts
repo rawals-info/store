@@ -71,28 +71,27 @@ async function getCountryData() {
  * 1. Prefer Next.js Edge `request.geo` (works on Vercel/Cloudflare).
  * 2. Fallback to common CDN headers.
  */
-function extractCountry(req: NextRequest): string | null {
-  // Edge Runtime provides `request.geo`, but the typings may not include it.
-  // Cast to `any` to avoid TypeScript issues in environments where it's missing.
-  const geoCountry = (req as any).geo?.country ||
+function getGeoIpCountry(req: NextRequest): string | null {
+  const geoCountry =
+    (req as any).geo?.country ||
+    req.headers.get("cloudfront-viewer-country") ||
     req.headers.get("x-vercel-ip-country") ||
     req.headers.get("x-country-code") ||
     req.headers.get("cf-ipcountry")
 
-  if (geoCountry) {
-    return geoCountry.toLowerCase()
+  if (geoCountry && /^[a-zA-Z]{2}$/.test(geoCountry.trim())) {
+    return geoCountry.trim().toLowerCase()
   }
-
-  // Fallback: try to parse region from Accept-Language (e.g., "en-IN,en;q=0.9")
-  const acceptLang = req.headers.get("accept-language")
-  if (acceptLang) {
-    const match = acceptLang.match(/-([A-Za-z]{2})\b/)
-    if (match?.[1]) {
-      return match[1].toLowerCase()
-    }
-  }
-
   return null
+}
+
+function extractCountry(req: NextRequest): string | null {
+  const cookieCountry = req.cookies.get("taj_country")?.value
+  if (cookieCountry && /^[a-zA-Z]{2}$/.test(cookieCountry.trim())) {
+    return cookieCountry.trim().toLowerCase()
+  }
+
+  return getGeoIpCountry(req)
 }
 
 /**
@@ -237,12 +236,17 @@ export async function middleware(request: NextRequest) {
 
     const isUnsupportedVisitor = !visitorCountry || !validCountries.includes(visitorCountry)
 
-    const redirectPath = pathname === "/" ? "" : pathname
+    // Strip unsupported 2-letter country prefix (e.g. /ru or /ru/products -> /in or /in/products)
+    // so visiting an unsupported region never redirects to /in/ru (404).
+    const strippedUnsupported = /^[a-z]{2}$/i.test(urlCountryCode || "")
+      ? pathname.replace(/^\/[a-z]{2}(?=\/|$)/i, "")
+      : pathname
+    const redirectPath = strippedUnsupported === "/" ? "" : strippedUnsupported
     const queryString = request.nextUrl.search ? request.nextUrl.search : ""
     const redirectUrl = `${request.nextUrl.origin}/${preferredCountry}${redirectPath}${queryString}`
 
-    // Use permanent 308 to consolidate SEO signals on country-scoped URLs
-    response = NextResponse.redirect(redirectUrl, 308)
+    // Use 307 temporary redirect so geo/cookie country preferences are never permanently cached by browsers
+    response = NextResponse.redirect(redirectUrl, 307)
 
     if (recoveryCartId) {
       response.cookies.set("_medusa_cart_id", recoveryCartId, {
@@ -256,6 +260,15 @@ export async function middleware(request: NextRequest) {
     response.cookies.set("_medusa_cache_id", crypto.randomUUID(), {
       maxAge: 60 * 60 * 24,
     })
+
+    const detectedGeo = getGeoIpCountry(request)
+    if (detectedGeo) {
+      response.cookies.set("taj_geo", detectedGeo, {
+        path: "/",
+        maxAge: 60 * 60 * 24,
+        sameSite: "lax",
+      })
+    }
 
     // Flag unsupported visitors so the client can show a notice once
     if (isUnsupportedVisitor) {

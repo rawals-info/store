@@ -7,6 +7,8 @@ import SkeletonProductPage from "@modules/skeletons/templates/skeleton-product-p
 
 import { listProducts } from "@lib/data/products"
 import { listIndiaRegions } from "@lib/constants/india-region"
+import { buildAlternates } from "@lib/seo"
+import { isIntlCountry, isIntlEligibleProduct } from "@lib/constants/region-copy"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -54,7 +56,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const seoTitle: string | undefined = md?.seo_title
     const seoDescription: string | undefined = md?.seo_description
     const seoKeywords: string[] | undefined = md?.seo_keywords
-    const noindex = md?.noindex === true || md?.noindex === "true"
+    const isIntl = isIntlCountry(countryCode)
+    const isIntlEligible = isIntlEligibleProduct(product)
+    const noindex =
+      md?.noindex === true ||
+      md?.noindex === "true" ||
+      (isIntl && !isIntlEligible)
     const ogImage: string | undefined = md?.og_image
 
     // Compose high-converting SEO title and description with fallbacks
@@ -62,7 +69,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const descriptionRaw =
       seoDescription ||
       product.description ||
-      `Buy authentic ${product.title} online directly from Agra halwais. Fresh daily preparation, vacuum sealed with 30-day freshness, and delivered across India.`
+      (isIntl
+        ? `Buy authentic ${product.title} online directly from Agra halwais. Export vacuum-sealed for 30-day freshness and flown worldwide via Air Express.`
+        : `Buy authentic ${product.title} online directly from Agra halwais. Fresh daily preparation, vacuum sealed with 30-day freshness, and delivered across India.`)
     const description = descriptionRaw.length > 160 ? `${descriptionRaw.substring(0, 157)}...` : descriptionRaw
 
     // Prefer product thumbnail, then og_image override, then gallery images
@@ -112,14 +121,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         description,
         images: images.length ? images : undefined,
       },
-      alternates: {
-        canonical,
-      },
+      alternates: buildAlternates(countryCode, `/products/${product.handle}`, {
+        includeIntl: isIntlEligible,
+      }),
     }
   } catch (error) {
-    if (error && typeof error === "object" && "digest" in error) {
-      throw error
-    }
     console.error(`Error generating metadata for product:`, error)
     return {
       title: "Product not found",

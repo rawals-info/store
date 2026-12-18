@@ -1,7 +1,7 @@
 "use server"
 
 import { listProducts } from "./products"
-import { getIndiaRegion } from "@lib/constants/india-region"
+import { getRegion } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
 import { cache } from "react"
 
@@ -26,7 +26,7 @@ export const searchProducts = cache(async ({
   }
 
   const cleanQuery = query.trim().toLowerCase()
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
 
   try {
     // 1. Fetch products from Medusa

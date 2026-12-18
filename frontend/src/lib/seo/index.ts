@@ -492,8 +492,11 @@ export const generateCityPageMetadata = (citySlug: string, productType: string =
   const city = MAJOR_INDIAN_CITIES.find(c => c.slug === citySlug)
   if (!city) return null
 
+  const isIntl = (city as any).region === "International"
   const title = `Fresh ${productType.charAt(0).toUpperCase() + productType.slice(1)} Delivery in ${city.name} | Taj Petha`
-  const description = `Order authentic Agra ${productType} online in ${city.name}. Hygienic preparation, traditional recipes, same-day dispatch. Free delivery above ₹500 in ${city.name}.`
+  const description = isIntl
+    ? `Order authentic Agra ${productType} online in ${city.name}. Export-grade vacuum packaging, ${city.deliveryTime}. Free Air Express above US$499 in ${city.name}.`
+    : `Order authentic Agra ${productType} online in ${city.name}. Hygienic preparation, traditional recipes, same-day dispatch. Free delivery above ₹500 in ${city.name}.`
   const keywords = city.keywords.concat([
     `${productType} ${city.slug}`,
     `authentic agra ${productType} ${city.slug}`,
@@ -507,6 +510,39 @@ export const generateCityPageMetadata = (citySlug: string, productType: string =
     keywords,
     canonical: `/petha-delivery-${city.slug}`
   }
+}
+
+export const HREFLANG_LOCALES: Array<{ hreflang: string; countryCode: string }> = [
+  { hreflang: "en-IN", countryCode: "in" },
+  { hreflang: "en-US", countryCode: "us" },
+  { hreflang: "en-GB", countryCode: "gb" },
+  { hreflang: "en-CA", countryCode: "ca" },
+  { hreflang: "en-AU", countryCode: "au" },
+  { hreflang: "en-SG", countryCode: "sg" },
+  { hreflang: "en-AE", countryCode: "ae" },
+]
+
+export function buildAlternates(
+  countryCode: string,
+  subPath: string = "",
+  options?: { includeIntl?: boolean }
+) {
+  const cc = String(countryCode || "in").trim().toLowerCase()
+  const cleanSub = subPath ? (subPath.startsWith("/") ? subPath : `/${subPath}`) : ""
+  const baseUrl = getBaseURL().replace(/\/+$/, "")
+  const canonical = `${baseUrl}/${cc}${cleanSub}`
+
+  if (options?.includeIntl === false) {
+    return { canonical }
+  }
+
+  const languages: Record<string, string> = {}
+  for (const entry of HREFLANG_LOCALES) {
+    languages[entry.hreflang] = `${baseUrl}/${entry.countryCode}${cleanSub}`
+  }
+  languages["x-default"] = `${baseUrl}/us${cleanSub}`
+
+  return { canonical, languages }
 }
 
 // SEO-friendly slug generator

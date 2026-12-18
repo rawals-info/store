@@ -23,6 +23,7 @@ interface PriceCalculation {
 interface PromotionContextType {
   activePromo: ActivePromo | null
   threshold: number
+  intlThreshold: number
   isLoading: boolean
   isThresholdMet: (itemsSubtotal: number) => boolean
   getRemainingAmount: (itemsSubtotal: number) => number
@@ -31,6 +32,7 @@ interface PromotionContextType {
 }
 
 const DEFAULT_THRESHOLD = 500
+const DEFAULT_INTL_THRESHOLD = 499
 
 const defaultPriceCalc = (rawPrice: number): PriceCalculation => ({
   rawPrice,
@@ -44,6 +46,7 @@ const defaultPriceCalc = (rawPrice: number): PriceCalculation => ({
 const PromotionContext = createContext<PromotionContextType>({
   activePromo: null,
   threshold: DEFAULT_THRESHOLD,
+  intlThreshold: DEFAULT_INTL_THRESHOLD,
   isLoading: false,
   isThresholdMet: (itemsSubtotal: number) => itemsSubtotal >= DEFAULT_THRESHOLD,
   getRemainingAmount: (itemsSubtotal: number) => Math.max(0, DEFAULT_THRESHOLD - itemsSubtotal),
@@ -53,6 +56,7 @@ const PromotionContext = createContext<PromotionContextType>({
 
 export function PromotionProvider({ children }: { children: React.ReactNode }) {
   const [activePromo, setActivePromo] = useState<ActivePromo | null>(null)
+  const [intlThreshold, setIntlThreshold] = useState<number>(DEFAULT_INTL_THRESHOLD)
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
@@ -64,6 +68,9 @@ export function PromotionProvider({ children }: { children: React.ReactNode }) {
           setActivePromo(data.promotion)
         } else {
           setActivePromo(null)
+        }
+        if (Number(data?.intlFreeShippingThresholdUsd) > 0) {
+          setIntlThreshold(Number(data.intlFreeShippingThresholdUsd))
         }
       })
       .catch((err) => {
@@ -125,6 +132,7 @@ export function PromotionProvider({ children }: { children: React.ReactNode }) {
       value={{
         activePromo,
         threshold,
+        intlThreshold,
         isLoading,
         isThresholdMet,
         getRemainingAmount,

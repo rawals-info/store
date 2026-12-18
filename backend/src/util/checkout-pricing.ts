@@ -54,6 +54,7 @@ export function computeCheckoutPricing(params: {
   prepaidDiscountPercent: number
   freeShippingThreshold: number
   standardShippingFee: number
+  currencyCode?: string
 }): CheckoutPricingResult {
   const {
     itemNets,
@@ -61,8 +62,10 @@ export function computeCheckoutPricing(params: {
     prepaidDiscountPercent,
     freeShippingThreshold,
     standardShippingFee,
+    currencyCode = "inr",
   } = params
 
+  const isInr = String(currencyCode || "inr").toLowerCase() === "inr"
   const netProductTotal = Number(
     itemNets.reduce((sum, e) => sum + Math.max(0, e.net), 0).toFixed(4)
   )
@@ -74,10 +77,14 @@ export function computeCheckoutPricing(params: {
   let roundOffAdjustments: CheckoutAdjustmentSpec[] = []
 
   if (paymentMode === "prepaid" && netProductTotal > 0 && prepaidPct > 0) {
-    const targetNet = Math.round(netProductTotal * (1 - prepaidPct))
-    prepaidDiscount = Math.max(0, Number((netProductTotal - targetNet).toFixed(4)))
+    if (isInr) {
+      const targetNet = Math.round(netProductTotal * (1 - prepaidPct))
+      prepaidDiscount = Math.max(0, Number((netProductTotal - targetNet).toFixed(4)))
+    } else {
+      prepaidDiscount = Math.max(0, Number((netProductTotal * prepaidPct).toFixed(2)))
+    }
     prepaidAdjustments = distributeAdjustment(itemNets, prepaidDiscount)
-  } else if (netProductTotal > 0) {
+  } else if (isInr && netProductTotal > 0) {
     const frac = Number((netProductTotal - Math.floor(netProductTotal)).toFixed(4))
     if (frac > 0.0001) {
       roundOffDiscount = frac
@@ -85,10 +92,9 @@ export function computeCheckoutPricing(params: {
     }
   }
 
-  const netPayableItems = Math.max(
-    0,
-    Math.round(netProductTotal - prepaidDiscount - roundOffDiscount)
-  )
+  const netPayableItems = isInr
+    ? Math.max(0, Math.round(netProductTotal - prepaidDiscount - roundOffDiscount))
+    : Math.max(0, Number((netProductTotal - prepaidDiscount).toFixed(2)))
   const targetShippingAmount =
     netPayableItems >= freeShippingThreshold ? 0 : standardShippingFee
 

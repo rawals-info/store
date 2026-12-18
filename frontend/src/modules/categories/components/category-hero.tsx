@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import Link from "next/link"
 import { Sparkles, ShieldCheck, Truck, Leaf } from "lucide-react"
+import { getRegionCopy } from "@lib/constants/region-copy"
 
 type CategoryHeroProps = {
   category: HttpTypes.StoreProductCategory
@@ -8,6 +9,7 @@ type CategoryHeroProps = {
 }
 
 const CategoryHero: React.FC<CategoryHeroProps> = ({ category, countryCode = "in" }) => {
+  const copy = getRegionCopy(countryCode)
   return (
     <div className="bg-white rounded-3xl border border-amber-100/90 p-6 sm:p-10 lg:p-12 shadow-sm mb-10">
       {/* Breadcrumbs */}
@@ -44,7 +46,9 @@ const CategoryHero: React.FC<CategoryHeroProps> = ({ category, countryCode = "in
           </div>
           <div className="flex items-center gap-2">
             <Truck className="w-4 h-4 text-petha-amber" />
-            <span className="font-semibold">Free Shipping ₹500+</span>
+            <span className="font-semibold">
+              {copy.isIntl ? `Free Air Express ${copy.freeShippingThresholdLabel}` : `Free Shipping ${copy.freeShippingThresholdLabel}`}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />

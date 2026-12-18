@@ -89,7 +89,7 @@ export default async function orderShippedEmail({
     try {
       const orderService = container.resolve<IOrderModuleService>(Modules.ORDER)
       order = await orderService.retrieveOrder(orderId, {
-        select: ["id", "display_id", "email", "created_at", "metadata"],
+        select: ["id", "display_id", "email", "currency_code", "created_at", "metadata"],
         relations: ["shipping_address", "items"],
       })
       const metaTrackUrl =
@@ -297,7 +297,7 @@ export default async function orderShippedEmail({
                       Estimated Delivery
                     </td>
                     <td align="right" style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #0F172A;">
-                      2–4 Business Days (Express Air)
+                      ${String(order.currency_code || "inr").toLowerCase() !== "inr" ? "5–8 Business Days (International Air Express)" : "2–4 Business Days (Express Air)"}
                     </td>
                   </tr>
                 </table>

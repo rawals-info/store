@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import Breadcrumb from "@modules/common/components/breadcrumb"
@@ -123,7 +124,30 @@ export default function FaqClient({ countryCode }: { countryCode: string }) {
     )
   }
 
-  const filteredFaqs = FAQ_DATA.filter((faq) => {
+  const isIntl = isIntlCountry(countryCode)
+  const localizedFaqData = isIntl
+    ? FAQ_DATA.map((f) => {
+        if (f.id === "faq-5") {
+          return {
+            ...f,
+            question: "How fast is international Air Express shipping?",
+            answer:
+              "Every box is vacuum-sealed fresh in Agra and dispatched within 24 hours via DHL, FedEx, or Aramex Air Express. Gulf & Singapore orders arrive in 4–6 business days; UK, EU, USA, Canada & Australia arrive in 5–8 business days.",
+          }
+        }
+        if (f.id === "faq-6") {
+          return {
+            ...f,
+            question: "Is there a minimum order for Free International Shipping?",
+            answer:
+              "Yes! Orders of US$499 or more qualify for Free International Air Express Shipping. Below US$499, live weight-based Air Express rates are calculated at checkout.",
+          }
+        }
+        return f
+      })
+    : FAQ_DATA
+
+  const filteredFaqs = localizedFaqData.filter((faq) => {
     const matchesCat = activeCategory === "all" || faq.category === activeCategory
     const matchesSearch =
       faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||

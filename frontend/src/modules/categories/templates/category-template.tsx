@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 
 import { listProducts } from "../../../lib/data/products"
-import { getIndiaRegion } from "@lib/constants/india-region"
+import { getRegion } from "@lib/data/regions"
 import { SortOptions } from "../../store/components/refinement-list/sort-products"
 
 import CategoryHero from "../components/category-hero"
@@ -32,7 +32,7 @@ export default async function CategoryTemplate({
   sortBy,
   page,
 }: CategoryTemplateProps) {
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
 
   if (!region) {
     return notFound()

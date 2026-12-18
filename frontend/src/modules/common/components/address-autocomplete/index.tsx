@@ -21,6 +21,7 @@ interface AddressAutocompleteProps {
   value: string
   name?: string
   required?: boolean
+  countryCode?: string
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   onSelect: (details: PlaceDetails) => void
 }
@@ -43,6 +44,7 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   value,
   name,
   required = false,
+  countryCode = "in",
   onChange,
   onSelect,
 }) => {
@@ -82,13 +84,17 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   useEffect(() => {
     if (!scriptLoaded || !inputRef.current) return
 
+    const cc = String(countryCode || "in").trim().toLowerCase()
+    const options: Record<string, any> = {
+      fields: ["address_components", "formatted_address", "place_id"],
+      types: ["address"],
+    }
+    if (cc && cc !== "all" && cc !== "other") {
+      options.componentRestrictions = { country: cc }
+    }
     const autocomplete = new window.google.maps.places.Autocomplete(
       inputRef.current,
-      {
-        fields: ["address_components", "formatted_address", "place_id"],
-        types: ["address"],
-        componentRestrictions: { country: "in" },
-      }
+      options
     )
 
     // Prevent form submission on Enter key
@@ -204,7 +210,7 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
       autocomplete.unbindAll()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scriptLoaded])
+  }, [scriptLoaded, countryCode])
 
   return (
     <Input

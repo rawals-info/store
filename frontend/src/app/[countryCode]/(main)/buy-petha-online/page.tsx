@@ -2,15 +2,20 @@ import { Metadata } from "next"
 import Link from "next/link"
 import { ShoppingCart, Truck, Shield, Star, Clock, Gift, CheckCircle2 } from "lucide-react"
 
+import { isIntlCountry } from "@lib/constants/region-copy"
+
 export const dynamic = "force-static"
 
-export async function generateMetadata({ params }: { params: { countryCode: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ countryCode: string }> }): Promise<Metadata> {
     const { countryCode } = await params
+    const isIntl = isIntlCountry(countryCode)
     const canonical = `https://tajpetha.in/${countryCode}/buy-petha-online`
 
     return {
         title: "Buy Petha Online | Authentic Agra Petha Delivered Fresh | Taj Petha",
-        description: "Buy authentic Agra petha online at Taj Petha. Fresh, hand-made petha with same-day dispatch. Kesar, dry, paan, chocolate varieties. Free delivery ₹500+. Order now!",
+        description: isIntl
+            ? "Buy authentic Agra petha online at Taj Petha. Vacuum-sealed export packs flown worldwide in 5–8 business days. Free Air Express on orders US$499+!"
+            : "Buy authentic Agra petha online at Taj Petha. Fresh, hand-made petha with same-day dispatch. Kesar, dry, paan, chocolate varieties. Free delivery ₹500+. Order now!",
         keywords: [
             "buy petha online",
             "buy agra petha",
@@ -29,7 +34,9 @@ export async function generateMetadata({ params }: { params: { countryCode: stri
         ],
         openGraph: {
             title: "Buy Petha Online | Fresh Agra Petha Delivered | Taj Petha",
-            description: "Order authentic Agra petha online. Same-day dispatch, hygienic packaging, free delivery on orders above ₹500.",
+            description: isIntl
+                ? "Order authentic Agra petha online. Export-grade vacuum packaging, free worldwide Air Express on orders US$499+."
+                : "Order authentic Agra petha online. Same-day dispatch, hygienic packaging, free delivery on orders above ₹500.",
             url: canonical,
             type: "website",
             images: [{ url: "/hero_image.webp", width: 1200, height: 630, alt: "Buy Authentic Agra Petha Online" }]
@@ -94,7 +101,9 @@ const buyPethaFAQSchema = {
 }
 
 // Product List Schema
-const productListSchema = {
+const createProductListSchema = (countryCode: string) => {
+    const schemaCurrency = countryCode.toLowerCase() === "in" ? "INR" : "USD"
+    return {
     "@context": "https://schema.org",
     "@type": "ItemList",
     "name": "Buy Petha Online - Taj Petha Collection",
@@ -109,13 +118,13 @@ const productListSchema = {
                 "name": "Dry Petha",
                 "description": "Classic Agra dry petha - firm, sweet, 45-60 days shelf life",
                 "image": "https://tajpetha.in/hero_image.webp",
-                "url": "https://tajpetha.in/in/products/dry-petha",
+                "url": `https://tajpetha.in/${countryCode}/products/dry-petha`,
                 "offers": {
                     "@type": "Offer",
-                    "price": "180.00",
-                    "priceCurrency": "INR",
+                    "price": schemaCurrency === "USD" ? "14.99" : "180.00",
+                    "priceCurrency": schemaCurrency,
                     "availability": "https://schema.org/InStock",
-                    "url": "https://tajpetha.in/in/products/dry-petha"
+                    "url": `https://tajpetha.in/${countryCode}/products/dry-petha`
                 }
             }
         },
@@ -127,13 +136,13 @@ const productListSchema = {
                 "name": "Kesar Petha",
                 "description": "Premium saffron-infused petha for gifting and festivals",
                 "image": "https://tajpetha.in/hero_image.webp",
-                "url": "https://tajpetha.in/in/products/kesar-petha",
+                "url": `https://tajpetha.in/${countryCode}/products/kesar-petha`,
                 "offers": {
                     "@type": "Offer",
-                    "price": "280.00",
-                    "priceCurrency": "INR",
+                    "price": schemaCurrency === "USD" ? "16.99" : "280.00",
+                    "priceCurrency": schemaCurrency,
                     "availability": "https://schema.org/InStock",
-                    "url": "https://tajpetha.in/in/products/kesar-petha"
+                    "url": `https://tajpetha.in/${countryCode}/products/kesar-petha`
                 }
             }
         },
@@ -145,13 +154,13 @@ const productListSchema = {
                 "name": "Paan Petha",
                 "description": "Refreshing betel leaf flavor, unique taste",
                 "image": "https://tajpetha.in/hero_image.webp",
-                "url": "https://tajpetha.in/in/products/paan-petha",
+                "url": `https://tajpetha.in/${countryCode}/products/paan-petha`,
                 "offers": {
                     "@type": "Offer",
-                    "price": "220.00",
-                    "priceCurrency": "INR",
+                    "price": schemaCurrency === "USD" ? "14.99" : "220.00",
+                    "priceCurrency": schemaCurrency,
                     "availability": "https://schema.org/InStock",
-                    "url": "https://tajpetha.in/in/products/paan-petha"
+                    "url": `https://tajpetha.in/${countryCode}/products/paan-petha`
                 }
             }
         },
@@ -163,13 +172,13 @@ const productListSchema = {
                 "name": "Chocolate Petha",
                 "description": "Modern fusion petha with chocolate coating - kid favorite",
                 "image": "https://tajpetha.in/hero_image.webp",
-                "url": "https://tajpetha.in/in/products/chocolate-petha",
+                "url": `https://tajpetha.in/${countryCode}/products/chocolate-petha`,
                 "offers": {
                     "@type": "Offer",
-                    "price": "250.00",
-                    "priceCurrency": "INR",
+                    "price": schemaCurrency === "USD" ? "15.99" : "250.00",
+                    "priceCurrency": schemaCurrency,
                     "availability": "https://schema.org/InStock",
-                    "url": "https://tajpetha.in/in/products/chocolate-petha"
+                    "url": `https://tajpetha.in/${countryCode}/products/chocolate-petha`
                 }
             }
         },
@@ -181,17 +190,18 @@ const productListSchema = {
                 "name": "Angoori Petha",
                 "description": "Bite-sized, juicy, extra sweet Agra petha",
                 "image": "https://tajpetha.in/hero_image.webp",
-                "url": "https://tajpetha.in/in/products/angoori-petha",
+                "url": `https://tajpetha.in/${countryCode}/products/angoori-petha`,
                 "offers": {
                     "@type": "Offer",
-                    "price": "200.00",
-                    "priceCurrency": "INR",
+                    "price": schemaCurrency === "USD" ? "14.99" : "200.00",
+                    "priceCurrency": schemaCurrency,
                     "availability": "https://schema.org/InStock",
-                    "url": "https://tajpetha.in/in/products/angoori-petha"
+                    "url": `https://tajpetha.in/${countryCode}/products/angoori-petha`
                 }
             }
         }
     ]
+}
 }
 
 export default async function BuyPethaOnlinePage({ params }: { params: { countryCode: string } }) {
@@ -216,7 +226,7 @@ export default async function BuyPethaOnlinePage({ params }: { params: { country
         <>
             {/* Schema Markup */}
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buyPethaFAQSchema) }} />
-            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productListSchema) }} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(createProductListSchema(countryCode)) }} />
 
             <div className="min-h-screen bg-white">
                 {/* Hero Section */}
@@ -270,7 +280,9 @@ export default async function BuyPethaOnlinePage({ params }: { params: { country
                                 Choose Your Petha
                             </h2>
                             <p className="text-gray-600 max-w-xl mx-auto">
-                                All varieties made fresh in Agra with traditional recipes. Click to buy online with free delivery on orders above ₹500.
+                                {isIntlCountry(countryCode)
+                                    ? "All varieties made fresh in Agra and vacuum-sealed for global transit. Free Worldwide Air Express on orders US$499+."
+                                    : "All varieties made fresh in Agra with traditional recipes. Click to buy online with free delivery on orders above ₹500."}
                             </p>
                         </div>
 
@@ -327,7 +339,12 @@ export default async function BuyPethaOnlinePage({ params }: { params: { country
                                 { title: "Made Fresh in Agra", desc: "Every petha is hand-crafted in our Agra facility using traditional recipes passed down through generations." },
                                 { title: "Same-Day Dispatch", desc: "Orders placed before 2 PM IST are dispatched the same day for fastest possible delivery." },
                                 { title: "Hygienic Packaging", desc: "Vacuum-sealed, food-grade containers keep your petha fresh during transit and storage." },
-                                { title: "Pan-India Delivery", desc: "We deliver to all major cities including Delhi, Mumbai, Bangalore, Chennai, Kolkata, and more." },
+                                {
+                                    title: isIntlCountry(countryCode) ? "Worldwide Air Express" : "Pan-India Delivery",
+                                    desc: isIntlCountry(countryCode)
+                                        ? "We deliver to 50+ countries including USA, UK, Canada, UAE, Singapore, and Australia in 5–8 business days."
+                                        : "We deliver to all major cities including Delhi, Mumbai, Bangalore, Chennai, Kolkata, and more.",
+                                },
                                 { title: "Quality Guarantee", desc: "If you receive damaged products, contact us within 48 hours for a resolution." },
                                 { title: "Bulk & Corporate Orders", desc: "Special pricing for bulk orders, weddings, and corporate gifting. Contact us for custom quotes." },
                             ].map((item, i) => (
@@ -354,7 +371,12 @@ export default async function BuyPethaOnlinePage({ params }: { params: { country
                                 { q: "How can I buy authentic Agra petha online?", a: "Simply browse our collection at tajpetha.in, add items to your cart, and checkout. We accept all major payment methods including UPI, cards, and net banking." },
                                 { q: "What types of petha can I buy online?", a: "We offer Kesar Petha (saffron), Dry Petha (classic), Paan Petha (betel leaf), Chocolate Petha, and Angoori Petha. All made fresh with traditional recipes." },
                                 { q: "How long does petha delivery take?", a: "Orders are dispatched same-day (before 2 PM) and typically arrive in 2-5 business days depending on your location." },
-                                { q: "Is there free delivery?", a: "Yes! Free delivery on all orders above ₹500. Minimal charges apply for orders below ₹500." },
+                                {
+                                    q: "Is there free delivery?",
+                                    a: isIntlCountry(countryCode)
+                                        ? "Yes! Free International Air Express on all orders above US$499. Weight-based Air Express rates apply below US$499."
+                                        : "Yes! Free delivery on all orders above ₹500. Minimal charges apply for orders below ₹500.",
+                                },
                                 { q: "How long does petha stay fresh?", a: "Dry Petha: 45-60 days. Kesar/Juicy Petha: 20-30 days refrigerated. Store in airtight containers." },
                             ].map((faq, i) => (
                                 <div key={i} className="border border-gray-200 rounded-lg p-6">

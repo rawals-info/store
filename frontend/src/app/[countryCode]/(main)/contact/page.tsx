@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useParams } from "next/navigation"
+import { isIntlCountry } from "@lib/constants/region-copy"
 import { motion, AnimatePresence } from "framer-motion"
 import Link from "next/link"
 import Breadcrumb from "@modules/common/components/breadcrumb"
@@ -13,6 +15,9 @@ interface ContactPageProps {
 }
 
 export default function ContactPage({ params }: ContactPageProps) {
+  const routeParams = useParams()
+  const countryCode = String(routeParams?.countryCode || "in").toLowerCase()
+  const isIntl = isIntlCountry(countryCode)
   const [formState, setFormState] = useState({
     name: "",
     email: "",
@@ -80,7 +85,7 @@ export default function ContactPage({ params }: ContactPageProps) {
     "@context": "https://schema.org",
     "@type": "ContactPage",
     name: "Contact Taj Petha Agra",
-    url: "https://tajpetha.in/in/contact",
+    url: `https://tajpetha.in/${countryCode}/contact`,
     mainEntity: {
       "@type": "LocalBusiness",
       name: "Taj Petha Confectioners",
@@ -247,7 +252,7 @@ export default function ContactPage({ params }: ContactPageProps) {
                           name="name"
                           value={formState.name}
                           onChange={handleChange}
-                          placeholder="e.g. Rahul Sharma"
+                          placeholder={isIntl ? "e.g. Priya Patel" : "e.g. Rahul Sharma"}
                           className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-petha-amber focus:bg-white transition-all"
                         />
                       </div>
@@ -268,14 +273,16 @@ export default function ContactPage({ params }: ContactPageProps) {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">Phone Number (+91) *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          {isIntl ? "Phone / WhatsApp (with country code) *" : "Phone Number (+91) *"}
+                        </label>
                         <input
                           type="tel"
                           required
                           name="phone"
                           value={formState.phone}
                           onChange={handleChange}
-                          placeholder="+91 98765 43210"
+                          placeholder={isIntl ? "+1 (555) 234-5678" : "+91 98765 43210"}
                           className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-petha-amber focus:bg-white transition-all"
                         />
                       </div>
@@ -287,7 +294,7 @@ export default function ContactPage({ params }: ContactPageProps) {
                           name="subject"
                           value={formState.subject}
                           onChange={handleChange}
-                          placeholder="e.g. Wedding Gift Boxes for 200 Guests"
+                          placeholder={isIntl ? "e.g. Diwali Gift Boxes to New York / London" : "e.g. Wedding Gift Boxes for 200 Guests"}
                           className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-petha-amber focus:bg-white transition-all"
                         />
                       </div>
@@ -365,7 +372,11 @@ export default function ContactPage({ params }: ContactPageProps) {
                     <Clock className="w-5 h-5 text-petha-amber flex-shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-slate-900 block">Operating Hours:</span>
-                      <p className="text-slate-600">Mon – Sun: 9:00 AM – 9:00 PM IST (Fresh Batches Daily)</p>
+                      <p className="text-slate-600">
+                        {isIntl
+                          ? "Mon – Sun: 9:00 AM – 9:00 PM IST (Global Email & WhatsApp Support)"
+                          : "Mon – Sun: 9:00 AM – 9:00 PM IST (Fresh Batches Daily)"}
+                      </p>
                     </div>
                   </div>
                 </div>

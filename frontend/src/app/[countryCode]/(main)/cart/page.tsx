@@ -17,15 +17,17 @@ export const metadata: Metadata = {
 }
 
 type Props = {
+  params: Promise<{ countryCode: string }>
   searchParams?: Promise<{ cart_id?: string }>
 }
 
-export default async function Cart({ searchParams }: Props) {
+export default async function Cart({ params, searchParams }: Props) {
+  const { countryCode } = await params
   const resolvedSearchParams = searchParams ? await searchParams : undefined
   const queryCartId = resolvedSearchParams?.cart_id
 
   const [cart, customer] = await Promise.all([
-    retrieveCart(queryCartId, undefined, { fresh: true }).catch((err) => {
+    retrieveCart(queryCartId, undefined, { fresh: true, countryCode }).catch((err) => {
       console.error("[Cart Page] Error retrieving cart:", err)
       return null
     }),

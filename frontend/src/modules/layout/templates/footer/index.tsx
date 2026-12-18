@@ -1,6 +1,7 @@
 "use client"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import CountrySwitcher from "@modules/layout/components/country-switcher"
 import { motion } from "framer-motion"
 import Image from "next/image"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
@@ -84,10 +85,14 @@ function FooterCol({ heading, links }: { heading: string; links: { href: string;
   )
 }
 
-import { usePathname } from "next/navigation"
+import { useParams, usePathname } from "next/navigation"
+import { getRegionCopy } from "@lib/constants/region-copy"
 
 export default function Footer() {
   const pathname = usePathname()
+  const params = useParams()
+  const countryCode = String(params?.countryCode || "in").toLowerCase()
+  const copy = getRegionCopy(countryCode)
   if (pathname?.includes('/checkout')) {
     return null
   }
@@ -101,9 +106,17 @@ export default function Footer() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
             {[
               { icon: "🌱", heading: "100% Vegetarian", sub: "No animal-derived ingredients, ever" },
-              { icon: "🛡️", heading: "FSSAI Registered", sub: "Reg. No. 22725113001738" },
+              {
+                icon: "🛡️",
+                heading: copy.isIntl ? "Export-Grade Seal" : "FSSAI Registered",
+                sub: copy.isIntl ? "Dairy-free · FSSAI Reg. 22725113001738" : "Reg. No. 22725113001738",
+              },
               { icon: "📦", heading: "Vacuum Sealed", sub: "Freshness locked in for 30+ days" },
-              { icon: "🚚", heading: "Pan-India Delivery", sub: "All 28 states in 24–48 hours" },
+              {
+                icon: copy.isIntl ? "✈️" : "🚚",
+                heading: copy.footerDeliveryHeading,
+                sub: copy.footerDeliverySub,
+              },
             ].map(item => (
               <div key={item.heading} className="flex flex-col items-center text-center gap-3">
                 <div className="w-14 h-14 rounded-2xl bg-petha-warm flex items-center justify-center text-2xl border border-petha-border">
@@ -143,7 +156,7 @@ export default function Footer() {
             </p>
 
             {/* Social links */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {SOCIALS.map(s => (
                 <a
                   key={s.label}
@@ -156,6 +169,9 @@ export default function Footer() {
                   {s.icon}
                 </a>
               ))}
+            </div>
+            <div className="pt-1">
+              <CountrySwitcher className="px-3 py-1.5 rounded-full border border-petha-border bg-white" />
             </div>
 
             {/* Contact info */}
@@ -187,33 +203,6 @@ export default function Footer() {
           <FooterCol heading="Shop" links={SHOP_LINKS} />
           <FooterCol heading="Company" links={COMPANY_LINKS} />
           <FooterCol heading="Support" links={SUPPORT_LINKS} />
-        </div>
-      </div>
-
-      {/* Popular Delivery Cities (SEO Internal Linking) */}
-      <div className="border-t border-petha-border/60 py-4 bg-petha-cream/30">
-        <div className="content-container flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-petha-muted">
-          <span className="font-semibold text-petha-charcoal shrink-0">Popular Delivery Cities:</span>
-          {[
-            { slug: "delhi", name: "Delhi NCR" },
-            { slug: "mumbai", name: "Mumbai" },
-            { slug: "bangalore", name: "Bangalore" },
-            { slug: "hyderabad", name: "Hyderabad" },
-            { slug: "pune", name: "Pune" },
-            { slug: "ahmedabad", name: "Ahmedabad" },
-            { slug: "kolkata", name: "Kolkata" },
-            { slug: "chennai", name: "Chennai" },
-            { slug: "jaipur", name: "Jaipur" },
-            { slug: "lucknow", name: "Lucknow" },
-          ].map((city) => (
-            <LocalizedClientLink
-              key={city.slug}
-              href={`/city/${city.slug}`}
-              className="hover:text-petha-gold transition-colors"
-            >
-              Agra Petha in {city.name}
-            </LocalizedClientLink>
-          ))}
         </div>
       </div>
 

@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 
 import { listCollections } from "@lib/data/collections";
-import { getIndiaRegion, listIndiaRegions } from "@lib/constants/india-region";
+import { getRegion, listRegions } from "@lib/data/regions";
 import { getCachedCategories } from "@modules/home/components/categories";
 import { getHomepageProducts, getProductReviewSummary, getProductReviews } from "@lib/data/products";
 import HeroV2 from "@modules/home/components/hero-v2";
@@ -12,8 +12,8 @@ import Link from "next/link"
 import { MAJOR_INDIAN_CITIES } from "@lib/seo"
 
 const baseMetadata: Metadata = {
-  title: "Buy Original Agra Petha Online | Fresh Kesar Petha & Dalmoth - Taj Petha",
-  description: "Order authentic Agra Petha, Kesar Angoori, Paan Petha & Dalmoth fresh from our Agra kitchen. 20% OFF (SWEET20) + Extra 5% Online OFF + Free Air Delivery ₹500+.",
+  title: "Buy Authentic Agra Petha & Dalmoth Online | Taj Petha",
+  description: "Buy authentic Agra Petha, Kesar Petha & Dalmoth online. 20% OFF (SWEET20) + Extra 5% Online OFF + Free Air Shipping ₹500+. Fresh daily Agra batches.",
   keywords: [
     // Top High-Intent Commercial Keywords
     "buy petha online",
@@ -111,6 +111,16 @@ export async function generateMetadata({ params }: { params: Promise<{ countryCo
     },
     alternates: {
       canonical: `https://tajpetha.in/${countryCode}`,
+      languages: {
+        "en-IN": "https://tajpetha.in/in",
+        "en-US": "https://tajpetha.in/us",
+        "en-GB": "https://tajpetha.in/gb",
+        "en-CA": "https://tajpetha.in/ca",
+        "en-AU": "https://tajpetha.in/au",
+        "en-SG": "https://tajpetha.in/sg",
+        "en-AE": "https://tajpetha.in/ae",
+        "x-default": "https://tajpetha.in/us",
+      },
     },
   }
 }
@@ -128,6 +138,8 @@ const createHomepageSchema = (
   reviewDataById: Record<string, { average_rating: number; count: number; review?: { rating: number; content: string; author: string; date: string } }>
 ) => {
   const baseUrl = "https://tajpetha.in";
+  const isIntl = countryCode.toLowerCase() !== "in"
+  const schemaCurrency = isIntl ? "USD" : "INR"
   const priceValidUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
     .toISOString()
     .split('T')[0]
@@ -135,7 +147,7 @@ const createHomepageSchema = (
   // Determine price (major units) for a product using its variants
   const computeProductPrice = (product: any): string => {
     try {
-      const wantedCurrency = 'INR'
+      const wantedCurrency = schemaCurrency
       const variants = Array.isArray(product?.variants) ? product.variants : []
       const amounts: number[] = []
       for (const v of variants as any[]) {
@@ -179,6 +191,8 @@ const createHomepageSchema = (
     }
   }
 
+  const isInternational = schemaCurrency === "USD" || countryCode.toLowerCase() !== "in"
+
   return {
     "@context": "https://schema.org",
     "@type": "Store",
@@ -211,18 +225,23 @@ const createHomepageSchema = (
         "closes": "21:00"
       }
     ],
-    "paymentAccepted": ["Cash", "Credit Card", "Debit Card", "UPI", "Net Banking", "Razorpay", "PayPal"],
-    "currenciesAccepted": "INR",
-    "priceRange": "₹₹",
+    "paymentAccepted": isInternational
+      ? ["Credit Card", "Debit Card", "PayPal", "Razorpay"]
+      : ["Cash", "Credit Card", "Debit Card", "UPI", "Net Banking", "Razorpay", "PayPal"],
+    "currenciesAccepted": schemaCurrency,
+    "priceRange": isInternational ? "$$" : "₹₹",
     "servesCuisine": ["Indian Sweets", "Traditional Namkeen", "Agra Specialties"],
     "hasOfferCatalog": {
       "@type": "OfferCatalog",
       "name": "Taj Petha Product Catalog",
-      "itemListElement": featuredProducts?.map((product, index) => ({
+      "itemListElement": (isInternational
+        ? featuredProducts?.filter((p: any) => p?.metadata?.international_eligible === true || String(p?.metadata?.international_eligible).toLowerCase() === "true")
+        : featuredProducts
+      )?.map((product, index) => ({
         "@type": "Offer",
         "itemOffered": {
           "@type": "Product",
-          "@id": `${baseUrl}/in/products/${product.handle}#product`,
+          "@id": `${baseUrl}/${countryCode}/products/${product.handle}#product`,
           "name": product.title || `Premium ${product.category || 'Petha'}`,
           "description": product.description || `Authentic ${product.category || 'Agra petha'} made with traditional recipes and premium ingredients`,
           "image": product.thumbnail || `${baseUrl}/placeholder-image.jpg`,
@@ -243,7 +262,9 @@ const createHomepageSchema = (
               "worstRating": "1",
             }
             const rev = summary.review
-            return {
+            const isInternational = schemaCurrency === "USD" || countryCode.toLowerCase() !== "in"
+
+  return {
               "aggregateRating": agg,
               ...(rev
                 ? {
@@ -269,7 +290,7 @@ const createHomepageSchema = (
           "offers": {
             "@type": "Offer",
             "price": computeProductPrice(product),
-            "priceCurrency": "INR",
+            "priceCurrency": schemaCurrency,
             "availability": "https://schema.org/InStock",
             "itemCondition": "https://schema.org/NewCondition",
             "validFrom": new Date().toISOString().split('T')[0],
@@ -281,24 +302,24 @@ const createHomepageSchema = (
             "priceSpecification": {
               "@type": "PriceSpecification",
               "price": computeProductPrice(product),
-              "priceCurrency": "INR"
+              "priceCurrency": schemaCurrency
             },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
-              "applicableCountry": "IN",
+              "applicableCountry": isInternational ? countryCode.toUpperCase() : "IN",
               "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
-              "merchantReturnLink": "https://tajpetha.in/in/returns"
+              "merchantReturnLink": `https://tajpetha.in/${countryCode}/returns`
             },
             "shippingDetails": {
               "@type": "OfferShippingDetails",
               "shippingDestination": {
                 "@type": "DefinedRegion",
-                "addressCountry": "IN"
+                "addressCountry": isInternational ? countryCode.toUpperCase() : "IN"
               },
               "shippingRate": {
                 "@type": "MonetaryAmount",
                 "value": "0.00",
-                "currency": "INR"
+                "currency": schemaCurrency
               },
               "deliveryTime": {
                 "@type": "ShippingDeliveryTime",
@@ -310,8 +331,8 @@ const createHomepageSchema = (
                 },
                 "transitTime": {
                   "@type": "QuantitativeValue",
-                  "minValue": 1,
-                  "maxValue": 4,
+                  "minValue": isInternational ? 5 : 1,
+                  "maxValue": isInternational ? 8 : 4,
                   "unitCode": "d"
                 }
               }
@@ -319,7 +340,7 @@ const createHomepageSchema = (
           }
         },
         "price": computeProductPrice(product),
-        "priceCurrency": "INR",
+        "priceCurrency": schemaCurrency,
         "availability": "https://schema.org/InStock",
         "seller": {
           "@id": `${baseUrl}/#organization`
@@ -372,7 +393,7 @@ const createHomepageSchema = (
           "description": "Free delivery across India for orders above ₹500"
         },
         "price": "0",
-        "priceCurrency": "INR"
+        "priceCurrency": schemaCurrency
       },
       {
         "@type": "Offer",
@@ -429,22 +450,23 @@ const faqSchema = {
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  const regions = listIndiaRegions()
+  const regions = await listRegions()
   return regions.flatMap((r) => r.countries?.map((c) => ({ countryCode: c.iso_2?.toLowerCase() || "in" })) || [{ countryCode: "in" }])
 }
 
 export default async function Home({ params }: HomeProps) {
   const { countryCode } = await params;
 
-  const [collectionsResp, categories, homepageProducts] = await Promise.all([
+  const [collectionsResp, categories, homepageProducts, region] = await Promise.all([
     listCollections({ fields: "id, handle, title" }),
     getCachedCategories().catch(() => []),
     getHomepageProducts(countryCode).catch(() => ({ featuredProducts: [] })),
+    getRegion(countryCode).catch(() => null),
   ]);
 
-  const region = getIndiaRegion();
   const { collections } = collectionsResp;
   const { featuredProducts } = homepageProducts;
+  const isInternational = countryCode.toLowerCase() !== "in";
 
   if (!collections || !region) {
     return null;
@@ -497,6 +519,39 @@ export default async function Home({ params }: HomeProps) {
       {/* 1. Instant Server-Rendered Hero Section (Instant LCP & zero JS delay) */}
       <HeroV2 countryCode={countryCode} />
 
+      {/* 1b. Cultural & Dietary Strip for International Visitors */}
+      {isInternational && (
+        <section className="bg-[#FFFDF8] border-y border-amber-200/60 py-7 px-5 lg:px-10" aria-label="What Is Agra Petha">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5 space-y-2">
+              <span className="font-jakarta text-[11px] font-bold uppercase tracking-widest text-petha-amber">
+                A 350-Year-Old Mughal Delicacy
+              </span>
+              <h2 className="font-cormorant text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                What Is Agra Petha?
+              </h2>
+              <p className="font-jakarta text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Crafted from pure winter ash gourd (white pumpkin) slow-simmered in crystal sugar syrup, saffron, or rosewater — translucent, delicately crisp outside, and melt-in-the-mouth inside.
+              </p>
+            </div>
+            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { icon: "🌱", title: "100% Vegan & Gluten-Free", sub: "Zero dairy, ghee, or eggs" },
+                { icon: "✨", title: "Fat-Free Confection", sub: "Light, translucent & pure" },
+                { icon: "📦", title: "Vacuum-Sealed Export", sub: "30–45 days natural shelf life" },
+                { icon: "✈️", title: "5–8 Day Air Express", sub: "Flown fresh from Agra" },
+              ].map((item) => (
+                <div key={item.title} className="rounded-2xl bg-white border border-amber-200/70 p-3.5 shadow-2xs space-y-1">
+                  <div className="text-lg">{item.icon}</div>
+                  <div className="font-jakarta text-xs font-bold text-slate-900">{item.title}</div>
+                  <div className="font-jakarta text-[11px] text-slate-500">{item.sub}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 2. Client-Hydrated Dynamic Sections with on-brand Skeleton fallback */}
       <Suspense fallback={<HomepageSkeleton />}>
         <HomeClientWrapper
@@ -521,12 +576,15 @@ export default async function Home({ params }: HomeProps) {
               </h2>
             </div>
             <span className="font-jakarta text-xs font-semibold text-emerald-700 bg-emerald-100/70 px-3 py-1 rounded-full w-fit">
-              ✈️ 24-48 hr Express Shipping
+              {isInternational ? "✈️ 5–8 Days Worldwide Air" : "✈️ 24-48 hr Express Shipping"}
             </span>
           </div>
 
           <div className="flex flex-wrap gap-2.5">
-            {MAJOR_INDIAN_CITIES.slice(0, 16).map((c) => (
+            {(isInternational
+              ? MAJOR_INDIAN_CITIES.filter((c) => c.region === "International")
+              : MAJOR_INDIAN_CITIES.filter((c) => c.region !== "International").slice(0, 16)
+            ).map((c) => (
               <Link
                 key={c.slug}
                 href={`/${countryCode}/city/${c.slug}`}

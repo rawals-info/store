@@ -3,6 +3,7 @@ import Footer from "@modules/layout/templates/footer"
 import AnimatedHeader from "@modules/layout/components/animated-header"
 import PrefetchProvider from "@modules/layout/components/prefetch-provider"
 import DiscountPopup from "@modules/layout/components/discount-popup"
+import RegionSuggestionToast from "@modules/layout/components/region-suggestion-toast"
 import { listIndiaRegions } from "@lib/constants/india-region"
 import { dataFetchingConfig } from "@lib/config"
 
@@ -45,6 +46,7 @@ export default async function StoreLayout({
         </div>
         <Footer />
         <DiscountPopup />
+        <RegionSuggestionToast />
       </div>
     </PrefetchProvider>
   )

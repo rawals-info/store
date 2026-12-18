@@ -1,108 +1,69 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useParams } from "next/navigation"
-import { listRegions } from "@lib/data/regions"
-import { listIndiaRegions } from "@lib/constants/india-region"
-import ReactCountryFlag from "react-country-flag"
-import Link from "next/link"
+import { useParams, usePathname } from "next/navigation"
+import CountryFlagSelect from "@modules/common/components/country-flag-select"
+import { updateRegion } from "@lib/data/cart"
 
-const CountrySwitcher = () => {
-  const [isOpen, setIsOpen] = useState(false)
-  const [countries, setCountries] = useState<Record<string, string>>({})
-  const [defaultCountry, setDefaultCountry] = useState<string | null>(null)
-  const { countryCode } = useParams() as { countryCode?: string }
-  const codeParam = countryCode ?? ""
+const REGION_OPTIONS = [
+  { value: "in", code: "in", label: "India (INR ₹)", shortLabel: "IN · ₹" },
+  { value: "us", code: "us", label: "USA (US$)", shortLabel: "US · US$" },
+  { value: "gb", code: "gb", label: "UK (US$)", shortLabel: "UK · US$" },
+  { value: "sg", code: "sg", label: "Singapore (US$)", shortLabel: "SG · US$" },
+  { value: "ae", code: "ae", label: "UAE (US$)", shortLabel: "AE · US$" },
+  { value: "ca", code: "ca", label: "Canada (US$)", shortLabel: "CA · US$" },
+  { value: "au", code: "au", label: "Australia (US$)", shortLabel: "AU · US$" },
+]
 
-  useEffect(() => {
-    const fetchRegions = async () => {
-      try {
-        const regions = listIndiaRegions()
-        
-        // Create a map of country codes to country names
-        const countriesMap: Record<string, string> = {}
-        regions.forEach(region => {
-          region.countries?.forEach(country => {
-            if (country.iso_2) {
-              countriesMap[country.iso_2.toLowerCase()] = country.display_name || country.iso_2
-            }
-          })
-        })
-        
-        setCountries(countriesMap)
-      } catch (error) {
-        console.error("Error fetching regions:", error)
+export default function CountrySwitcher({
+  className = "",
+  variant = "default",
+  menuPlacement = "top",
+}: {
+  className?: string
+  variant?: "default" | "compact"
+  menuPlacement?: "top" | "bottom"
+}) {
+  const params = useParams()
+  const pathname = usePathname()
+  const currentCode = String(params?.countryCode || "in").toLowerCase()
+  const activeValue = REGION_OPTIONS.some((o) => o.value === currentCode) ? currentCode : "us"
+
+  const displayOptions = REGION_OPTIONS.map((o) => ({
+    value: o.value,
+    code: o.code,
+    label: variant === "compact" ? o.shortLabel : o.label,
+  }))
+
+  const handleChange = async (nextCode: string) => {
+    const clean = nextCode.toLowerCase()
+    document.cookie = `taj_country=${clean}; path=/; max-age=31536000; SameSite=Lax`
+    const rest = pathname?.replace(/^\/[a-zA-Z]{2}(?=\/|$)/, "") || ""
+    try {
+      await updateRegion(clean, rest || "/")
+      window.dispatchEvent(new CustomEvent("cartUpdated"))
+    } catch (err: any) {
+      if (!String(err?.digest || "").startsWith("NEXT_REDIRECT")) {
+        window.location.assign(`/${clean}${rest}`)
+      } else {
+        window.dispatchEvent(new CustomEvent("cartUpdated"))
       }
     }
-    
-    const getDefaultCountry = async () => {
-      try {
-        // Use the countries API endpoint to get both valid countries and default country
-        const response = await fetch("/api/countries")
-        const data = await response.json()
-        setDefaultCountry(data.defaultCountry || null)
-      } catch (error) {
-        console.error("Error getting default country:", error)
-      }
-    }
-    
-    fetchRegions()
-    getDefaultCountry()
-  }, [])
-  
+  }
+
   return (
-    <div className="relative">
-      <button
-        className="flex items-center gap-1.5 text-sm"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <ReactCountryFlag 
-          svg 
-          countryCode={codeParam} 
-          style={{ width: '16px', height: '16px' }}
-        />
-        <span className="hidden md:block">{countries[codeParam] || codeParam}</span>
-        <svg 
-          className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`}
-          viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-      
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-40 bg-white shadow-md rounded-md border border-gray-100 z-50">
-          <div className="py-1">
-            {Object.entries(countries).map(([code, name]) => (
-              <Link
-                key={code}
-                href={`/${code}`}
-                className={`flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 ${
-                  code === codeParam ? "bg-gray-50" : ""
-                }`}
-                onClick={() => setIsOpen(false)}
-                replace={true}
-              >
-                <ReactCountryFlag 
-                  svg 
-                  countryCode={code} 
-                  style={{ width: '16px', height: '16px' }}
-                />
-                <div className="flex items-center justify-between w-full">
-                  <span>{name}</span>
-                  {code === defaultCountry && (
-                    <span className="text-xs text-gray-500">(Default)</span>
-                  )}
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+    <div className={`inline-flex items-center ${className}`}>
+      <CountryFlagSelect
+        ariaLabel="Select shipping country and currency"
+        options={displayOptions}
+        value={activeValue}
+        onChange={handleChange}
+        menuPlacement={menuPlacement}
+        buttonClassName={
+          variant === "compact"
+            ? "text-[11px] font-bold text-slate-800 hover:text-amber-800 py-1 px-2 rounded-full bg-amber-50/90 border border-amber-200/80 whitespace-nowrap"
+            : "text-xs font-semibold text-slate-700 hover:text-amber-800 py-0.5"
+        }
+      />
     </div>
   )
 }
-
-export default CountrySwitcher 

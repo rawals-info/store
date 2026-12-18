@@ -48,25 +48,56 @@ module.exports = {
       citySlugs = ['delhi', 'noida', 'gurgaon', 'mumbai', 'bangalore', 'hyderabad', 'chennai', 'pune', 'kolkata', 'ahmedabad', 'kanpur', 'lucknow', 'jaipur', 'surat', 'patna']
     }
 
+    const DIASPORA_CITY_PREFIX = {
+      'new-jersey': 'us',
+      'new-york': 'us',
+      'bay-area': 'us',
+      'toronto': 'ca',
+      'london': 'gb',
+      'dubai': 'ae',
+      'sydney': 'au',
+      'singapore': 'sg',
+      'frankfurt': 'de',
+    }
+
     const cityPaths = citySlugs.map(slug => ({
-      loc: `/in/city/${slug}`,
+      loc: `/${DIASPORA_CITY_PREFIX[slug] || 'in'}/city/${slug}`,
       priority: 0.85,
       changefreq: 'weekly',
     }))
 
+    const intlHomePaths = ['us', 'gb', 'ca', 'au', 'sg', 'ae'].map(cc => ({
+      loc: `/${cc}`,
+      priority: 0.95,
+      changefreq: 'daily',
+    }))
+
     const basePaths = [
       { loc: '/in', priority: 1.0, changefreq: 'daily' },
+      ...intlHomePaths,
       { loc: '/in/products', priority: 0.95, changefreq: 'daily' },
+      { loc: '/us/products', priority: 0.95, changefreq: 'daily' },
       { loc: '/in/categories', priority: 0.9, changefreq: 'weekly' },
+      { loc: '/us/categories', priority: 0.85, changefreq: 'weekly' },
       { loc: '/in/collections', priority: 0.8, changefreq: 'weekly' },
+      { loc: '/us/collections', priority: 0.8, changefreq: 'weekly' },
       { loc: '/in/blog', priority: 0.9, changefreq: 'weekly' },
+      { loc: '/us/blog', priority: 0.85, changefreq: 'weekly' },
       { loc: '/in/about', priority: 0.9, changefreq: 'monthly' },
+      { loc: '/us/about', priority: 0.85, changefreq: 'monthly' },
       { loc: '/in/contact', priority: 0.8, changefreq: 'monthly' },
+      { loc: '/us/contact', priority: 0.8, changefreq: 'monthly' },
       { loc: '/in/shipping', priority: 0.7, changefreq: 'monthly' },
+      { loc: '/us/shipping', priority: 0.75, changefreq: 'monthly' },
+      { loc: '/in/faqs', priority: 0.75, changefreq: 'monthly' },
+      { loc: '/us/faqs', priority: 0.75, changefreq: 'monthly' },
       { loc: '/in/terms', priority: 0.6, changefreq: 'yearly' },
       { loc: '/in/privacy', priority: 0.6, changefreq: 'yearly' },
       { loc: '/in/returns', priority: 0.7, changefreq: 'monthly' },
       { loc: '/in/city', priority: 0.9, changefreq: 'daily' },
+      { loc: '/us/city', priority: 0.85, changefreq: 'weekly' },
+      { loc: '/in/buy-petha-online', priority: 0.9, changefreq: 'weekly' },
+      { loc: '/us/buy-petha-online', priority: 0.9, changefreq: 'weekly' },
       ...cityPaths,
     ]
 
@@ -110,9 +141,9 @@ module.exports = {
     let priority = 0.7
     let changefreq = 'weekly'
 
-    // Main homepage is '/in'
-    if (path === '/in') {
-      priority = 1.0
+    // Main regional homepages ('/in', '/us', '/gb', etc.)
+    if (/^\/[a-z]{2}$/.test(path)) {
+      priority = path === '/in' || path === '/us' ? 1.0 : 0.95
       changefreq = 'daily'
     }
     // Product pages
@@ -131,17 +162,17 @@ module.exports = {
       changefreq = 'weekly'
     }
     // City landing pages
-    else if (path.includes('petha-delivery') || path.includes('agra-petha') || path.includes('fresh-petha')) {
-      priority = 0.8
+    else if (path.includes('/city/') || path.includes('petha-delivery') || path.includes('agra-petha') || path.includes('fresh-petha')) {
+      priority = 0.85
       changefreq = 'weekly'
     }
     // Static informational pages
-    else if (['/in/about', '/in/contact', '/in/shipping', '/in/faqs'].includes(path)) {
+    else if (/\/(about|contact|shipping|faqs)$/.test(path)) {
       priority = 0.7
       changefreq = 'monthly'
     }
     // Legal pages
-    else if (['/in/terms', '/in/privacy', '/in/returns'].includes(path)) {
+    else if (/\/(terms|privacy|returns)$/.test(path)) {
       priority = 0.5
       changefreq = 'yearly'
     }

@@ -2,7 +2,7 @@
 
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { usePromotion } from "@lib/context/promotion-context"
 import React from "react"
 
@@ -52,6 +52,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
           ) as any
 
           const rawAmt = Number(matchingVariant?.calculated_price?.calculated_amount || matchingVariant?.prices?.[0]?.amount || 0)
+          const currencyCode = matchingVariant?.calculated_price?.currency_code || matchingVariant?.prices?.[0]?.currency_code || "inr"
           const { discountedPrice: discAmt, isDiscounted } = calculatePrice(rawAmt)
 
           return (
@@ -71,7 +72,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
               <span>{v}</span>
               {discAmt > 0 && (
                 <span className={`text-[11px] font-mono font-medium ${isSelected ? 'text-amber-800' : 'text-slate-500'}`}>
-                  ₹{formatIndianPrice(discAmt)}
+                  {formatCurrencyAmount(discAmt, currencyCode)}
                 </span>
               )}
               {isLargest && (

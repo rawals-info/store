@@ -7,7 +7,7 @@ import ChevronDown from "@modules/common/icons/chevron-down"
 import X from "@modules/common/icons/x"
 
 import { getProductPrice } from "@lib/util/get-product-price"
-import { formatIndianPrice } from "@lib/util/money"
+import { formatCurrencyAmount } from "@lib/util/money"
 import { usePromotion } from "@lib/context/promotion-context"
 import OptionSelect from "./option-select"
 import { HttpTypes } from "@medusajs/types"
@@ -66,7 +66,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   }, [price])
 
   const rawNum = selectedPrice?.calculated_price_number || 0
-  const { threshold, calculatePrice } = usePromotion()
+  const currencyCode = selectedPrice?.currency_code || "inr"
+  const isIntl = String(currencyCode).toLowerCase() !== "inr"
+  const { threshold, intlThreshold, calculatePrice } = usePromotion()
   const { discountedPrice, isDiscounted, discountPercent } = calculatePrice(rawNum)
 
   const isSimple = isSimpleProduct(product)
@@ -98,11 +100,11 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 {product.title}
               </span>
               <div className="flex items-baseline gap-1.5 font-mono text-sm font-bold text-slate-900 flex-wrap">
-                <span>₹{formatIndianPrice(isDiscounted ? discountedPrice : rawNum)}</span>
+                <span>{formatCurrencyAmount(isDiscounted ? discountedPrice : rawNum, currencyCode)}</span>
                 {isDiscounted ? (
                   <>
                     <span className="text-xs text-slate-400 line-through">
-                      ₹{formatIndianPrice(rawNum)}
+                      {formatCurrencyAmount(rawNum, currencyCode)}
                     </span>
                     <span className="font-jakarta text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded whitespace-nowrap">
                       {discountPercent}% OFF
@@ -110,7 +112,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   </>
                 ) : (
                   <span className="font-jakarta text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-1 py-0.2 rounded whitespace-nowrap">
-                    FREE Delivery on ₹{threshold}+
+                    FREE Delivery on {isIntl ? `US$${intlThreshold}` : `₹${threshold}`}+
                   </span>
                 )}
               </div>

@@ -2,6 +2,8 @@
 
 import { motion, useReducedMotion, useInView } from "framer-motion"
 import { useRef } from "react"
+import { useParams } from "next/navigation"
+import { isIntlCountry } from "@lib/constants/region-copy"
 
 const STEPS = [
   {
@@ -56,6 +58,18 @@ export default function Process() {
   const prefersReduced = useReducedMotion()
   const sectionRef = useRef<HTMLDivElement>(null)
   const inView = useInView(sectionRef, { once: true, margin: "-60px" })
+  const params = useParams()
+  const isIntl = isIntlCountry(String(params?.countryCode || "in"))
+
+  const localizedSteps = STEPS.map((step) =>
+    isIntl && step.num === "04"
+      ? {
+          ...step,
+          badge: "Global Air",
+          desc: "Packed in sturdy export-grade gift boxes and flown worldwide via tracked DHL / FedEx Air Express in 5–8 business days.",
+        }
+      : step
+  )
 
   return (
     <section
@@ -85,7 +99,7 @@ export default function Process() {
 
         {/* 4 Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {STEPS.map((step, i) => (
+          {localizedSteps.map((step, i) => (
             <motion.div
               key={step.num}
               initial={prefersReduced ? false : { opacity: 0, y: 30 }}

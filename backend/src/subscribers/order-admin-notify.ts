@@ -166,7 +166,13 @@ export default async function orderAdminNotify({
             const mode = meta.payment_split_mode || "prepaid"
             const codDue = asNumber(meta.cod_balance_due || 0)
             const prot = meta.transit_protection ? " | 🛡️ TRANSIT PROTECTION (EXTRA CUSHIONING)" : ""
-            return `<div style="margin-top:10px;display:inline-block;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">Mode: ${mode.toUpperCase()}${codDue > 0 ? ` (COD Collect: ${fmt(codDue)})` : " (100% Prepaid)"}${prot}</div>`
+            const giftHtml = (meta.is_gift || meta.gift_message || meta.hide_gift_prices)
+              ? `<div style="margin-top:10px;background:#FFFBEB;border:1.5px solid #F59E0B;color:#78350F;font-size:12px;padding:10px 14px;border-radius:8px;text-align:left;">
+                  <strong>🎁 GIFT ORDER</strong>${meta.hide_gift_prices ? ' &bull; <strong style="color:#B91C1C;">DO NOT INCLUDE PRICE INVOICE INSIDE BOX</strong>' : ""}
+                  ${meta.gift_message ? `<div style="margin-top:4px;font-style:italic;">Gift Note: &ldquo;${String(meta.gift_message)}&rdquo;</div>` : ""}
+                </div>`
+              : ""
+            return `<div style="margin-top:10px;display:inline-block;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">Mode: ${mode.toUpperCase()}${codDue > 0 ? ` (COD Collect: ${fmt(codDue)})` : " (100% Prepaid)"}${prot}</div>${giftHtml}`
           })()}
         </div>
 

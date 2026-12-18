@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url)
     const context = searchParams.get("context") || "full" // full, dropdown, count
     const cacheBuster = searchParams.get("t") // Check for cache buster
+    const countryCode = searchParams.get("countryCode")?.trim().toLowerCase() || undefined
     
     // ✅ FIX: If cache buster is present, always fetch fresh data
     const useFresh = !!cacheBuster
@@ -20,14 +21,16 @@ export async function GET(req: NextRequest) {
     let cart;
     switch (context) {
       case "dropdown":
-        cart = await retrieveCartDropdown()
+        cart = countryCode
+          ? await retrieveCart(undefined, CART_FIELDS.DROPDOWN, { countryCode })
+          : await retrieveCartDropdown()
         break
       case "count":
         cart = await retrieveCartCount()
         break
       default:
-        // ✅ FIX: Pass fresh option to bypass Next.js cache
-        cart = await retrieveCart(undefined, undefined, { fresh: useFresh })
+        // ✅ FIX: Pass fresh option and countryCode to bypass Next.js cache and sync region
+        cart = await retrieveCart(undefined, undefined, { fresh: useFresh, countryCode })
     }
     
     console.log(`[API /api/cart] Cart fetched, items count: ${cart?.items?.length || 0}`)

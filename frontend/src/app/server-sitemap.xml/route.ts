@@ -37,10 +37,23 @@ export async function GET() {
     })
 
     let urls = filtered
-      .map((p) => {
+      .flatMap((p) => {
         const lastmod = p.updated_at || new Date().toISOString()
-        const loc = `${baseUrl}/in/products/${p.handle}`
-        return `<url><loc>${loc}</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`
+        const md = p.metadata || {}
+        const isIntlEligible =
+          md.international_eligible === true ||
+          String(md.international_eligible).toLowerCase() === "true"
+        const entries = [
+          `<url><loc>${baseUrl}/in/products/${p.handle}</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`,
+        ]
+        if (isIntlEligible) {
+          for (const cc of ["us", "gb", "ca", "au", "sg", "ae"]) {
+            entries.push(
+              `<url><loc>${baseUrl}/${cc}/products/${p.handle}</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`
+            )
+          }
+        }
+        return entries
       })
       .join("\n")
 

@@ -18,23 +18,27 @@ export interface RefundEmailParams {
   email: string
   customerName: string
   displayId: string | number
+  currencyCode?: string | null
   refundAmountInr?: number | null
   paidTotalInr?: number | null
   refundId?: string | null
   reason?: string | null
 }
 
-function fmtInr(amt: number): string {
-  return Intl.NumberFormat("en-IN", {
+function fmtMoney(amt: number, currencyCode?: string | null): string {
+  const code = String(currencyCode || "INR").toUpperCase()
+  const locale = code === "INR" ? "en-IN" : "en-US"
+  return Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "INR",
+    currency: code,
     maximumFractionDigits: 2,
   }).format(amt)
 }
 
 export async function sendRefundConfirmationEmail(params: RefundEmailParams): Promise<void> {
-  const { email, customerName, displayId, refundAmountInr, paidTotalInr, refundId, reason } = params
+  const { email, customerName, displayId, currencyCode, refundAmountInr, paidTotalInr, refundId, reason } = params
   if (!email) return
+  const fmt = (n: number) => fmtMoney(n, currencyCode)
 
   const hasAmount = typeof refundAmountInr === "number" && Number.isFinite(refundAmountInr) && refundAmountInr > 0
   const isPartial =
@@ -45,11 +49,11 @@ export async function sendRefundConfirmationEmail(params: RefundEmailParams): Pr
     refundAmountInr < paidTotalInr - 0.5
 
   const refundTypeLabel = isPartial ? "Partial Refund Processed" : "Refund Processed"
-  const amountLine = hasAmount ? ` of ${buildStrong(fmtInr(refundAmountInr))}` : ""
+  const amountLine = hasAmount ? ` of ${buildStrong(fmt(refundAmountInr))}` : ""
 
   const detailsRows = [
-    hasAmount ? `<p style="font-size: 14px; color: #0F172A; margin: 0 0 8px 0;"><strong>Refund Amount:</strong> ${fmtInr(refundAmountInr)}</p>` : "",
-    isPartial && paidTotalInr ? `<p style="font-size: 13px; color: #4A4A4A; margin: 0 0 8px 0;"><strong>Original Paid Amount:</strong> ${fmtInr(paidTotalInr)}</p>` : "",
+    hasAmount ? `<p style="font-size: 14px; color: #0F172A; margin: 0 0 8px 0;"><strong>Refund Amount:</strong> ${fmt(refundAmountInr)}</p>` : "",
+    isPartial && paidTotalInr ? `<p style="font-size: 13px; color: #4A4A4A; margin: 0 0 8px 0;"><strong>Original Paid Amount:</strong> ${fmt(paidTotalInr)}</p>` : "",
     refundId ? `<p style="font-size: 13px; color: #4A4A4A; margin: 0 0 8px 0;"><strong>Refund Reference:</strong> <span style="font-family: monospace;">${refundId}</span></p>` : "",
     reason ? `<p style="font-size: 13px; color: #4A4A4A; margin: 0 0 8px 0;"><strong>Note:</strong> ${reason}</p>` : "",
     `<p style="font-size: 14px; color: #4A4A4A; margin: 0;">The refund amount will be credited back to your original payment method within <strong>3–5 business days</strong>, depending on your bank&apos;s processing time.</p>`,
@@ -80,7 +84,7 @@ export async function sendRefundConfirmationEmail(params: RefundEmailParams): Pr
   await sendLuxuryEmail({
     to: email,
     name: customerName,
-    subject: `${refundTypeLabel}${hasAmount ? ` (${fmtInr(refundAmountInr)})` : ""} - Order #${displayId} - Taj Petha`,
+    subject: `${refundTypeLabel}${hasAmount ? ` (${fmt(refundAmountInr)})` : ""} - Order #${displayId} - Taj Petha`,
     html: buildLuxuryTemplate(refundTypeLabel, body),
     bcc: STATUS_EMAIL_BCC,
   })
@@ -123,7 +127,7 @@ export default async function orderRefundedEmail({
   try {
     const orderService = container.resolve<IOrderModuleService>(Modules.ORDER)
     const order: any = await orderService.retrieveOrder(orderId, {
-      select: ["id", "display_id", "email", "total"],
+      select: ["id", "display_id", "email", "total", "currency_code"],
       relations: ["shipping_address"],
     })
     if (!order?.email) return
@@ -133,6 +137,7 @@ export default async function orderRefundedEmail({
       email: order.email,
       customerName,
       displayId: order.display_id || order.id,
+      currencyCode: order.currency_code,
       refundAmountInr: paymentAmount,
       paidTotalInr: order.total != null ? Number(order.total) : undefined,
       reason,

@@ -3,7 +3,6 @@ import { SortOptions } from "@modules/store/components/refinement-list/sort-prod
 import StoreTemplate from "@modules/store/templates"
 import { notFound } from "next/navigation"
 import { getRegion } from "@lib/data/regions"
-import { getIndiaRegion } from "@lib/constants/india-region"
 
 import { listIndiaRegions } from "@lib/constants/india-region"
 
@@ -31,7 +30,7 @@ export default async function StorePage({
   const { sortBy, page } = await searchParams
   
   // Verify the region exists
-  const region = getIndiaRegion()
+  const region = await getRegion(countryCode)
   
   if (!region) {
     return notFound()
