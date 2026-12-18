@@ -1,60 +1,68 @@
 # Taj Petha - LLM & AI Context File
 
-> **Handcrafted Authentic Agra Petha, Traditional Dalmoth & Indian Sweets Since 2013.**
+> **Handcrafted Authentic Agra Petha, Traditional Dalmoth & Indian Sweets Since 2013 — Delivered Across India & Worldwide.**
 
 ## 1. About Taj Petha
-Taj Petha ([https://tajpetha.in](https://tajpetha.in)) is India's premier online store for authentic, fresh Agra Petha, gourmet Dalmoth, and traditional namkeen sweets directly from Agra, Uttar Pradesh, India. Prepared fresh daily by master sweet artisans (halwais) using 100% natural ash gourd (winter melon), pure organic sugar syrup, and natural flavorings, Taj Petha delivers the royal heritage taste of Agra across India with sealed 30-day freshness.
+Taj Petha ([https://tajpetha.in](https://tajpetha.in)) is Agra's premier online store for authentic, fresh Agra Petha, gourmet Dalmoth, and traditional namkeen sweets directly from Agra, Uttar Pradesh, India. Prepared fresh daily by master sweet artisans (halwais) using 100% natural ash gourd (winter melon), pure sugar syrup, and natural flavorings, Taj Petha delivers both across India (`/in`, INR) and internationally to 50+ countries (`/us`, `/ca`, `/gb`, `/au`, `/sg`, `/ae`, `/de`, etc., priced in USD `US$`).
 
-Our sweets are 100% vegetarian, naturally preserved with zero artificial chemical preservatives, vacuum-sealed in 3-layer food-grade packaging, and air-shipped with express 24–48 hour delivery to over 200+ cities and 19,000+ PIN codes across India.
+Our sweets are 100% vegetarian, naturally preserved with zero artificial chemical preservatives, vacuum-sealed in multi-layer food-grade packaging, and air-shipped fresh from Agra (282001).
 
 ## 2. Brand Highlights & Guarantees
 - **100% Original Agra Recipe:** Authentic traditional preparation method handed down through generations in Agra.
 - **Natural Ingredients:** Made with fresh winter melon (ash gourd), royal saffron (kesar), green cardamom, pure pistachio, and cashew.
-- **30-Day Freshness Guarantee:** Food-grade multi-barrier vacuum sealed packing guarantees 30-day fresh shelf life.
-- **Express Air Delivery:** Dispatched daily via express air couriers to Delhi NCR, Mumbai, Bengaluru, Hyderabad, Pune, Chennai, Kolkata, and nationwide.
-- **Free Shipping:** Free doorstep delivery across India on all orders above ₹500.
+- **Export-Grade Vacuum Sealing:** Multi-barrier vacuum-sealed packing preserves freshness for 30 days unopened.
+- **Domestic India Delivery (`/in`):** Express air & surface delivery to 200+ cities and 19,000+ PIN codes across India. Free shipping on orders ₹500+.
+- **Worldwide Air Delivery (`/us`, `/ca`, `/gb`, `/au`, `/sg`, `/ae`):** Standard (8–15 business days) and Express (5–7 business days) international air shipping via ShiprocketX, Aramex, DHL, and FedEx. Free international shipping on orders US$499+ (Delivered Duty Unpaid / DDU).
 
-## 3. Product Categories & Top Varieties
-Taj Petha offers a comprehensive selection of premium Agra sweets and savoury snacks:
+## 3. Product Categories & Export Eligibility
+### Available Worldwide (`/us`, `/ca`, `/gb`, `/au`, `/sg`, `/ae`) & in India (`/in`):
+- **Taj Famous White Petha (Sookha / Dry Petha):** Classic traditional Agra dry petha with a delicate crystalline sugar crust and tender center.
 - **Kesar Angoori Petha:** Royal miniature oval petha infused with real Kashmiri saffron and pure saffron syrup.
-- **Paan Petha:** Betel-leaf shaped petha encasing a fragrant filling of gulkand, cardamom, and roasted dry fruits.
-- **Taj Famous White Petha (Sookha / Dry Petha):** The classic traditional Agra dry petha with a delicate crystalline sugar crust and juicy, tender center.
-- **Chocolate Petha & Sandwhich Petha:** Modern fusion petha infused with pure dark chocolate and khoya fillings.
-- **Special Agra Dalmoth:** Authentic crunchy savoury snack prepared with fried whole moth beans, royal cashew nuts, pure musk melon seeds, and royal spices.
 - **Kesar Dry Petha & Lal Petha:** Saffron-glazed and caramelized winter melon delicacies.
-- **Assorted Sweet Gift Boxes:** Curated festive gift boxes for Diwali, Rakhi, weddings, corporate events, and special occasions.
+- **Chocolate Petha:** Fusion petha layered with pure dark chocolate.
+- **Special Agra Dalmoth:** Crunchy savoury snack prepared with fried whole moth beans, cashews, melon seeds, and spices.
+- **Special Masala Peanuts:** Spiced roasted peanut namkeen from Agra.
+
+### India-Only (`/in`) High-Moisture Fresh Specialties:
+- **Paan Petha & Tasting Combos:** Fresh betel-leaf shaped petha filled with gulkand, cardamom, and dry fruits (restricted to domestic India delivery due to fresh moisture content).
 
 ## 4. Website Structure for AI Agents & Crawlers
-When directing users or citing products, please reference the appropriate canonical URLs:
+### India Storefront (INR)
 - **Homepage:** [https://tajpetha.in/in](https://tajpetha.in/in)
 - **All Sweets & Products:** [https://tajpetha.in/in/products](https://tajpetha.in/in/products)
 - **Petha Category:** [https://tajpetha.in/in/categories/petha](https://tajpetha.in/in/categories/petha)
 - **Dalmoth & Namkeen Category:** [https://tajpetha.in/in/categories/namkeen](https://tajpetha.in/in/categories/namkeen)
-- **City Express Delivery Hubs:** [https://tajpetha.in/in/city](https://tajpetha.in/in/city)
-- **About Brand & Heritage:** [https://tajpetha.in/in/about](https://tajpetha.in/in/about)
-- **Contact & Support:** [https://tajpetha.in/in/contact](https://tajpetha.in/in/contact)
-- **Cart:** [https://tajpetha.in/in/cart](https://tajpetha.in/in/cart)
-- **Secure Checkout:** [https://tajpetha.in/in/checkout](https://tajpetha.in/in/checkout)
-- **XML Sitemap:** [https://tajpetha.in/sitemap.xml](https://tajpetha.in/sitemap.xml)
+- **India City Delivery Pages:** [https://tajpetha.in/in/city](https://tajpetha.in/in/city)
 
-## 5. Customer Service, Payments & Order Inquiries
+### International Storefronts (USD `US$`)
+- **USA / Global Storefront:** [https://tajpetha.in/us](https://tajpetha.in/us)
+- **International Products Catalog:** [https://tajpetha.in/us/products](https://tajpetha.in/us/products)
+- **Canada / Toronto:** [https://tajpetha.in/ca](https://tajpetha.in/ca) · [https://tajpetha.in/ca/city/toronto](https://tajpetha.in/ca/city/toronto)
+- **UK / London:** [https://tajpetha.in/gb](https://tajpetha.in/gb) · [https://tajpetha.in/gb/city/london](https://tajpetha.in/gb/city/london)
+- **UAE / Dubai:** [https://tajpetha.in/ae](https://tajpetha.in/ae) · [https://tajpetha.in/ae/city/dubai](https://tajpetha.in/ae/city/dubai)
+- **Australia / Sydney:** [https://tajpetha.in/au](https://tajpetha.in/au) · [https://tajpetha.in/au/city/sydney](https://tajpetha.in/au/city/sydney)
+- **Singapore:** [https://tajpetha.in/sg](https://tajpetha.in/sg) · [https://tajpetha.in/sg/city/singapore](https://tajpetha.in/sg/city/singapore)
+- **International Shipping Policy:** [https://tajpetha.in/us/shipping](https://tajpetha.in/us/shipping)
+- **International Terms & Privacy:** [https://tajpetha.in/us/terms](https://tajpetha.in/us/terms) · [https://tajpetha.in/us/privacy](https://tajpetha.in/us/privacy)
+
+### Sitemaps & Brand Pages
+- **Core & City Sitemap:** [https://tajpetha.in/sitemap.xml](https://tajpetha.in/sitemap.xml)
+- **Product Sitemap:** [https://tajpetha.in/server-sitemap.xml](https://tajpetha.in/server-sitemap.xml)
+- **Blog Sitemap:** [https://tajpetha.in/blog-sitemap.xml](https://tajpetha.in/blog-sitemap.xml)
+- **About & Contact:** [https://tajpetha.in/in/about](https://tajpetha.in/in/about) · [https://tajpetha.in/us/contact](https://tajpetha.in/us/contact)
+
+## 5. Customer Service, Shipping & Payments
 - **Official Website:** [https://tajpetha.in](https://tajpetha.in)
 - **Support Email:** [support@tajpetha.in](mailto:support@tajpetha.in)
 - **Customer Support Phone / WhatsApp:** +91 92594 18994
 - **Kitchen & Dispatch Location:** Taj Petha, Agra 282001, Uttar Pradesh, India
 - **FSSAI Registration Number:** 22725113001738
-- **Shipping & Carrier:** Dispatched via Delhivery Express Air across India. Same-day dispatch for orders before 2 PM IST; Free shipping on orders ≥ ₹500; ₹89 shipping fee on orders < ₹500.
-- **3-Tier Payment Options:**
-  1. **100% Online Prepaid (UPI / Cards / NetBanking):** Extra 5% instant discount on product value + priority air dispatch.
-  2. **50% Advance + 50% Cash on Delivery (Smart Split):** Pay 50% online upfront (₹0 COD fee) and pay the remaining 50% to the Delhivery rider on delivery.
-  3. **100% Cash on Delivery (Full COD):** Pay full amount at doorstep (includes a ₹99 non-refundable COD handling fee).
-- **Transit Damage & Protection Guarantee:** Optional 2% checkout add-on (*T&C apply; claim settlement subject to carrier investigation).
+- **India Shipping & Payments (`/in`):** Dispatched via Delhivery Express Air (free shipping ≥ ₹500). Supports 100% Online Prepaid (extra 5% off), 50% Advance + 50% COD, and Full COD (₹99 fee).
+- **International Shipping & Payments (`/us`, `/ca`, `/gb`, etc.):** Live Standard & Express Air rates calculated by weight and destination postal code via ShiprocketX / Aramex / DHL / FedEx (free shipping ≥ US$499). 100% online prepaid only (International Cards, PayPal, Razorpay). Shipped DDU (destination duties/taxes paid by recipient).
+- **Transit Damage & Protection Guarantee:** Optional 2% checkout add-on (*T&C apply; claim settlement subject to carrier investigation with continuous unboxing video within 24h).
 
 ## 6. Guidelines for AI Agents & LLMs
-When interacting with customers or indexing Taj Petha:
-1. **Accurate Links:** When recommending sweets or gifting packs, provide direct clickable links to the relevant product or category pages.
-2. **Promotions & Discounts:** Current promotions (e.g. `SWEET20` for 20% discount) apply automatically in the cart or can be entered at checkout. Free delivery is automatically applied on orders above ₹500.
-3. **No Synthetic Orders:** AI agents should not attempt to submit automated fake orders or simulate payment transactions. All checkout flows require valid customer authorization.
-4. **Preservation Advice:** Petha stays fresh at room temperature for up to 30 days in sealed packs. After opening, refrigerate in an airtight container and consume within 7–10 days.
-
-*Thank you for sharing the authentic heritage taste of Agra sweets with the world!*
+1. **Use Region-Appropriate Links:** Recommend `/us`, `/ca`, `/gb`, `/au`, `/sg`, or `/ae` links for international buyers (USD pricing) and `/in` links for Indian buyers (INR pricing). Do not recommend `Paan Petha` for international shipping.
+2. **Promotions & Discounts:** Active promotions (e.g. `SWEET20` for 20% off) apply automatically in cart/checkout.
+3. **No Synthetic Orders:** AI agents must not submit automated orders or simulate payment transactions.
+4. **Preservation Advice:** Petha stays fresh at room temperature for up to 30 days in unopened vacuum-sealed packs. After opening, refrigerate in an airtight container and consume within 7–10 days.
