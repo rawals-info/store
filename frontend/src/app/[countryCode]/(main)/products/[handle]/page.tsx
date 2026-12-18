@@ -117,6 +117,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       },
     }
   } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) {
+      throw error
+    }
     console.error(`Error generating metadata for product:`, error)
     return {
       title: "Product not found",
