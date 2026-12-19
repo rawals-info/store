@@ -5,6 +5,7 @@ import { useParams, usePathname } from "next/navigation"
 import { X } from "lucide-react"
 import { CountryFlag } from "@modules/common/components/country-flag-select"
 import { updateRegion } from "@lib/data/cart"
+import { resolveGeoStorefront } from "@lib/constants/region-copy"
 
 function getCookie(name: string): string | null {
   if (typeof document === "undefined") return null
@@ -14,14 +15,28 @@ function getCookie(name: string): string | null {
 
 function detectVisitorCountry(): string | null {
   const geoCookie = getCookie("taj_geo")
-  if (geoCookie && /^[a-z]{2}$/i.test(geoCookie)) {
-    return geoCookie.toLowerCase()
+  const resolvedFromCookie = resolveGeoStorefront(geoCookie)
+  if (resolvedFromCookie) {
+    return resolvedFromCookie
   }
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""
-    if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") {
-      return "in"
+    if (!tz) return null
+    if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return "in"
+    if (
+      tz.startsWith("America/Toronto") ||
+      tz.startsWith("America/Vancouver") ||
+      tz.startsWith("America/Edmonton") ||
+      tz.startsWith("America/Winnipeg") ||
+      tz.startsWith("America/Halifax")
+    ) {
+      return "ca"
     }
+    if (tz === "Europe/London") return "gb"
+    if (tz.startsWith("Australia/")) return "au"
+    if (tz === "Asia/Singapore") return "sg"
+    if (tz === "Asia/Dubai") return "ae"
+    return "us"
   } catch {}
   return null
 }

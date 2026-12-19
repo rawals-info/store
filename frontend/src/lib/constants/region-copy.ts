@@ -1,3 +1,17 @@
+export const LISTED_STOREFRONTS = new Set(["in", "us", "gb", "ca", "au", "sg", "ae"])
+
+/**
+ * Maps any detected ISO-2 visitor country to its target storefront.
+ * India -> "in"; listed international storefronts -> themselves;
+ * all other countries (e.g. jp, vn, fr) -> "us" (never "in").
+ */
+export function resolveGeoStorefront(detectedIso?: string | null): string | null {
+  const cc = String(detectedIso || "").trim().toLowerCase()
+  if (!/^[a-z]{2}$/.test(cc)) return null
+  if (cc === "in") return "in"
+  return LISTED_STOREFRONTS.has(cc) ? cc : "us"
+}
+
 export function isIntlCountry(countryCode?: string | null): boolean {
   const cc = String(countryCode || "in").trim().toLowerCase()
   return Boolean(cc && cc !== "in")
