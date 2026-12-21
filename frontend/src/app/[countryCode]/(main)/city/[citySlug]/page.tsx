@@ -1,5 +1,5 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { generateCityPageMetadata, MAJOR_INDIAN_CITIES } from "@lib/seo"
 import { getHomepageProducts } from "@lib/data/products"
 import { getActivePromotion } from "@lib/data/promotions"
@@ -64,7 +64,7 @@ export async function generateMetadata({
       `original agra petha home delivery ${city.name}`,
       `famous agra petha near me ${city.name}`,
       `kesar petha delivery ${city.name}`,
-      `pan petha delivery ${city.name}`,
+      ...(isIntl ? [] : [`pan petha delivery ${city.name}`]),
       `agra namkeen online ${city.name}`,
     ]),
     openGraph: {
@@ -95,6 +95,16 @@ export default async function CityPage({ params }: CityPageProps) {
     notFound()
   }
 
+  const normalizedCountry = String(countryCode || "in").toLowerCase()
+  const isCityIntl = city.region === "International"
+  const expectedCountry = city.countryCode || (isCityIntl ? "us" : "in")
+  if (!isCityIntl && normalizedCountry !== "in") {
+    redirect(`/in/city/${citySlug}`)
+  }
+  if (isCityIntl && normalizedCountry === "in") {
+    redirect(`/${expectedCountry}/city/${citySlug}`)
+  }
+
   const { featuredProducts } = await getHomepageProducts(countryCode)
   const products = featuredProducts || []
 
@@ -109,12 +119,12 @@ export default async function CityPage({ params }: CityPageProps) {
     "description": `Fresh authentic Agra Petha and sweets delivery across ${city.name} (${city.state}) via ${city.deliveryTime}.`,
     "url": `https://tajpetha.in/${countryCode}/city/${citySlug}`,
     "image": "https://tajpetha.in/hero_image.webp",
-    "priceRange": "₹₹",
+    "priceRange": isCityIntl ? "$$" : "₹₹",
     "address": {
       "@type": "PostalAddress",
       "addressLocality": city.name,
       "addressRegion": city.state,
-      "addressCountry": "IN"
+      "addressCountry": expectedCountry.toUpperCase()
     },
     "areaServed": {
       "@type": "City",

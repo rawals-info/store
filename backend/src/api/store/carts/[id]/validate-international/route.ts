@@ -19,6 +19,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     payment_mode?: string
     gift_message?: string
     hide_gift_prices?: boolean
+    ga_client_id?: string
   }
 
   try {
@@ -140,17 +141,25 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         nextMeta.gift_message = cleanGiftMsg || null
         nextMeta.hide_gift_prices = Boolean(body.hide_gift_prices)
       }
+      if (body.ga_client_id) {
+        nextMeta.ga_client_id = String(body.ga_client_id).slice(0, 64)
+      }
       await cartService.updateCarts(cart.id, { metadata: nextMeta })
-    } else if (body.gift_message !== undefined || body.hide_gift_prices !== undefined) {
-      // Persist Gift Mode metadata cleanly for domestic orders
+    } else if (body.gift_message !== undefined || body.hide_gift_prices !== undefined || body.ga_client_id) {
+      // Persist Gift Mode & GA4 client_id metadata cleanly for domestic orders
       const cartService = req.scope.resolve<ICartModuleService>(Modules.CART)
       const cleanGiftMsg = String(body.gift_message || "").trim().slice(0, 200)
       await cartService.updateCarts(cart.id, {
         metadata: {
           ...(cart.metadata || {}),
-          is_gift: Boolean(cleanGiftMsg || body.hide_gift_prices),
-          gift_message: cleanGiftMsg || null,
-          hide_gift_prices: Boolean(body.hide_gift_prices),
+          ...(body.gift_message !== undefined || body.hide_gift_prices !== undefined
+            ? {
+                is_gift: Boolean(cleanGiftMsg || body.hide_gift_prices),
+                gift_message: cleanGiftMsg || null,
+                hide_gift_prices: Boolean(body.hide_gift_prices),
+              }
+            : {}),
+          ...(body.ga_client_id ? { ga_client_id: String(body.ga_client_id).slice(0, 64) } : {}),
         },
       })
     }

@@ -2,12 +2,28 @@
 
 import Script from 'next/script'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState, Suspense } from 'react'
+import { useEffect, useRef, Suspense } from 'react'
 
 // Configuration & IDs
 const GA_TRACKING_ID = process.env.NEXT_PUBLIC_GA_ID || 'G-XXXXXXXXXX'
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-NFH57XTD'
-const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || '123456789'
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || ''
+const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || ''
+
+export function resolveTrackingCurrency(currency?: string, pathnameOverride?: string): string {
+  const clean = String(currency || '').trim().toUpperCase()
+  if (clean) return clean
+  const path =
+    pathnameOverride ??
+    (typeof window !== 'undefined' ? window.location.pathname : '/in')
+  const seg = path.split('/')[1]?.toLowerCase()
+  return seg && seg !== 'in' && /^[a-z]{2}$/.test(seg) ? 'USD' : 'INR'
+}
+
+export function getGaClientId(): string | undefined {
+  if (typeof document === 'undefined') return undefined
+  const m = document.cookie.match(/(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)/)
+  return m?.[1] || undefined
+}
 
 declare global {
   interface Window {
@@ -175,6 +191,7 @@ export const trackProductView = (product: {
   handle?: string
   category?: string
   price: number
+  currency?: string
   city?: string
 }) => {
   if (!isProductionTrackingEnabled()) {
@@ -185,10 +202,11 @@ export const trackProductView = (product: {
   }
 
   const attribution = getAttributionData()
+  const currency = resolveTrackingCurrency(product.currency)
 
   // Google Analytics view_item
   sendGtagEvent('view_item', {
-    currency: 'INR',
+    currency,
     value: product.price,
     items: [{
       item_id: product.id || product.handle || product.title,
@@ -203,7 +221,7 @@ export const trackProductView = (product: {
   pushDataLayer({
     event: 'view_item',
     ecommerce: {
-      currency: 'INR',
+      currency,
       value: product.price,
       items: [{
         item_id: product.id || product.handle || product.title,
@@ -222,7 +240,7 @@ export const trackProductView = (product: {
       content_ids: [product.id || product.handle || 'petha'],
       content_type: 'product',
       value: product.price,
-      currency: 'INR',
+      currency,
     })
   }
 }
@@ -232,6 +250,7 @@ export const trackAddToCart = (item: {
   title: string
   price: number
   quantity: number
+  currency?: string
   category?: string
 }) => {
   if (!isProductionTrackingEnabled()) {
@@ -241,12 +260,13 @@ export const trackAddToCart = (item: {
     return
   }
 
-  const totalValue = item.price * item.quantity
+  const totalValue = Number((item.price * item.quantity).toFixed(2))
   const attribution = getAttributionData()
+  const currency = resolveTrackingCurrency(item.currency)
 
   // Google Analytics add_to_cart
   sendGtagEvent('add_to_cart', {
-    currency: 'INR',
+    currency,
     value: totalValue,
     items: [{
       item_id: item.id || item.title,
@@ -262,7 +282,7 @@ export const trackAddToCart = (item: {
   pushDataLayer({
     event: 'add_to_cart',
     ecommerce: {
-      currency: 'INR',
+      currency,
       value: totalValue,
       items: [{
         item_id: item.id || item.title,
@@ -281,7 +301,7 @@ export const trackAddToCart = (item: {
       content_ids: [item.id || item.title],
       content_type: 'product',
       value: totalValue,
-      currency: 'INR',
+      currency,
     })
   }
 }
@@ -289,6 +309,7 @@ export const trackAddToCart = (item: {
 export const trackBeginCheckout = (cart: {
   cartId?: string
   total: number
+  currency?: string
   items: Array<{
     id?: string
     title: string
@@ -314,10 +335,11 @@ export const trackBeginCheckout = (cart: {
   }
 
   const attribution = getAttributionData()
+  const currency = resolveTrackingCurrency(cart.currency)
 
   // Google Analytics begin_checkout
   sendGtagEvent('begin_checkout', {
-    currency: 'INR',
+    currency,
     value: cart.total,
     coupon: cart.coupon,
     items: cart.items.map((i) => ({
@@ -336,7 +358,7 @@ export const trackBeginCheckout = (cart: {
   pushDataLayer({
     event: 'begin_checkout',
     ecommerce: {
-      currency: 'INR',
+      currency,
       value: cart.total,
       coupon: cart.coupon,
       items: cart.items.map((i) => ({
@@ -354,9 +376,109 @@ export const trackBeginCheckout = (cart: {
   if (typeof window !== 'undefined' && window.fbq) {
     window.fbq('track', 'InitiateCheckout', {
       value: cart.total,
-      currency: 'INR',
+      currency,
       num_items: cart.items.reduce((sum, item) => sum + item.quantity, 0),
     })
+  }
+}
+
+export const trackAddShippingInfo = (params: {
+  cartId?: string
+  value: number
+  currency?: string
+  shippingTier: string
+  coupon?: string
+  items: Array<{ id?: string; title: string; quantity: number; price: number }>
+}) => {
+  if (!isProductionTrackingEnabled()) return
+  if (params.cartId && typeof window !== 'undefined') {
+    try {
+      const key = `tp_ship_tracked_${params.cartId}_${params.shippingTier}`
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch {}
+  }
+  const currency = resolveTrackingCurrency(params.currency)
+  const items = params.items.map((i) => ({
+    item_id: i.id || i.title,
+    item_name: i.title,
+    item_category: 'Agra Petha',
+    quantity: i.quantity,
+    price: i.price,
+  }))
+  sendGtagEvent('add_shipping_info', {
+    currency,
+    value: params.value,
+    coupon: params.coupon,
+    shipping_tier: params.shippingTier,
+    items,
+  })
+  pushDataLayer({
+    event: 'add_shipping_info',
+    ecommerce: { currency, value: params.value, coupon: params.coupon, shipping_tier: params.shippingTier, items },
+  })
+}
+
+export const trackAddPaymentInfo = (params: {
+  cartId?: string
+  value: number
+  currency?: string
+  paymentType: string
+  coupon?: string
+  items: Array<{ id?: string; title: string; quantity: number; price: number }>
+}) => {
+  if (!isProductionTrackingEnabled()) return
+  const currency = resolveTrackingCurrency(params.currency)
+  const items = params.items.map((i) => ({
+    item_id: i.id || i.title,
+    item_name: i.title,
+    item_category: 'Agra Petha',
+    quantity: i.quantity,
+    price: i.price,
+  }))
+  sendGtagEvent('add_payment_info', {
+    currency,
+    value: params.value,
+    coupon: params.coupon,
+    payment_type: params.paymentType,
+    items,
+  })
+  pushDataLayer({
+    event: 'add_payment_info',
+    ecommerce: { currency, value: params.value, coupon: params.coupon, payment_type: params.paymentType, items },
+  })
+  if (typeof window !== 'undefined' && window.fbq) {
+    window.fbq('track', 'AddPaymentInfo', { value: params.value, currency })
+  }
+}
+
+export function buildGa4PurchasePayload(transaction: {
+  transaction_id: string
+  value: number
+  currency?: string
+  shipping?: number
+  coupon?: string
+  items: Array<{
+    item_id: string
+    item_name: string
+    category?: string
+    quantity: number
+    price: number
+  }>
+}) {
+  return {
+    transaction_id: transaction.transaction_id,
+    value: Number(transaction.value || 0),
+    currency: resolveTrackingCurrency(transaction.currency),
+    shipping: Number(transaction.shipping || 0),
+    ...(transaction.coupon ? { coupon: transaction.coupon } : {}),
+    items: (transaction.items || []).map((i) => ({
+      item_id: i.item_id,
+      item_name: i.item_name,
+      item_category: i.category || 'Agra Petha',
+      quantity: Number(i.quantity || 1),
+      price: Number(i.price || 0),
+    })),
   }
 }
 
@@ -383,22 +505,21 @@ export const trackPurchase = (transaction: {
     return
   }
 
+  // Deduplicate client-side purchase across page refreshes
+  if (transaction.transaction_id && typeof window !== 'undefined') {
+    try {
+      const key = `tp_purchase_tracked_${transaction.transaction_id}`
+      if (localStorage.getItem(key)) return
+      localStorage.setItem(key, '1')
+    } catch {}
+  }
+
   const attribution = getAttributionData()
+  const payload = buildGa4PurchasePayload(transaction)
 
   // Google Analytics purchase
   sendGtagEvent('purchase', {
-    transaction_id: transaction.transaction_id,
-    value: transaction.value,
-    currency: transaction.currency || 'INR',
-    shipping: transaction.shipping || 0,
-    coupon: transaction.coupon,
-    items: transaction.items.map((i) => ({
-      item_id: i.item_id,
-      item_name: i.item_name,
-      item_category: i.category || 'Agra Petha',
-      quantity: i.quantity,
-      price: i.price,
-    })),
+    ...payload,
     first_touch_landing: attribution.firstLandingPage,
     utm_source: attribution.utmSource,
     utm_campaign: attribution.utmCampaign,
@@ -408,20 +529,7 @@ export const trackPurchase = (transaction: {
   // GTM DataLayer
   pushDataLayer({
     event: 'purchase',
-    ecommerce: {
-      transaction_id: transaction.transaction_id,
-      value: transaction.value,
-      currency: transaction.currency || 'INR',
-      shipping: transaction.shipping || 0,
-      coupon: transaction.coupon,
-      items: transaction.items.map((i) => ({
-        item_id: i.item_id,
-        item_name: i.item_name,
-        item_category: i.category || 'Agra Petha',
-        quantity: i.quantity,
-        price: i.price,
-      })),
-    },
+    ecommerce: payload,
     attribution,
     customer_city: transaction.city,
     customer_state: transaction.state,
@@ -430,11 +538,11 @@ export const trackPurchase = (transaction: {
   // Meta Pixel Purchase
   if (typeof window !== 'undefined' && window.fbq) {
     window.fbq('track', 'Purchase', {
-      value: transaction.value,
-      currency: transaction.currency || 'INR',
+      value: payload.value,
+      currency: payload.currency,
       content_type: 'product',
-      content_ids: transaction.items.map((i) => i.item_id),
-      num_items: transaction.items.reduce((sum, item) => sum + item.quantity, 0),
+      content_ids: payload.items.map((i) => i.item_id),
+      num_items: payload.items.reduce((sum, item) => sum + item.quantity, 0),
     })
   }
 }
@@ -453,21 +561,12 @@ export const trackCityPageView = (cityName: string, region: string) => {
 
 // Master Analytics Scripts Component
 export function GoogleAnalytics() {
-  const [enabled, setEnabled] = useState(false)
-
-  useEffect(() => {
-    if (isProductionTrackingEnabled()) {
-      setEnabled(true)
-    } else if (process.env.NODE_ENV === 'development') {
-      console.log(
-        '🛡️ [Analytics] Localhost/Development environment detected — Google Analytics, GTM, and Microsoft Clarity scripts are disabled to prevent test pollution.'
-      )
-    }
-  }, [])
-
-  if (!enabled) {
+  if (!isProductionTrackingEnabled()) {
     return null
   }
+
+  const hasRealGtm = Boolean(GTM_ID && !GTM_ID.includes('XXXX'))
+  const hasRealFbPixel = Boolean(FB_PIXEL_ID && FB_PIXEL_ID !== '123456789')
 
   return (
     <>
@@ -475,7 +574,44 @@ export function GoogleAnalytics() {
         <NavigationListener />
       </Suspense>
 
-      {/* Google Tag Manager - Async load */}
+      {/* Google Tag Manager (when configured) */}
+      {hasRealGtm && (
+        <Script
+          id="google-tag-manager"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+              new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+              j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+              'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+              })(window,document,'script','dataLayer','${GTM_ID}');
+            `,
+          }}
+        />
+      )}
+
+      {/* Meta Pixel (when configured) */}
+      {hasRealFbPixel && (
+        <Script
+          id="meta-pixel"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t,s)}(window, document,'script',
+              'https://connect.facebook.net/en_US/fbevents.js');
+              fbq('init', '${FB_PIXEL_ID}');
+            `,
+          }}
+        />
+      )}
+
       {/* Google Analytics 4 - gtag.js */}
       <Script
         strategy="afterInteractive"
@@ -490,7 +626,7 @@ export function GoogleAnalytics() {
             window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
             window.gtag('js', new Date());
             window.gtag('config', '${GA_TRACKING_ID}', {
-              send_page_view: false // Managed dynamically by NavigationListener
+              send_page_view: false
             });
           `,
         }}
@@ -519,9 +655,14 @@ export default {
   trackProductView,
   trackAddToCart,
   trackBeginCheckout,
+  trackAddShippingInfo,
+  trackAddPaymentInfo,
   trackPurchase,
   trackCityPageView,
   getAttributionData,
+  getGaClientId,
+  resolveTrackingCurrency,
+  buildGa4PurchasePayload,
   pushDataLayer,
   isProductionTrackingEnabled,
 }

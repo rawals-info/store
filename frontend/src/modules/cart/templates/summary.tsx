@@ -29,6 +29,7 @@ const Summary = ({ cart }: SummaryProps) => {
     trackBeginCheckout({
       cartId: cart.id,
       total: cart.total || 0,
+      currency: String(cart.currency_code || "INR").toUpperCase(),
       coupon: cart.promotions?.[0]?.code || undefined,
       items: (cart.items || []).map((item) => ({
         id: item.id,

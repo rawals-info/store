@@ -28,7 +28,7 @@ export default function OrderAnalyticsTracker({ order }: OrderAnalyticsTrackerPr
     trackPurchase({
       transaction_id: order.display_id ? `#${order.display_id}` : order.id,
       value: order.total || 0,
-      currency: order.currency_code || "INR",
+      currency: String(order.currency_code || "INR").toUpperCase(),
       shipping: order.shipping_total || 0,
       coupon: (order as any).promotions?.[0]?.code || (order as any).discounts?.[0]?.code || undefined,
       items,

@@ -142,8 +142,16 @@ const ProductPreview = ({
               </h3>
             </LocalizedClientLink>
 
-            <p className="hidden sm:block font-jakarta text-[11px] text-slate-500 mt-0.5 mb-2 line-clamp-1">
-              Authentic Agra Recipe · Traditional Pack
+            <p className="font-jakarta text-[11px] text-slate-500 mt-0.5 mb-2 line-clamp-1">
+              {(() => {
+                const weights = (product.variants || [])
+                  .map((v: any) => String(v?.title || "").trim())
+                  .filter((t: string) => t && t.toLowerCase() !== "default variant")
+                if (weights.length > 0) {
+                  return `${weights.slice(0, 2).join(" · ")} · Vacuum Sealed`
+                }
+                return "Authentic Agra Recipe · Vacuum Sealed"
+              })()}
             </p>
           </div>
 

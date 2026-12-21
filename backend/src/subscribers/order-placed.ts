@@ -61,6 +61,62 @@ async function syncOrderNumberToRazorpay(container: any, orderId: string) {
   }
 }
 
+export function buildServerGa4PurchasePayload(order: any) {
+  const txId = order?.display_id ? `#${order.display_id}` : String(order?.id || "unknown");
+  const currency = String(order?.currency_code || "INR").trim().toUpperCase();
+  const productItems = (order?.items || []).filter(
+    (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+  );
+  return {
+    client_id: String(order?.metadata?.ga_client_id || `server.${order?.id || Date.now()}`),
+    events: [
+      {
+        name: "purchase",
+        params: {
+          transaction_id: txId,
+          value: Number(order?.total || 0),
+          currency,
+          shipping: Number(order?.shipping_total || 0),
+          items: productItems.map((item: any) => ({
+            item_id: String(item.variant_id || item.id),
+            item_name: String(item.title || item.product_title || "Agra Petha"),
+            item_category: "Agra Sweets",
+            quantity: Number(item.quantity || 1),
+            price: Number(item.unit_price || 0),
+          })),
+        },
+      },
+    ],
+  };
+}
+
+async function sendGa4ServerPurchase(container: any, orderId: string) {
+  const measurementId = process.env.GA4_MEASUREMENT_ID || process.env.NEXT_PUBLIC_GA_ID || "";
+  const apiSecret = process.env.GA4_API_SECRET || "";
+  if (!measurementId || !apiSecret) return;
+
+  try {
+    const query = container.resolve("query") as any;
+    const { data: orders } = await query.graph({
+      entity: "order",
+      fields: ["id", "display_id", "total", "currency_code", "shipping_total", "metadata", "items.*"],
+      filters: { id: orderId },
+    });
+    const order = orders?.[0];
+    if (!order) return;
+
+    const payload = buildServerGa4PurchasePayload(order);
+    await axios.post(
+      `https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(measurementId)}&api_secret=${encodeURIComponent(apiSecret)}`,
+      payload,
+      { timeout: 5000 }
+    );
+    console.log(`[GA4 Server] Sent purchase ${payload.events[0].params.transaction_id} (${payload.events[0].params.currency} ${payload.events[0].params.value})`);
+  } catch (err: any) {
+    console.warn("[GA4 Server] Warning:", err?.message || err);
+  }
+}
+
 export default async function orderPlacedHandler({
   event: { data },
   container,
@@ -75,7 +131,10 @@ export default async function orderPlacedHandler({
     console.error("❌ Slack workflow failed", err);
   }
 
-  await syncOrderNumberToRazorpay(container, data.id);
+  await Promise.all([
+    syncOrderNumberToRazorpay(container, data.id),
+    sendGa4ServerPurchase(container, data.id),
+  ]);
 }
 
 export const config: SubscriberConfig = {

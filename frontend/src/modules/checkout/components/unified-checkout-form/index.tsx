@@ -11,7 +11,8 @@ import MedusaRadio from "@modules/common/components/radio"
 import PaymentContainer, { StripeCardContainer } from "@modules/checkout/components/payment-container"
 import PayPalContainer from "@modules/checkout/components/paypal-container"
 import ErrorMessage from "@modules/checkout/components/error-message"
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
+import { trackAddShippingInfo, trackAddPaymentInfo, getGaClientId } from "@lib/analytics/google-analytics"
 import { useParams, useRouter } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
@@ -207,6 +208,18 @@ export default function UnifiedCheckoutForm({
     province: cart?.shipping_address?.province || "",
     phone: cart?.shipping_address?.phone || customer?.phone || (isInternational ? "" : "+91"),
   })
+
+  const postalCodeInputRef = useRef<HTMLInputElement>(null)
+  const [postalHighlight, setPostalHighlight] = useState(false)
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false)
+  const focusPostalCodeField = () => {
+    const el = postalCodeInputRef.current
+    if (!el) return
+    el.scrollIntoView({ behavior: "smooth", block: "center" })
+    setTimeout(() => el.focus({ preventScroll: true }), 250)
+    setPostalHighlight(true)
+    setTimeout(() => setPostalHighlight(false), 1600)
+  }
 
   // Shipping methods filter
   const shippingMethods = availableShippingMethods
@@ -466,6 +479,19 @@ export default function UnifiedCheckoutForm({
 
   const [intlQuoteRetryKey, setIntlQuoteRetryKey] = useState(0)
 
+  // Sync browser-autofilled ZIP / Postal code into React state if Chrome/Safari autofill bypassed onChange
+  useEffect(() => {
+    const syncAutofill = () => {
+      const domVal = postalCodeInputRef.current?.value?.trim() || ""
+      if (domVal.length >= 3 && !autoFields.postal_code.trim()) {
+        setAutoFields((prev) => ({ ...prev, postal_code: domVal }))
+      }
+    }
+    syncAutofill()
+    const t = setTimeout(syncAutofill, 700)
+    return () => clearTimeout(t)
+  }, [autoFields.postal_code])
+
   useEffect(() => {
     if (!isInternational || !cartUpdated?.id) return
     const hasPostalCode = autoFields.postal_code.trim().length >= 3
@@ -525,6 +551,22 @@ export default function UnifiedCheckoutForm({
           }
           const quoteShipping = data?.free_shipping_applied ? 0 : Number(data?.shipping_usd ?? 0)
           syncLiveIntlShipping(quoteShipping, data?.carrier_label || "International Air Express")
+          const pItems = (cartUpdated?.items || []).filter(
+            (i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)
+          )
+          trackAddShippingInfo({
+            cartId: cartUpdated.id,
+            value: Number(cartUpdated.total || 0),
+            currency: String(cartUpdated.currency_code || "USD").toUpperCase(),
+            shippingTier: data?.selected_tier || intlShippingTier,
+            coupon: cartUpdated.promotions?.[0]?.code || undefined,
+            items: pItems.map((i: any) => ({
+              id: i.variant_id || i.id,
+              title: i.product_title || i.title || "Agra Petha",
+              quantity: i.quantity || 1,
+              price: i.unit_price || 0,
+            })),
+          })
         })
         .catch((err: any) => {
           if (!cancelled) setIntlQuoteError(err?.message || "Failed to fetch international shipping quote")
@@ -742,6 +784,23 @@ export default function UnifiedCheckoutForm({
 
     setIsSubmitting(true)
 
+    const funnelItems = (cartUpdated?.items || [])
+      .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+      .map((i: any) => ({
+        id: i.variant_id || i.id,
+        title: i.product_title || i.title || "Agra Petha",
+        quantity: i.quantity || 1,
+        price: i.unit_price || 0,
+      }))
+    trackAddPaymentInfo({
+      cartId: cartUpdated?.id,
+      value: Number(cartUpdated?.total || 0),
+      currency: String(cartUpdated?.currency_code || (isInternational ? "USD" : "INR")).toUpperCase(),
+      paymentType: selectedPaymentMethod || paymentSplitMode,
+      coupon: cartUpdated?.promotions?.[0]?.code || undefined,
+      items: funnelItems,
+    })
+
     try {
       // Split full name into first and last name
       const nameParts = fullName.trim().split(" ")
@@ -858,6 +917,7 @@ export default function UnifiedCheckoutForm({
             payment_mode: paymentSplitMode,
             gift_message: isGift ? giftMessage : "",
             hide_gift_prices: isGift ? hideGiftPrices : false,
+            ga_client_id: getGaClientId(),
           }),
         })
         const valData = await valRes.json().catch(() => ({}))
@@ -975,6 +1035,23 @@ export default function UnifiedCheckoutForm({
           },
           handler: async () => {
             setIsSubmitting(true)
+
+    const funnelItems = (cartUpdated?.items || [])
+      .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+      .map((i: any) => ({
+        id: i.variant_id || i.id,
+        title: i.product_title || i.title || "Agra Petha",
+        quantity: i.quantity || 1,
+        price: i.unit_price || 0,
+      }))
+    trackAddPaymentInfo({
+      cartId: cartUpdated?.id,
+      value: Number(cartUpdated?.total || 0),
+      currency: String(cartUpdated?.currency_code || (isInternational ? "USD" : "INR")).toUpperCase(),
+      paymentType: selectedPaymentMethod || paymentSplitMode,
+      coupon: cartUpdated?.promotions?.[0]?.code || undefined,
+      items: funnelItems,
+    })
             await placeOrder().catch((err) => {
               setError("Payment received. Finalizing your order...")
               setIsSubmitting(false)
@@ -1044,6 +1121,52 @@ export default function UnifiedCheckoutForm({
 
   return (
     <div className="w-full font-jakarta text-slate-800 space-y-6" id="checkout-form-top">
+      {/* Mobile Collapsible Order Summary */}
+      <div className="lg:hidden rounded-2xl border border-amber-200/80 bg-amber-50/70 overflow-hidden shadow-xs">
+        <button
+          type="button"
+          onClick={() => setMobileSummaryOpen((o) => !o)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-2 text-xs font-jakarta font-bold text-slate-900">
+            <span>{mobileSummaryOpen ? "Hide" : "Show"} Order Summary</span>
+            <span className="text-slate-500 font-medium">
+              ({(cartUpdated?.items || []).filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type)).length} items)
+            </span>
+          </div>
+          <span className="font-mono font-bold text-sm text-slate-900">
+            {fmtPrice(cartUpdated?.total || 0)}
+          </span>
+        </button>
+        {mobileSummaryOpen && (
+          <div className="px-4 pb-3 pt-2 border-t border-amber-200/60 space-y-1.5 text-xs font-jakarta text-slate-700 bg-white/90">
+            {(cartUpdated?.items || [])
+              .filter((i: any) => !["cod_fee", "transit_protection"].includes(i?.metadata?.type))
+              .map((item: any) => (
+                <div key={item.id} className="flex justify-between gap-2">
+                  <span className="truncate">{item.product_title || item.title} × {item.quantity}</span>
+                  <span className="font-mono shrink-0">{fmtPrice((item.unit_price || 0) * (item.quantity || 1))}</span>
+                </div>
+              ))}
+            {(cartUpdated?.discount_total || 0) > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Discounts</span>
+                <span className="font-mono">-{fmtPrice(cartUpdated.discount_total || 0)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-slate-600">
+              <span>Shipping</span>
+              <span className="font-mono">
+                {isInternational && !intlQuote
+                  ? "Enter postal code"
+                  : (cartUpdated?.shipping_total || 0) === 0
+                  ? "FREE"
+                  : fmtPrice(cartUpdated?.shipping_total || 0)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* EXPRESS CHECKOUT CONTAINER */}
       <div className="bg-white rounded-3xl border border-amber-200/60 p-5 sm:p-8 lg:p-10 shadow-xs space-y-8">
@@ -1316,7 +1439,9 @@ export default function UnifiedCheckoutForm({
                 </label>
                 <div className="relative">
                   <input
+                    ref={postalCodeInputRef}
                     type="text"
+                    autoComplete="postal-code"
                     inputMode={isInternational ? "text" : "numeric"}
                     maxLength={isInternational ? 12 : 6}
                     value={autoFields.postal_code}
@@ -1325,11 +1450,20 @@ export default function UnifiedCheckoutForm({
                         ? setAutoFields((prev) => ({ ...prev, postal_code: e.target.value }))
                         : handlePinCodeChange(e.target.value)
                     }
+                    onInput={(e) => {
+                      const val = (e.target as HTMLInputElement).value
+                      if (isInternational && val !== autoFields.postal_code) {
+                        setAutoFields((prev) => ({ ...prev, postal_code: val }))
+                      }
+                    }}
                     placeholder={isInternational ? "e.g. 10001 / SW1A 1AA" : "e.g. 282001"}
-                    className={`w-full px-4 py-3 rounded-2xl bg-white border text-sm font-jakarta font-mono font-bold tracking-wider focus:outline-none transition-all ${formErrors["postal_code"]
+                    className={`w-full px-4 py-3 rounded-2xl bg-white border text-sm font-jakarta font-mono font-bold tracking-wider focus:outline-none transition-all ${
+                      postalHighlight
+                        ? "border-petha-amber ring-4 ring-amber-200"
+                        : formErrors["postal_code"]
                         ? "border-rose-400 ring-2 ring-rose-100"
                         : "border-slate-200 hover:border-amber-300 focus:border-petha-amber focus:ring-2 focus:ring-amber-100"
-                      }`}
+                    }`}
                   />
                   {isPinLoading && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -1590,7 +1724,13 @@ export default function UnifiedCheckoutForm({
                           Retry
                         </button>
                       ) : !intlQuote ? (
-                        <span className="text-xs font-jakarta text-slate-500 font-medium">Enter postal code</span>
+                        <button
+                          type="button"
+                          onClick={focusPostalCodeField}
+                          className="text-xs font-jakarta font-bold text-amber-800 underline hover:text-amber-950 cursor-pointer"
+                        >
+                          Enter postal code ↑
+                        </button>
                       ) : intlQuote.free_shipping_applied ? (
                         <span className="text-emerald-700">FREE</span>
                       ) : (
@@ -1629,6 +1769,11 @@ export default function UnifiedCheckoutForm({
                   </div>
                 )
               })}
+              {isInternational && (
+                <p className="text-[11px] text-slate-500 font-jakarta pt-1">
+                  Export-grade vacuum-sealed in Agra (30-day shelf life) • Sent DDU (destination import duties, if any, payable by recipient).
+                </p>
+              )}
             </div>
           </div>
 
@@ -1902,7 +2047,11 @@ export default function UnifiedCheckoutForm({
                       Add Transit Damage &amp; Protection Guarantee (+{checkoutSettings.transit_protection_percent}%)*
                     </span>
                     <span className="font-mono text-xs font-bold text-emerald-700">
-                      +{fmtPrice(Math.max(isInternational ? 1 : 10, Math.round(currentNetItemsTotal * (checkoutSettings.transit_protection_percent / 100))))}
+                      +{fmtPrice(
+                        isInternational
+                          ? Math.max(1, Number((currentNetItemsTotal * (checkoutSettings.transit_protection_percent / 100)).toFixed(2)))
+                          : Math.max(10, Math.round(currentNetItemsTotal * (checkoutSettings.transit_protection_percent / 100)))
+                      )}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-600 font-jakarta mt-0.5">
