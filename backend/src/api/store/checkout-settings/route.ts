@@ -14,6 +14,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       transit_protection_percent: s.transit_protection_percent,
       announcement_enabled: s.announcement_enabled,
       announcement_text: s.announcement_text,
+      free_shipping_threshold_inr: Number(process.env.FREE_SHIPPING_THRESHOLD || 500),
+      intl_free_shipping_threshold_usd: s.intl_free_shipping_threshold_usd,
     })
   } catch (err: any) {
     return res.status(500).json({ error: err.message || "Failed to load checkout settings" })

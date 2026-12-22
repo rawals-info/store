@@ -27,7 +27,7 @@ export default function CityLandingClient({
   countryCode,
   products,
 }: CityLandingClientProps) {
-  const { activePromo, calculatePrice } = usePromotion()
+  const { activePromo, calculatePrice, threshold, intlThreshold } = usePromotion()
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null)
   const [quickBuyOpen, setQuickBuyOpen] = useState(false)
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
@@ -61,12 +61,12 @@ export default function CityLandingClient({
     {
       q: `Is there free delivery available in ${city.name}?`,
       a: countryCode.toLowerCase() !== "in"
-        ? `Yes! We offer FREE International Air Express to ${city.name} on all orders above US$499.${
+        ? `Yes! We offer FREE International Air Express to ${city.name} on all orders above US$${intlThreshold}.${
             activePromo?.code && activePromo.discountPercent > 0
               ? ` You can also use code ${activePromo.code} at checkout for an extra ${activePromo.discountPercent}% discount on your order.`
               : ""
           }`
-        : `Yes! We offer FREE Shipping to ${city.name} on all orders above ₹500.${
+        : `Yes! We offer FREE Shipping to ${city.name} on all orders above ₹${threshold}.${
             activePromo?.code && activePromo.discountPercent > 0
               ? ` You can also use code ${activePromo.code} at checkout for an extra ${activePromo.discountPercent}% discount on your order.`
               : ""

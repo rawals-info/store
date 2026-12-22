@@ -5,6 +5,7 @@ import {
   resolveTrackingCurrency,
   buildGa4PurchasePayload,
 } from "../src/lib/analytics/google-analytics"
+import { getRegionGuidance } from "../src/lib/constants/region-copy"
 
 // 1. Currency resolution & uppercase normalization
 assert.equal(resolveTrackingCurrency("usd", "/us"), "USD")
@@ -68,4 +69,29 @@ for (const slug of ["dallas", "houston", "chicago", "brampton", "vancouver", "bi
 }
 assert.ok(cityPageSrc.includes("redirect(`/in/city/${citySlug}`)"), "city page must redirect Indian cities off international storefronts")
 
-console.log("✅ All checkout UX, B2C analytics & diaspora SEO verification checks passed!")
+// 6. Regional guidance toast scenarios
+const gInOnUs = getRegionGuidance({ detectedGeo: "in", currentCode: "us" })
+assert.equal(gInOnUs?.targetCode, "in")
+assert.equal(gInOnUs?.tone, "warning")
+
+const gUsOnIn = getRegionGuidance({ detectedGeo: "us", currentCode: "in" })
+assert.equal(gUsOnIn?.targetCode, "us")
+assert.equal(gUsOnIn?.tone, "warning")
+
+const gRuOnIn = getRegionGuidance({ detectedGeo: "ru", currentCode: "in" })
+assert.equal(gRuOnIn?.targetCode, "us")
+assert.equal(gRuOnIn?.tone, "warning")
+
+const gUsOnCa = getRegionGuidance({ detectedGeo: "us", currentCode: "ca" })
+assert.equal(gUsOnCa?.targetCode, "us")
+assert.equal(gUsOnCa?.tone, "info")
+
+const gRuOnCa = getRegionGuidance({ detectedGeo: "ru", currentCode: "ca" })
+assert.equal(gRuOnCa?.targetCode, "us")
+assert.equal(gRuOnCa?.tone, "info")
+assert.equal(gRuOnCa?.primaryFirst, false)
+
+assert.equal(getRegionGuidance({ detectedGeo: "ru", currentCode: "us" }), null)
+assert.equal(getRegionGuidance({ detectedGeo: "ca", currentCode: "ca" }), null)
+
+console.log("✅ All checkout UX, B2C analytics, diaspora SEO & region guidance checks passed!")

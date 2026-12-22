@@ -5,7 +5,8 @@ import { useParams, usePathname } from "next/navigation"
 import { X } from "lucide-react"
 import { CountryFlag } from "@modules/common/components/country-flag-select"
 import { updateRegion } from "@lib/data/cart"
-import { resolveGeoStorefront } from "@lib/constants/region-copy"
+import { getRegionGuidance, type RegionGuidance } from "@lib/constants/region-copy"
+import { usePromotion } from "@lib/context/promotion-context"
 
 function getCookie(name: string): string | null {
   if (typeof document === "undefined") return null
@@ -13,11 +14,10 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null
 }
 
-function detectVisitorCountry(): string | null {
+function detectRawVisitorCountry(): string | null {
   const geoCookie = getCookie("taj_geo")
-  const resolvedFromCookie = resolveGeoStorefront(geoCookie)
-  if (resolvedFromCookie) {
-    return resolvedFromCookie
+  if (geoCookie && /^[a-z]{2}$/i.test(geoCookie)) {
+    return geoCookie.toLowerCase()
   }
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""
@@ -36,6 +36,10 @@ function detectVisitorCountry(): string | null {
     if (tz.startsWith("Australia/")) return "au"
     if (tz === "Asia/Singapore") return "sg"
     if (tz === "Asia/Dubai") return "ae"
+    if (tz === "Asia/Tokyo") return "jp"
+    if (tz === "Asia/Ho_Chi_Minh" || tz === "Asia/Saigon") return "vn"
+    if (tz.startsWith("Europe/Moscow")) return "ru"
+    if (tz === "Asia/Tehran") return "ir"
     return "us"
   } catch {}
   return null
@@ -45,53 +49,37 @@ export default function RegionSuggestionToast() {
   const params = useParams()
   const pathname = usePathname() || ""
   const currentCode = String(params?.countryCode || "in").toLowerCase()
-  const [suggestedCode, setSuggestedCode] = useState<string | null>(null)
+  const { threshold } = usePromotion()
+  const [guidance, setGuidance] = useState<RegionGuidance | null>(null)
   const [switching, setSwitching] = useState(false)
 
   useEffect(() => {
     setSwitching(false)
     if (pathname.includes("/checkout")) {
-      setSuggestedCode(null)
+      setGuidance(null)
       return
     }
     try {
-      if (sessionStorage.getItem("taj_geo_dismissed") === "1") {
-        setSuggestedCode(null)
+      if (sessionStorage.getItem(`taj_geo_dismissed_${currentCode}`) === "1") {
+        setGuidance(null)
         return
       }
     } catch {}
 
-    const explicitPref = getCookie("taj_country")?.toLowerCase()
-    if (explicitPref && explicitPref === currentCode) {
-      setSuggestedCode(null)
-      return
-    }
+    const detectedGeo = detectRawVisitorCountry()
+    setGuidance(getRegionGuidance({ detectedGeo, currentCode, indiaFreeThreshold: threshold }))
+  }, [currentCode, pathname, threshold])
 
-    const detected = detectVisitorCountry()
-    if (!detected) return
-
-    const currentlyIntl = currentCode !== "in"
-    const detectedIntl = detected !== "in"
-
-    if (detected === "in" && currentlyIntl) {
-      setSuggestedCode("in")
-    } else if (detectedIntl && !currentlyIntl) {
-      setSuggestedCode(detected)
-    } else {
-      setSuggestedCode(null)
-    }
-  }, [currentCode, pathname])
-
-  if (!suggestedCode || pathname.includes("/checkout")) {
+  if (!guidance || pathname.includes("/checkout")) {
     return null
   }
 
-  const switchToSuggested = async () => {
+  const switchToTarget = async () => {
     setSwitching(true)
-    const target = suggestedCode.toLowerCase()
+    const target = guidance.targetCode.toLowerCase()
     document.cookie = `taj_country=${target}; path=/; max-age=31536000; SameSite=Lax`
     try {
-      sessionStorage.setItem("taj_geo_dismissed", "1")
+      sessionStorage.setItem(`taj_geo_dismissed_${target}`, "1")
     } catch {}
     const rest = pathname.replace(/^\/[a-zA-Z]{2}(?=\/|$)/, "") || "/"
     try {
@@ -105,25 +93,56 @@ export default function RegionSuggestionToast() {
       }
     } finally {
       setSwitching(false)
-      setSuggestedCode(null)
+      setGuidance(null)
     }
   }
 
   const dismissAndStay = () => {
     document.cookie = `taj_country=${currentCode}; path=/; max-age=31536000; SameSite=Lax`
     try {
-      sessionStorage.setItem("taj_geo_dismissed", "1")
+      sessionStorage.setItem(`taj_geo_dismissed_${currentCode}`, "1")
     } catch {}
-    setSuggestedCode(null)
+    setGuidance(null)
   }
 
-  const isSuggestingIndia = suggestedCode === "in"
+  const switchBtn = (
+    <button
+      key="switch"
+      type="button"
+      onClick={switchToTarget}
+      disabled={switching}
+      className={
+        guidance.primaryFirst
+          ? "flex-1 px-3 py-2 rounded-xl bg-petha-amber hover:bg-petha-saffron text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+          : "px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+      }
+    >
+      {switching ? "Switching..." : guidance.primaryLabel}
+    </button>
+  )
+
+  const stayBtn = (
+    <button
+      key="stay"
+      type="button"
+      onClick={dismissAndStay}
+      className={
+        guidance.primaryFirst
+          ? "px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors cursor-pointer"
+          : "flex-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
+      }
+    >
+      {guidance.secondaryLabel}
+    </button>
+  )
 
   return (
     <div
       role="dialog"
       aria-label="Region suggestion"
-      className="fixed bottom-4 right-4 z-[60] max-w-xs w-[calc(100vw-2rem)] rounded-2xl bg-white/95 backdrop-blur-md border border-amber-200/90 shadow-2xl p-4 font-jakarta text-slate-800"
+      className={`fixed bottom-4 right-4 z-[60] max-w-sm w-[calc(100vw-2rem)] rounded-2xl bg-white/95 backdrop-blur-md shadow-2xl p-4 font-jakarta text-slate-800 border ${
+        guidance.tone === "warning" ? "border-amber-300" : "border-slate-200"
+      }`}
     >
       <button
         type="button"
@@ -134,42 +153,18 @@ export default function RegionSuggestionToast() {
         <X className="w-3.5 h-3.5" />
       </button>
 
-      <div className="flex items-start gap-2.5 pr-5">
-        <div className="mt-0.5">
-          <CountryFlag code={suggestedCode} className="w-6 h-4 rounded-[3px] object-cover shadow-2xs" />
+      <div className="flex items-start gap-3 pr-5">
+        <div className="mt-0.5 p-1.5 rounded-lg bg-amber-50 border border-amber-200/70 shrink-0">
+          <CountryFlag code={guidance.flagCode} className="w-5 h-3.5 rounded-[2px] object-cover" />
         </div>
         <div className="space-y-1">
-          <p className="text-xs font-bold text-slate-900 leading-snug">
-            {isSuggestingIndia ? "Looks like you're in India" : "Shipping outside India?"}
-          </p>
-          <p className="text-[11px] text-slate-600 leading-relaxed">
-            {isSuggestingIndia
-              ? "Switch to our India store for ₹ INR prices, 24–48h Express Delivery & COD."
-              : "Switch to our Global store for USD ($) prices & 5–8 day Worldwide Air Express."}
-          </p>
+          <p className="text-xs font-bold text-slate-900">{guidance.title}</p>
+          <p className="text-[11px] text-slate-600 leading-relaxed">{guidance.body}</p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mt-3">
-        <button
-          type="button"
-          disabled={switching}
-          onClick={switchToSuggested}
-          className="flex-1 py-2 px-3 rounded-xl bg-petha-amber hover:bg-petha-saffron text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60"
-        >
-          {switching
-            ? "Switching..."
-            : isSuggestingIndia
-            ? "Go to India (₹ INR)"
-            : "Go to Global ($ USD)"}
-        </button>
-        <button
-          type="button"
-          onClick={dismissAndStay}
-          className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
-        >
-          {isSuggestingIndia ? "Stay ($)" : "Stay (₹)"}
-        </button>
+      <div className="mt-3 flex items-center gap-2">
+        {guidance.primaryFirst ? [switchBtn, stayBtn] : [stayBtn, switchBtn]}
       </div>
     </div>
   )

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { isIntlCountry } from "@lib/constants/region-copy"
+import { usePromotion } from "@lib/context/promotion-context"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import Breadcrumb from "@modules/common/components/breadcrumb"
@@ -114,6 +115,7 @@ const CATEGORIES = [
 ]
 
 export default function FaqClient({ countryCode }: { countryCode: string }) {
+  const { threshold, intlThreshold } = usePromotion()
   const [activeCategory, setActiveCategory] = useState<string>("all")
   const [searchQuery, setSearchQuery] = useState("")
   const [openIds, setOpenIds] = useState<string[]>(["faq-1", "faq-3", "faq-5"])
@@ -138,14 +140,24 @@ export default function FaqClient({ countryCode }: { countryCode: string }) {
         if (f.id === "faq-6") {
           return {
             ...f,
-            question: "Is there a minimum order for Free International Shipping?",
-            answer:
-              "Yes! Orders of US$499 or more qualify for Free International Air Express Shipping. Below US$499, live weight-based Air Express rates are calculated at checkout.",
+            question: isIntl
+              ? "Is there a minimum order for Free International Shipping?"
+              : "Is there a minimum order for Free Shipping?",
+            answer: isIntl
+              ? `Yes! Orders of US$${intlThreshold} or more qualify for Free International Air Express Shipping. Below US$${intlThreshold}, live weight-based Air Express rates are calculated at checkout.`
+              : `Yes! All orders above ₹${threshold} qualify for 100% Free Nationwide Delivery. For smaller trial orders below ₹${threshold}, a nominal shipping charge is calculated automatically at checkout.`,
           }
         }
         return f
       })
-    : FAQ_DATA
+    : FAQ_DATA.map((f) =>
+        f.id === "faq-6"
+          ? {
+              ...f,
+              answer: `Yes! All orders above ₹${threshold} qualify for 100% Free Nationwide Delivery. For smaller trial orders below ₹${threshold}, a nominal shipping charge is calculated automatically at checkout.`,
+            }
+          : f
+      )
 
   const filteredFaqs = localizedFaqData.filter((faq) => {
     const matchesCat = activeCategory === "all" || faq.category === activeCategory

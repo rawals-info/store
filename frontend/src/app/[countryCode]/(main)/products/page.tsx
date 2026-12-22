@@ -15,17 +15,19 @@ import { Sparkles, Truck, ShieldCheck } from "lucide-react"
 
 import Breadcrumb from "@modules/common/components/breadcrumb"
 import { isIntlCountry } from "@lib/constants/region-copy"
+import { getStorefrontThresholds } from "@lib/data/storefront-settings"
 
 export const revalidate = 3600
 
 export async function generateMetadata({ params }: { params: Promise<{ countryCode: string }> }): Promise<Metadata> {
   const { countryCode } = await params
   const isIntl = isIntlCountry(countryCode)
+  const { indiaFreeThreshold, intlFreeThreshold } = await getStorefrontThresholds()
   return {
     title: "Buy Authentic Agra Petha Online | Fresh Dalmoth & Namkeen | Taj Petha",
     description: isIntl
-      ? "Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily, export vacuum-sealed, and flown worldwide in 5–8 business days. Free Air Express above US$499. Order now!"
-      : "Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily by master halwais, vacuum-sealed, and delivered fresh across India in 24–48 hours. Free shipping above ₹500. Order now!",
+      ? `Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily, export vacuum-sealed, and flown worldwide in 5–8 business days. Free Air Express above US$${intlFreeThreshold}. Order now!`
+      : `Buy 100% authentic Agra petha and crispy dalmoth online. Handcrafted daily by master halwais, vacuum-sealed, and delivered fresh across India in 24–48 hours. Free shipping above ₹${indiaFreeThreshold}. Order now!`,
     keywords: [
       "buy petha online",
       "buy agra petha",
@@ -245,7 +247,9 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                 <div className="text-xs">
                   <p className="font-bold text-slate-900">100% Pure Vegetarian</p>
                   <p className="text-emerald-700 font-semibold">
-                    {isIntlCountry(countryCode) ? "Free Air Express US$499+" : "Free Shipping ₹500+"}
+                    {isIntlCountry(countryCode)
+                      ? `Free Air Express US$${(await getStorefrontThresholds()).intlFreeThreshold}+`
+                      : `Free Shipping ₹${(await getStorefrontThresholds()).indiaFreeThreshold}+`}
                   </p>
                 </div>
               </div>

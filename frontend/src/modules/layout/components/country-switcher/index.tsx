@@ -3,16 +3,18 @@
 import { useParams, usePathname } from "next/navigation"
 import CountryFlagSelect from "@modules/common/components/country-flag-select"
 import { updateRegion } from "@lib/data/cart"
+import { FEATURED_STOREFRONT_CODES, getCountryDisplayName } from "@lib/constants/region-copy"
 
-const REGION_OPTIONS = [
-  { value: "in", code: "in", label: "India (INR ₹)", shortLabel: "IN · ₹" },
-  { value: "us", code: "us", label: "USA (US$)", shortLabel: "US · US$" },
-  { value: "gb", code: "gb", label: "UK (US$)", shortLabel: "UK · US$" },
-  { value: "sg", code: "sg", label: "Singapore (US$)", shortLabel: "SG · US$" },
-  { value: "ae", code: "ae", label: "UAE (US$)", shortLabel: "AE · US$" },
-  { value: "ca", code: "ca", label: "Canada (US$)", shortLabel: "CA · US$" },
-  { value: "au", code: "au", label: "Australia (US$)", shortLabel: "AU · US$" },
-]
+const REGION_OPTIONS = FEATURED_STOREFRONT_CODES.map((code) => {
+  const isIn = code === "in"
+  const name = getCountryDisplayName(code)
+  return {
+    value: code,
+    code,
+    label: isIn ? `${name} (INR ₹)` : `${name} (US$)`,
+    shortLabel: isIn ? "IN · ₹" : `${code.toUpperCase()} · US$`,
+  }
+})
 
 export default function CountrySwitcher({
   className = "",

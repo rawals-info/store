@@ -3,6 +3,7 @@ import Breadcrumb from "@modules/common/components/breadcrumb"
 import { Truck, ShieldCheck, Clock, MapPin, Sparkles, AlertCircle, Video } from "lucide-react"
 import { Metadata } from "next"
 import { isIntlCountry } from "@lib/constants/region-copy"
+import { getStorefrontThresholds } from "@lib/data/storefront-settings"
 
 export const dynamic = 'force-static'
 
@@ -30,6 +31,7 @@ export default async function ShippingPage({
 }) {
   const { countryCode } = await params
   const isIntl = isIntlCountry(countryCode)
+  const { intlFreeThreshold } = await getStorefrontThresholds()
   return (
     <div className="bg-[#FAF8F5] min-h-screen py-6 sm:py-10 font-jakarta">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
@@ -81,8 +83,8 @@ export default async function ShippingPage({
 
             <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-1">
               <span className="font-bold text-xs uppercase tracking-wider text-amber-900 block">{isIntl ? "Free Shipping" : "Transit Insurance"}</span>
-              <p className="font-bold text-base text-slate-900">{isIntl ? "Orders US$499+" : "100% Insured"}</p>
-              <p className="text-xs text-slate-500">{isIntl ? "Weight-based Air Express below US$499" : "Covered by logistics carriers"}</p>
+              <p className="font-bold text-base text-slate-900">{isIntl ? `Orders US$${intlFreeThreshold}+` : "100% Insured"}</p>
+              <p className="text-xs text-slate-500">{isIntl ? `Weight-based Air Express below US$${intlFreeThreshold}` : "Covered by logistics carriers"}</p>
             </div>
           </div>
 

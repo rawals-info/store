@@ -7,7 +7,7 @@ import { resolveGeoStorefront } from "./lib/constants/region-copy"
 let cachedValidCountries: string[] | null = null
 let cachedDefaultCountry: string | null = null
 let cacheTimestamp = 0
-const CACHE_TTL = 60 * 1000 // 1 minute
+const CACHE_TTL = 24 * 60 * 60 * 1000 // 24 hours (resets on frontend rebuild/deploy)
 
 // Paths that should have longer cache times (static content)
 const STATIC_PATHS = [
@@ -331,6 +331,15 @@ export async function middleware(request: NextRequest) {
           }
           return redir
         }
+        if (detectedGeo) {
+          response.cookies.set("taj_geo", detectedGeo, {
+            path: "/",
+            maxAge: 60 * 60 * 24,
+            sameSite: "lax",
+          })
+        }
+      } else if (isGetOrHead && !isBot && !request.cookies.get("taj_geo")?.value) {
+        const detectedGeo = await lookupGeoIpCountry(request)
         if (detectedGeo) {
           response.cookies.set("taj_geo", detectedGeo, {
             path: "/",
